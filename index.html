@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Bay</title>
+<style>
+  :root{--espresso:#1a110b;--panel:#2a1c12;--gold:#e0ac3f;--ivory:#f6ecd6;--muted:#b9a88a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--espresso);color:var(--ivory);font:17px/1.5 system-ui,-apple-system,sans-serif}
+  main{max-width:960px;margin:0 auto;padding:56px 24px 80px}
+  h1{font-size:44px;letter-spacing:.02em;margin:0 0 8px;color:var(--gold)}
+  p.lede{color:var(--muted);margin:0 0 40px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+  a.card{display:block;background:var(--panel);border:1px solid rgba(224,172,63,.35);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
+  a.card:hover{border-color:var(--gold)}
+  a.card img{display:block;width:100%;height:auto;border-bottom:1px solid rgba(224,172,63,.25)}
+  a.card .t{padding:16px 18px 18px}
+  a.card .t b{display:block;color:var(--gold);font-size:19px;margin-bottom:4px}
+  a.card .t span{color:var(--muted);font-size:15px}
+  .video{margin-top:24px;background:var(--panel);border:1px solid rgba(224,172,63,.35);border-radius:14px;padding:18px}
+  .video video{display:block;width:100%;border-radius:8px;background:#000}
+  .video b{display:block;color:var(--gold);font-size:19px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Lantern Bay</h1>
+  <p class="lede">Shows and posters from the league.</p>
+
+  <div class="grid">
+    <a class="card" href="shows/seeding.html">
+      <img src="shows/seeding.png" alt="Seeding infographic preview">
+      <div class="t"><b>If the CFP Committee Seeded the Utes</b><span>The eight-team seeding poster.</span></div>
+    </a>
+    <a class="card" href="shows/recap.html">
+      <img src="shows/recap.png" alt="Session recap preview">
+      <div class="t"><b>How the Utes Show Got Made</b><span>What each step took, and the token counts.</span></div>
+    </a>
+  </div>
+
+  <section class="video">
+    <b>Committee Rankings Show</b>
+    <video controls preload="metadata" src="shows/rankings.mp4"></video>
+  </section>
+</main>
+</body>
+</html>
