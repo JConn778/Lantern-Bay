@@ -111,6 +111,8 @@ for line in open(extra):
         for key in ("short", "island"):
             if key in local and key not in src:
                 src[key] = local[key]
+        if local.get("date"):  # the bay orders islands by first-commit date; keep it
+            src["date"] = local["date"]
         local.clear(); local.update(src)
     else:
         items.append(src)

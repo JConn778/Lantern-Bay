@@ -5,15 +5,20 @@ import { fbm, noise2, smoothstep, clamp, curve } from './util.js';
 
 export const SEABED = -3.4;
 
-// Island slots, in the order projects fill them. r = radius, top = plateau height,
+// Island slots, in the order projects fill them (oldest first): a clockwise loop
+// round the bay that ends in the middle. r = radius, top = plateau height,
 // plat = fraction of the radius that stays flat for the island's model.
 export const SLOTS = [
-  { x: -15, z: 9, r: 11.5, top: 1.5, plat: 0.66, seed: 3 },
-  { x: 14, z: 19, r: 7.5, top: 1.9, plat: 0.3, seed: 11 },
-  { x: -34, z: -16, r: 8, top: 2.6, plat: 0.25, seed: 5 },
-  { x: 36, z: 1, r: 6.5, top: 2.2, plat: 0.25, seed: 9 },
-  { x: -2, z: -14, r: 4.5, top: 1.4, plat: 0.2, seed: 13 },
-  { x: -36, z: 18, r: 5, top: 1.8, plat: 0.2, seed: 17 },
+  { x: -46, z: -22, r: 7.5, top: 2.4, plat: 0.36, seed: 3 },   // 1
+  { x: -42, z: 6, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand' }, // 2
+  { x: -26, z: 26, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving' },    // 3
+  { x: -6, z: 30, r: 7.5, top: 1.5, plat: 0.55, seed: 9 },     // 4
+  { x: 20, z: 24, r: 7.5, top: 3.6, plat: 0.4, seed: 13 },     // 5
+  { x: 38, z: 10, r: 7, top: 1.6, plat: 0.5, seed: 17 },       // 6
+  { x: 48, z: -12, r: 7.5, top: 1.5, plat: 0.55, seed: 19 },   // 7
+  { x: 8, z: -26, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand' },     // 8
+  { x: -20, z: -24, r: 7.5, top: 1.6, plat: 0.6, seed: 29 },   // 9
+  { x: -12, z: 4, r: 11.5, top: 1.5, plat: 0.66, seed: 31 },   // 10
 ];
 
 export const LANTERN = { x: 31, z: -27, top: 4.2 };
@@ -83,6 +88,7 @@ export function slope(x, z) {
 }
 
 const C = hex => new THREE.Color(hex);
+const GROUND = { sand: C('#e2c58d'), dirt: C('#a88a62'), paving: C('#a49c8c') };
 const PAL = {
   seabed: C('#1d4a52'), wetSand: C('#b99c6b'), sand: C('#e2c58d'),
   grass: C('#5f9a3a'), grass2: C('#3f7a2c'), moss: C('#7a9b3c'), rock: C('#7d7569'), rockDark: C('#55504a'),
@@ -122,6 +128,13 @@ export function buildTerrain({ segs = 340, extent = 300 } = {}) {
     else if (h < 0.55) c.copy(PAL.sand).lerp(PAL.grass, smoothstep(0.3, 0.55, h));
     else c.copy(PAL.grass).lerp(PAL.grass2, clamp(0.5 + n * 1.4, 0, 1)).lerp(PAL.moss, smoothstep(5, 11, h) * 0.6);
     if (h > 0.4 && sl > 0.9) c.lerp(PAL.rock, smoothstep(0.9, 1.6, sl)).lerp(PAL.rockDark, smoothstep(1.6, 2.6, sl) * 0.6);
+    // islands can ask for their own ground: sand for a beach camp, paving for a plaza
+    for (const s of SLOTS) {
+      if (!s.ground || h < 0) continue;
+      const d = Math.hypot(x - s.x, z - s.z) / s.r;
+      const k = 1 - smoothstep(s.plat * 0.75, s.plat * 1.25 + 0.06 * n, d);
+      if (k > 0) c.lerp(GROUND[s.ground].clone().offsetHSL(0, 0, n * 0.05), k);
+    }
     col[p] = c.r; col[p + 1] = c.g; col[p + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));

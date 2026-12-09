@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survivor Fantasy League · Lantern Bay</title>
+<meta name="description" content="A fantasy league for a Survivor watch group: a live draft with a shot clock, scores that post the night each episode airs, and standings on every phone.">
+<meta property="og:title" content="Survivor Fantasy League · Lantern Bay">
+<meta property="og:description" content="A fantasy league for a Survivor watch group, with a live draft room and scores that post the night each episode airs.">
+<meta property="og:image" content="https://lanternbay.pages.dev/projects/survivor-fantasy-league/island.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0c1838">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/project.css">
+<style>:root { --accent: #b04a22; }</style>
+</head>
+<body id="top">
+<header class="bar">
+  <a class="mark" href="../../">Lantern Bay</a>
+  <a class="toplink" href="../../#survivor-fantasy-league"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M19 6H2M7 1L2 6l5 5"/></svg>Back to the bay</a>
+</header>
+<main>
+  <section class="hero">
+    <img class="hero-img" src="island.jpg" width="2400" height="1350" alt="The Survivor Fantasy League island at dusk: a sandy council ground with a fire pit ringed by log benches and tiki torches, a thatched shelter, a flag for each team, and a carved totem beside a voting urn.">
+  </section>
+  <div class="plate">
+    <h1>Survivor Fantasy League</h1>
+    <p class="lede">A fantasy league for a group of friends who watch Survivor together. Draft castaways in a live room with a shot clock, then watch the points post the night each episode airs.</p>
+    <p class="facts"><span>Started July 2026</span><span>Node, React and SQLite</span><span>Works on any phone</span></p>
+  </div>
+
+  <div class="story">
+    <dl class="ledger">
+      <div><dt>Started</dt><dd>July 20, 2026</dd></div>
+      <div><dt>Built with</dt><dd>Node, React, Vite and the SQLite built into Node</dd></div>
+      <div><dt>Data from</dt><dd>The fan wiki's episode pages, read by the app after each episode</dd></div>
+      <div><dt>Runs</dt><dd>One Node process and one database file. It installs to a phone's home screen.</dd></div>
+      <div><dt>Players</dt><dd>Five teams of two, one commissioner</dd></div>
+    </dl>
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>Each team drafts three castaways before the season starts. One of them is the captain, whose points count double. After that, whatever happens on the show turns into points: immunity wins, idols found, votes cast, tears shed in front of another player.</p>
+      <ul>
+        <li>A live draft room in the style of the big fantasy apps, with a shot clock, a pick order across the top, a private queue and autopick for anyone who steps away.</li>
+        <li>Forty-six scoring categories, each one traceable to the episode event behind it.</li>
+        <li>Placement predictions made before the premiere, scored against the real boot order at the end.</li>
+        <li>A weekly Pick 'Em, a trophy room and an end-of-season Wrapped for every player.</li>
+        <li>Sign-in by emailed link, so there's no password to forget, and push notifications when the scores land.</li>
+      </ul>
+      <h2>Why it's built this way</h2>
+      <p>Nobody in a watch group wants to be the one typing in scores at midnight. So the app reads the episode page on the fan wiki and turns what happened into scoring events. The commissioner checks them and can fix anything by hand, and every manual change goes in a log the whole league can see.</p>
+      <p>It's kept small on purpose: one process and one file, backed up every night. It runs happily on a cheap server or on a laptop in the corner.</p>
+      <h2>About the screenshots</h2>
+      <p>These come from a copy of the league filled with sample data. I replaced the players, team names and castaways with invented ones before taking them, and left out the castaway photos.</p>
+    </div>
+  </div>
+
+  <section class="shots" aria-label="Screenshots">
+    <figure class="shot wide"><img src="shots/draft-live.jpg" width="1800" height="1125" loading="lazy" alt="The live draft room: a shot clock at 1:19, the team on the clock, the next picks across the top, and the castaway list with draft buttons."><figcaption><b>Draft room.</b> The clock runs, the pick order rolls across the top, and autopick steps in for anyone who wanders off to get snacks.</figcaption></figure>
+    <figure class="shot"><img src="shots/dashboard.jpg" width="1800" height="1125" loading="lazy" alt="The league dashboard: season standings for five teams with their castaways and point totals, beside a feed of the latest episode's scoring events."><figcaption><b>Dashboard.</b> Standings with each team's castaways, next to a feed of what scored in the latest episode.</figcaption></figure>
+    <figure class="shot phone"><img src="shots/phone.jpg" width="647" height="1400" loading="lazy" alt="The same standings on a phone, with a tab bar for home, standings, predictions and the draft."><figcaption><b>On a phone.</b> Most of the league only ever opens it here.</figcaption></figure>
+    <figure class="shot"><img src="shots/teams.jpg" width="1800" height="1125" loading="lazy" alt="The players page: a line chart of each team's rank after every episode, and a table of points per episode."><figcaption><b>The race.</b> Every team's rank after each episode, and the points that moved them.</figcaption></figure>
+    <figure class="shot"><img src="shots/scoreboard.jpg" width="1800" height="1125" loading="lazy" alt="The castaway scoreboard: raw points per episode for each castaway, with tags for the winner and those voted out."><figcaption><b>Castaway scoreboard.</b> Raw points per episode, before captains double them. Tap a name for every event behind the number.</figcaption></figure>
+  </section>
+
+  <nav class="sail" aria-label="More islands">
+    <a class="prev" href="../scout/"><small>Previous island</small><strong><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M27 8H2M9 1L2 8l7 7"/></svg>Scout</strong></a>
+    <a class="next" href="../mutha-flippin/"><small>Next island</small><strong>Mutha Flippin<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h25M19 1l7 7-7 7"/></svg></strong></a>
+  </nav>
+</main>
+<footer><span>Lantern Bay</span><a href="#top">Back to the top</a></footer>
+</body>
+</html>

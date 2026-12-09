@@ -45,7 +45,7 @@ function renderStops(projects) {
         <h2 id="t-${esc(p.slug)}">${esc(p.title)}</h2>
         <p class="sign-blurb">${esc(p.blurb)}</p>
         <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
-        <a class="go" href="${esc(p.href)}">Open the project<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg></a>
+        ${p.href ? `<a class="go" href="${esc(p.href)}">Open the project<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg></a>` : ''}
       </div>
     </section>`).join('');
   $('#boards').innerHTML = projects.map((p, i) => `
@@ -54,7 +54,7 @@ function renderStops(projects) {
 
 function renderLog(projects) {
   $('#log-list').innerHTML = [...projects].reverse().map(p => `
-    <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time><a href="${esc(p.href)}">${esc(p.title)}</a></li>`).join('');
+    <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time>${p.href ? `<a href="${esc(p.href)}">${esc(p.title)}</a>` : `<a href="#${esc(p.slug)}">${esc(p.title)}</a>`}</li>`).join('');
 }
 
 function run(bay, projects) {
@@ -62,10 +62,11 @@ function run(bay, projects) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
   // ---- camera keyframes ----
-  const overview = { px: 2, py: 30, pz: 80, tx: 0, ty: 5, tz: -16, fov: 34, focus: 0.52, range: 0.38, blur: 2.2, dusk: 0 };
+  const overview = { px: 2, py: 36, pz: 92, tx: 0, ty: 5, tz: -14, fov: 36, focus: 0.52, range: 0.38, blur: 2.2, dusk: 0 };
   const stopFrames = islands.map((isl, i) => {
     const f = isl.focusPoint;
-    const off = desktop ? V(11.5, 10, 18.5) : V(4, 15, 23);
+    // islands may ask for their own angle: view = { off: [x, y, z], phone: [x, y, z] }
+    const off = desktop ? V(...(isl.view?.off || [11.5, 10, 18.5])) : V(...(isl.view?.phone || [4, 15, 23]));
     const pos = f.clone().add(off);
     const fwd = f.clone().sub(pos).normalize();
     const right = fwd.clone().cross(V(0, 1, 0)).normalize();

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scout · Lantern Bay</title>
+<meta name="description" content="A search ranking tracker for one website: weekly rank checks, competitors, a free site audit and print-ready reports.">
+<meta property="og:title" content="Scout · Lantern Bay">
+<meta property="og:description" content="A search ranking tracker for one website, built to replace a paid SEO suite.">
+<meta property="og:image" content="https://lanternbay.pages.dev/projects/scout/island.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0c1838">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/project.css">
+<style>:root { --accent: #1f6b5a; }</style>
+</head>
+<body id="top">
+<header class="bar">
+  <a class="mark" href="../../">Lantern Bay</a>
+  <a class="toplink" href="../../#scout"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M19 6H2M7 1L2 6l5 5"/></svg>Back to the bay</a>
+</header>
+<main>
+  <section class="hero">
+    <img class="hero-img" src="island.jpg" width="2400" height="1350" alt="The Scout island in the bay: a timber watchtower with a lit lookout hut and a searchlight, stone pillars numbered one to five, and and a surveyor's chart table with a route climbing the hill.">
+  </section>
+  <div class="plate">
+    <h1>Scout</h1>
+    <p class="lede">A search ranking tracker for one website, built so a paid SEO suite isn't needed to answer the weekly question: where do we rank, who's above us, and what changed?</p>
+    <p class="facts"><span>Started July 2026</span><span>Next.js and Postgres</span><span>Runs on a Mac</span></p>
+  </div>
+
+  <div class="story">
+    <dl class="ledger">
+      <div><dt>Started</dt><dd>July 17, 2026</dd></div>
+      <div><dt>Built with</dt><dd>Next.js, TypeScript, Postgres, Prisma, Recharts</dd></div>
+      <div><dt>Data from</dt><dd>Google Search Console, Google Analytics and paid rank checks from DataForSEO</dd></div>
+      <div><dt>Runs</dt><dd>On my Mac for now. A hosted version with company sign-in is next.</dd></div>
+      <div><dt>Spent so far</dt><dd>About a dollar of rank-check credit</dd></div>
+    </dl>
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>Scout tracks one site's search rankings the way the expensive suites do, then lays them out like a bank statement: where visibility stood at the start of the month, what it gained and lost, and where it ended up.</p>
+      <ul>
+        <li>Weekly rank checks for every tracked keyword. The whole results page is stored, so Scout can show who sits above you and how that changed.</li>
+        <li>A competitor view that works out each domain's share of voice across your keywords.</li>
+        <li>A free site audit that crawls the site and lists broken links, missing descriptions, slow pages and the rest, page by page.</li>
+        <li>Search Console and Analytics numbers pulled in every day, plus a list of keywords sitting just off page one.</li>
+        <li>Print-ready reports for carrying the numbers to people who will never open the app.</li>
+      </ul>
+      <h2>Why it's built this way</h2>
+      <p>Every number on screen comes from data Scout fetched and stored itself. The raw response is kept beside it along with what the request cost, so any figure can be traced back to its source and its price.</p>
+      <p>It's also free to run by default. Paid calls are switched off until I turn them on, and a monthly budget guard refuses to start a paid batch once the limit is reached. The limit starts at zero.</p>
+      <h2>About the screenshots</h2>
+      <p>These come from Scout's demo database, which fills every screen with generated numbers. I swapped the real site, its products and its competitors for invented names before taking them.</p>
+    </div>
+  </div>
+
+  <section class="shots" aria-label="Screenshots">
+    <figure class="shot wide"><img src="shots/overview.jpg" width="1800" height="1125" loading="lazy" alt="Scout's search statement: a visibility reconciliation table, a line chart of visibility by weekly check, and the keywords that moved it."><figcaption><b>Search statement.</b> The month's visibility, reconciled like an account: opening balance, gains, losses and closing balance, with the keywords that did the moving.</figcaption></figure>
+    <figure class="shot"><img src="shots/rankings.jpg" width="1800" height="1125" loading="lazy" alt="Scout's rankings table listing keywords with position, change, best position, a twelve-check trend line, search volume and ranking page."><figcaption><b>Rankings.</b> Every tracked keyword with its position, change, best-ever spot and a twelve-week trend.</figcaption></figure>
+    <figure class="shot"><img src="shots/competitors.jpg" width="1800" height="1125" loading="lazy" alt="Scout's competitors page with a share-of-voice chart over 26 weekly checks and a table of the domains in the results."><figcaption><b>Competitors.</b> Share of voice across the results pages, for you and every domain that turns up beside you.</figcaption></figure>
+    <figure class="shot wide"><img src="shots/audit.jpg" width="1800" height="1125" loading="lazy" alt="Scout's site audit: a health score compared with the previous crawl and a list of issues by type and severity."><figcaption><b>Site audit.</b> A free crawl, scored and compared with the last run issue by issue.</figcaption></figure>
+  </section>
+
+  <nav class="sail" aria-label="More islands">
+    <a class="prev" href="../../#scout"><small>Back to</small><strong><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M27 8H2M9 1L2 8l7 7"/></svg>The bay</strong></a>
+    <a class="next" href="../survivor-fantasy-league/"><small>Next island</small><strong>Survivor Fantasy League<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h25M19 1l7 7-7 7"/></svg></strong></a>
+  </nav>
+</main>
+<footer><span>Lantern Bay</span><a href="#top">Back to the top</a></footer>
+</body>
+</html>
