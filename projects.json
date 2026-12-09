@@ -49,7 +49,7 @@
     }
   },
   {
-    "slug": "comic-create",
+    "slug": "comic-escape",
     "title": "Comic Create",
     "blurb": "A drawing game for phones. One player draws a comic strip that lands a character in a trap and leaves the last panels blank. Friends each draw their own way out, so one trap grows many escapes.",
     "tags": [
@@ -155,5 +155,37 @@
     "island": {
       "kind": "stadium"
     }
+  },
+  {
+    "slug": "home-harmony-hub",
+    "title": "Home Harmony Hub",
+    "short": "Home Harmony Hub",
+    "blurb": "Plan, price and prioritise home projects, from a quick fix to a full remodel.",
+    "tags": [],
+    "order": 1
+  },
+  {
+    "slug": "wanderlust-weaver",
+    "title": "Wanderlust Weaver",
+    "short": "Wanderlust Weaver",
+    "blurb": "Set your limits, throw a dart at the map, and go where it lands.",
+    "tags": [],
+    "order": 2
+  },
+  {
+    "slug": "trivi-ya",
+    "title": "Trivi-YA!",
+    "short": "Trivi-YA!",
+    "blurb": "Build a trivia round on any topic in minutes, then play it with friends.",
+    "tags": [],
+    "order": 3
+  },
+  {
+    "slug": "benito-bowl",
+    "title": "Benito Bowl",
+    "short": "Benito Bowl",
+    "blurb": "A phone-first prop-pick game for game-day parties, with a live leaderboard.",
+    "tags": [],
+    "order": 4
   }
 ]

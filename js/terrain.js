@@ -19,6 +19,10 @@ export const SLOTS = [
   { x: 8, z: -26, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand' },     // 8
   { x: -20, z: -24, r: 7.5, top: 1.6, plat: 0.6, seed: 29 },   // 9
   { x: -12, z: 4, r: 11.5, top: 1.5, plat: 0.66, seed: 31 },   // 10
+  { x: -44, z: 38, r: 7, top: 1.4, plat: 0.55, seed: 37 },     // 11
+  { x: -17, z: 49, r: 7, top: 1.3, plat: 0.55, seed: 41, ground: 'sand' }, // 12
+  { x: 13, z: 47, r: 7, top: 1.5, plat: 0.55, seed: 43 },      // 13
+  { x: 41, z: 37, r: 7, top: 1.4, plat: 0.55, seed: 47 },      // 14
 ];
 
 export const LANTERN = { x: 31, z: -27, top: 4.2 };

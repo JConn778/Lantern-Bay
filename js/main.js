@@ -8,14 +8,20 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const desktop = !coarse && innerWidth >= 900;
-const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const fmtDate = d => !d ? '' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
 const root = document.documentElement;
 root.classList.add(desktop ? 'is-desktop' : 'is-compact');
 if (reduced) root.classList.add('is-still');
 
 async function main() {
-  const projects = (await fetch('projects.json').then(r => r.json())).sort((a, b) => a.date.localeCompare(b.date));
+  const all = await fetch('projects.json').then(r => r.json());
+  // Islands fill the bay's slots in this order: dated projects oldest first, then any
+  // with an explicit `order` (projects added later, kept at the end whatever their date).
+  const projects = [
+    ...all.filter(p => p.order == null).sort((a, b) => (a.date || '').localeCompare(b.date || '')),
+    ...all.filter(p => p.order != null).sort((a, b) => a.order - b.order),
+  ];
   renderStops(projects);
   renderLog(projects);
 

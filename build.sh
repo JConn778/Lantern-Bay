@@ -64,7 +64,13 @@ while read -r repo ref; do
   fi
   slug="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["slug"])' "$src/lantern/lantern.json")"
   case "$slug" in (*[!a-z0-9-]*|"") echo "::error::$repo: bad slug '$slug'"; exit 1;; esac
-  if [ -e "$dist/projects/$slug" ]; then echo "::error::$repo: slug '$slug' already taken"; exit 1; fi
+  if grep -qxF "$slug" "$work/seen" 2>/dev/null; then echo "::error::$repo: slug '$slug' already used by another source"; exit 1; fi
+  echo "$slug" >> "$work/seen"
+  if [ -e "$dist/projects/$slug" ]; then
+    # A local page with this slug exists; the project's own repo is the source of truth.
+    echo "replacing local projects/$slug with the page from $repo"
+    rm -rf "$dist/projects/$slug"
+  fi
   mkdir -p "$dist/projects/$slug"
   cp -R "$src/lantern/site/." "$dist/projects/$slug/"
   rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local)"
@@ -108,7 +114,7 @@ for line in open(extra):
         # supplies the page, cover and text; the placeholder keeps its island model
         # and board name unless the repo sets its own.
         local = by_slug[src["slug"]]
-        for key in ("short", "island"):
+        for key in ("short", "island", "order"):
             if key in local and key not in src:
                 src[key] = local[key]
         if local.get("date"):  # the bay orders islands by first-commit date; keep it
