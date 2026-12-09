@@ -98,7 +98,22 @@ python3 - "$dist/projects.json" "$entries" <<'PY'
 import json, sys
 path, extra = sys.argv[1], sys.argv[2]
 items = json.load(open(path))
-items += [json.loads(l) for l in open(extra) if l.strip()]
+by_slug = {p["slug"]: p for p in items}
+for line in open(extra):
+    if not line.strip():
+        continue
+    src = json.loads(line)
+    if src["slug"] in by_slug:
+        # A placeholder island for this project already exists: the project's repo
+        # supplies the page, cover and text; the placeholder keeps its island model
+        # and board name unless the repo sets its own.
+        local = by_slug[src["slug"]]
+        for key in ("short", "island"):
+            if key in local and key not in src:
+                src[key] = local[key]
+        local.clear(); local.update(src)
+    else:
+        items.append(src)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(path, "w"), indent=2)
 print(f"{len(items)} projects in the gallery")
