@@ -2,3 +2,6 @@
 .claude/
 __pycache__/
 *.zip
+.playwright-mcp/
+.impeccable/hook.cache.json
+.impeccable/*.local.json

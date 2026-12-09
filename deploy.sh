@@ -9,7 +9,9 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
 mkdir -p "$stage/site"
+# Design notes (PRODUCT.md, DESIGN.md, .impeccable/) and the README stay in the repo, never on the site.
 git ls-files -z | grep -zv -e '^functions/' -e '^deploy.sh$' -e '^make-kit.sh$' -e '^\.gitignore$' \
+  -e '^README.md$' -e '^PRODUCT.md$' -e '^DESIGN.md$' -e '^\.impeccable/' \
   | rsync -a --from0 --files-from=- ./ "$stage/site/"
 ./make-kit.sh "$stage/site/projects/playoff-by-committee/fantasy-playoff-by-committee.zip"
 cp -R functions "$stage/functions"
