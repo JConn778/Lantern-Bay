@@ -41,7 +41,15 @@ Read `resume.md`, decide the order (see [reference/committee-rubric.md](referenc
 python3 scripts/new_show.py resume.json --order 4,2,8,6,7,3,1,5 --you 6   # team ids, seed 1 first
 ```
 
-Fill in every `TODO` in `show.json` ([reference/writing-guide.md](reference/writing-guide.md)), then:
+Fill in every `TODO` in `show.json` ([reference/writing-guide.md](reference/writing-guide.md)).
+
+In a hurry? `auto_show.py` does both of those steps for you: it seeds by the rubric and drafts every line from the numbers (the same thing the website's Build it page does). Rewrite any of the words, then build:
+
+```bash
+python3 scripts/auto_show.py resume.json --you 6     # or --order 4,2,8,... to keep your own order; --no-legacy
+```
+
+Then:
 
 ```bash
 python3 scripts/build_poster.py show.json        # → poster.html + poster.png

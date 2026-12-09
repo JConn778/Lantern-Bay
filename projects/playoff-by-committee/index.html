@@ -66,7 +66,7 @@
   .board.espn .why{opacity:.3}
   .board.espn .mv{opacity:0}
   .lg{display:block;font-size:13px;color:var(--muted);margin-top:3px}
-  .lg .bb{display:inline-block;background:var(--gold);color:var(--espresso);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+  .lg .bb,.seeds .bb{display:inline-block;background:var(--gold);color:var(--espresso);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px}
   .caption{color:var(--muted);font-size:14px;margin:12px 2px 0;min-height:1.5em}
 
   .poster{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
@@ -109,6 +109,62 @@
   .way li{margin:4px 0}
   .way blockquote{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--gold);background:rgba(0,0,0,.25);font-size:15px;font-style:italic}
 
+  /* builder */
+  .flow [hidden],.fstep[hidden]{display:none!important}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .flow{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:16px}
+  .fstep{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .fstep h3{display:flex;align-items:center;gap:12px;font-size:21px;margin:0 0 12px}
+  .fstep .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--espresso);display:grid;place-items:center;font-size:15px;font-weight:800}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row.tight{gap:8px 10px;margin-top:14px}
+  #league-url{flex:1 1 320px;min-width:0;font:16px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:46px}
+  #league-url:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  #league-url[aria-invalid="true"]{border-color:#ef8a7a}
+  .btn[disabled]{opacity:.6;cursor:progress}
+  .hint{margin:10px 0 0;color:var(--muted);font-size:14px}
+  .linkish{all:unset;cursor:pointer;color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+  .linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .status{margin:10px 0 0;color:var(--ivory);font-size:15px;min-height:1.5em}
+  .status.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid var(--gold);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{margin-top:12px;border:1px solid rgba(239,138,122,.6);background:rgba(239,138,122,.08);border-radius:10px;padding:12px 14px;font-size:15px}
+  .err b{color:#f3b2a6}
+  .err p{margin:6px 0 0;color:var(--muted)}
+  .meta{margin:-4px 0 12px;color:var(--muted);font-size:15px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:12px;font-size:15px}
+  .controls label{display:flex;align-items:center;gap:8px;min-height:44px}
+  .controls select{font:15px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+  .controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+  .sub.small{font-size:15px;margin-bottom:12px}
+  .seeds{list-style:none;margin:0;padding:0;border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
+  .seeds li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid rgba(224,172,63,.1);background:var(--panel)}
+  .seeds li:first-child{border-top:0}
+  .seeds li.cut{border-top:2px dashed var(--gold)}
+  .seeds .sd{font-size:22px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+  .seeds .sd .mv{display:block;font-size:11px}
+  .seeds .tm{display:flex;gap:10px;align-items:flex-start;min-width:0}
+  .seeds .tm b{font-size:16px}
+  .seeds .tm small{color:var(--muted);font-size:13px;margin-left:6px}
+  .seeds .facts{display:block;font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  .seeds .why{font-size:14px;margin-top:4px}
+  .seeds .mono{width:34px;height:34px;font-size:12px}
+  .mvbtns{display:flex;flex-direction:column;gap:4px}
+  .mvbtns button{all:unset;cursor:pointer;width:44px;height:30px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--gold);font-size:14px}
+  .mvbtns button:hover{background:rgba(224,172,63,.12)}
+  .mvbtns button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .mvbtns button[disabled]{opacity:.25;cursor:default}
+  .ghost{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;color:var(--ivory);min-height:24px}
+  .ghost:hover{border-color:var(--gold)}
+  .ghost:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .names summary{cursor:pointer;color:var(--gold);font-size:15px;padding:10px 0}
+  .names div{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;padding:6px 0}
+  .names label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+  .names input{font:15px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .pframe{position:relative;overflow-x:hidden;overflow-y:auto;border-radius:10px;background:#1a110b;border:1px solid var(--line-soft);max-height:78vh}
+  .pframe iframe{display:block;border:0;width:1080px;transform-origin:0 0}
+  .fstep .cmd code{display:inline-block;margin:4px 0 8px}
+
   @media (max-width:720px){
     h1{font-size:32px}
     .poster{grid-template-columns:1fr}
@@ -121,6 +177,10 @@
     .steps li{grid-template-columns:36px minmax(0,1fr);gap:4px 12px;padding:16px}
     .steps li::before{width:30px;height:30px;font-size:15px}
     .steps .cmd code{display:block;width:100%;overflow-x:auto;white-space:pre;padding:8px 10px}
+    .seeds li{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:10px 8px}
+    .seeds .mono{display:none}
+    .seeds .why{font-size:13.5px}
+    .fstep{padding:16px 14px}
     .seg button{padding:8px 10px}
     .seg button span{font-size:12px}
   }
@@ -200,8 +260,59 @@
   <!-- MODE 2: BUILD -->
   <div role="tabpanel" id="build" aria-labelledby="tab-build" hidden>
     <section id="build-your-own" style="margin-top:32px">
-      <h2>Build your own</h2>
-      <p class="sub">The kit behind the demo: scripts, templates, a Claude Code skill and step-by-step prompts. Point it at your ESPN league, or any league whose scores you can hand over. Everything in it is free, including the voice, which runs on your computer.</p>
+      <h2>Build yours</h2>
+      <p class="sub">Paste your ESPN league's link. The committee seeds it, writes every line and builds your poster, right here. It all runs in your browser: nothing is saved, and nothing goes anywhere but ESPN.</p>
+
+      <ol class="flow">
+        <li class="fstep" id="step-league">
+          <h3><span class="n">1</span>Your league</h3>
+          <form id="league-form" class="row" novalidate>
+            <label class="vh" for="league-url">ESPN league link</label>
+            <input id="league-url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+              placeholder="https://fantasy.espn.com/football/league?leagueId=…">
+            <button class="btn" id="league-go" type="submit">Seed my league</button>
+          </form>
+          <p class="hint">Open your league on ESPN and copy the address bar. Public leagues only. <button type="button" class="linkish" id="try-sample">Or try it with the sample league</button></p>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+          <div class="err" id="err" hidden></div>
+        </li>
+
+        <li class="fstep" id="step-call" hidden>
+          <h3><span class="n">2</span>The committee's call</h3>
+          <p class="meta" id="league-meta"></p>
+          <div class="controls">
+            <label>Through week <select id="through"></select></label>
+            <label id="legacy-wrap" hidden><input type="checkbox" id="legacy" checked> Legacy (blue bloods)</label>
+            <label>Your team <select id="you"><option value="">None</option></select></label>
+          </div>
+          <p class="sub small">The committee's order, from the rubric. Move anyone with the arrows; the reasons rewrite themselves.</p>
+          <ol class="seeds" id="seeds" aria-label="Seeding order"></ol>
+          <div class="row tight">
+            <button type="button" class="ghost" id="reset-order">Reset to the committee's order</button>
+            <details class="names"><summary>Edit short names</summary><div id="shorts"></div></details>
+          </div>
+        </li>
+
+        <li class="fstep" id="step-poster" hidden>
+          <h3><span class="n">3</span>Your poster</h3>
+          <div class="pframe" id="pframe"><iframe id="poster" title="Your seeding poster" sandbox="allow-same-origin" scrolling="no"></iframe></div>
+          <div class="row tight actions">
+            <button type="button" class="btn" id="dl-poster">Download poster</button>
+            <button type="button" class="ghost" id="open-poster">Open full size</button>
+            <button type="button" class="ghost" id="dl-show">Download show.json</button>
+            <button type="button" class="ghost" id="copy-claude">Copy for Claude</button>
+          </div>
+          <p class="hint" id="copy-note">The words are drafted from the numbers. "Copy for Claude" copies a prompt with your show.json: paste it into Claude to rewrite them in a TV-host voice, then load the result in the kit.</p>
+        </li>
+
+        <li class="fstep" id="step-video" hidden>
+          <h3><span class="n">4</span>The show</h3>
+          <p class="sub small">The narrated video needs your computer: a free voice and a renderer run there. Download the kit, follow <code>SETUP.md</code> once, put your <code>show.json</code> in a folder and run:</p>
+          <div class="cmd"><code>python3 scripts/build_video.py show.json --render</code></div>
+          <p class="sub small">Or open Claude Code in that folder and ask it to make the show from <code>show.json</code>.</p>
+        </li>
+      </ol>
+
       <div class="getit">
         <a class="btn" href="fantasy-playoff-by-committee.zip" download>Download the kit <small>fantasy-playoff-by-committee.zip · 500 KB</small></a>
         <span class="alt">or <a href="https://github.com/JConn778/Lantern-Bay/tree/main/projects/playoff-by-committee/kit/fantasy-playoff-by-committee">browse the files on GitHub</a></span>
@@ -209,8 +320,8 @@
     </section>
 
     <section>
-      <h2>How it works</h2>
-      <p class="sub">Six steps, one script each. The demo league ships in the kit, so you can run every step on it before touching your own.</p>
+      <h2>What the kit does</h2>
+      <p class="sub">The page above runs these same scripts. With the kit you run them on your computer, which also works for private leagues and makes the video. Six steps, one script each.</p>
       <ol class="steps">
         <li>
           <h3>Get the season</h3>
@@ -284,6 +395,7 @@
 
   </div>
 </main>
+<script type="module" src="builder/app.js"></script>
 
 <script>
 /* ---- mode switch ---- */

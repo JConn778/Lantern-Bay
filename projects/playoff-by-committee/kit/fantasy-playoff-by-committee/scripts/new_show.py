@@ -29,10 +29,13 @@ def short_name(name):
     words = [w for w in re.sub(r"[^\w\s'&-]", "", name).split()]
     while len(words) > 1 and words[0].lower() in SMALL:
         words = words[1:]
-    if len(" ".join(words)) <= 14:
+    if len(" ".join(words)) <= 13:
         return " ".join(words)
     sig = [w for w in words if w.lower() not in SMALL]
-    return " ".join(sig[-2:]) if len(" ".join(sig[-2:])) <= 14 else sig[-1]
+    if len(sig[-1]) >= 5:          # "Field Goal Phantoms" -> "Phantoms"
+        return sig[-1]
+    two = " ".join(sig[-2:])       # "Sack Lunch Crew" -> "Lunch Crew"
+    return two if len(two) <= 14 else sig[-1]
 
 
 def monogram(name, letters=2):
@@ -52,17 +55,28 @@ def main():
 
     src = pathlib.Path(a.resume)
     r = json.loads(src.read_text())
-    by = {t["id"]: t for t in r["teams"]}
     order = [int(x) for x in a.order.split(",")] if a.order else r["start_order"]
-    if sorted(order) != sorted(by):
-        raise SystemExit(f"--order must list every team id exactly once: {sorted(by)}")
-    if a.playoff_spots != 4:
-        raise SystemExit("The templates draw a 4-team bracket. For another format, see SKILL.md, 'Other formats'.")
-
-    shorts = {tid: short_name(by[tid]["name"]) for tid in order}
+    shorts = {}
     for pair in (a.shorts.split(",") if a.shorts else []):
         k, v = pair.split("=", 1)
         shorts[int(k)] = v.strip()
+    try:
+        show = scaffold(r, order, you=a.you, shorts=shorts, spots=a.playoff_spots)
+    except ValueError as e:
+        raise SystemExit(str(e))
+    out = pathlib.Path(a.out) if a.out else src.parent / "show.json"
+    out.write_text(json.dumps(show, indent=1, ensure_ascii=False))
+    print(f"Wrote {out}. Fill in every TODO, then run build_poster.py and build_video.py.")
+
+
+def scaffold(r, order, you=None, shorts=None, spots=4):
+    """show.json as a dict: every number filled, every piece of writing a TODO."""
+    by = {t["id"]: t for t in r["teams"]}
+    if sorted(order) != sorted(by):
+        raise ValueError(f"The order must list every team id exactly once: {sorted(by)}")
+    if spots != 4:
+        raise ValueError("The templates draw a 4-team bracket. For another format, see SKILL.md, 'Other formats'.")
+    shorts = {**{tid: short_name(by[tid]["name"]) for tid in order}, **(shorts or {})}
     teams = []
     for seed, tid in enumerate(order, 1):
         t = by[tid]
@@ -83,10 +97,10 @@ def main():
             "why": "TODO: one or two sentences on why this seed (cite head-to-head, quality wins, common opponents).",
             "lower_third": "TODO: one ALL-CAPS line for the video, e.g. KEY WINS: X, Y ×2  |  LOST TWICE TO Z",
             "say": None,
-            "you": tid == a.you,
+            "you": tid == you,
         })
 
-    n, p = len(teams), a.playoff_spots
+    n, p = len(teams), spots
     lines = {"open": f"TODO: about 25 words. {r['through_week']} weeks in the books, {n} teams, {p} spots, and how this committee seeds."}
     for t in reversed(teams):
         lines[str(t["seed"])] = f"TODO: about 35 words. 'Number {t['seed']}: {t['name']}.' then the résumé in plain speech."
@@ -117,9 +131,7 @@ def main():
         "previews": [],
         "music": None,
     }
-    out = pathlib.Path(a.out) if a.out else src.parent / "show.json"
-    out.write_text(json.dumps(show, indent=1, ensure_ascii=False))
-    print(f"Wrote {out}. Fill in every TODO, then run build_poster.py and build_video.py.")
+    return show
 
 
 if __name__ == "__main__":

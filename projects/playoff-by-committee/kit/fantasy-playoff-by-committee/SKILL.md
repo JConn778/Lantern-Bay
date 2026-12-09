@@ -80,6 +80,7 @@ run while any TODO is left. Field-by-field details are in
 [reference/show-schema.md](reference/show-schema.md#showjson).
 
 Ask the user for (all optional):
+- **Quick draft.** `scripts/auto_show.py resume.json` seeds by the rubric and drafts every line with no TODOs. Use it when the person wants it fast, or as a starting point you then check and rewrite.
 - **Team colours.** new_show.py picks a palette; swap in real ones if the league has them.
 - **Logos**: image files for the teams (`logo`: path relative to show.json). Teams without one get a
   monogram shield.
