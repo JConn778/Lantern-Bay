@@ -98,7 +98,22 @@ python3 - "$dist/projects.json" "$entries" <<'PY'
 import json, sys
 path, extra = sys.argv[1], sys.argv[2]
 items = json.load(open(path))
-items += [json.loads(l) for l in open(extra) if l.strip()]
+by_slug = {p["slug"]: p for p in items}
+for line in open(extra):
+    if not line.strip():
+        continue
+    src = json.loads(line)
+    if src["slug"] in by_slug:
+        # A placeholder island for this project already exists: the project's repo
+        # supplies the page, cover and text; the placeholder keeps its island model
+        # and board name unless the repo sets its own.
+        local = by_slug[src["slug"]]
+        for key in ("short", "island"):
+            if key in local and key not in src:
+                src[key] = local[key]
+        local.clear(); local.update(src)
+    else:
+        items.append(src)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(path, "w"), indent=2)
 print(f"{len(items)} projects in the gallery")
@@ -113,6 +128,14 @@ if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
       echo "::error::a blocked word appears in: $(grep -rIli -F -- "$word" "$dist" | sed "s|$dist/||" | tr '\n' ' ')"
       hits=1
     fi
+    # Downloads: check the file names and text inside every zip too.
+    while IFS= read -r -d '' z; do
+      if unzip -Z1 "$z" | grep -qi -F -- "$word" \
+         || unzip -p "$z" 2>/dev/null | grep -aqi -F -- "$word"; then
+        echo "::error::a blocked word appears inside download: ${z#$dist/}"
+        hits=1
+      fi
+    done < <(find "$dist" -name '*.zip' -print0)
   done <<< "$LANTERN_BLOCKLIST"
   [ "$hits" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
   echo "anonymity check passed"
