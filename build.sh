@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Assembles the site into dist/: this repo's committed pages, plus each project in
+# sources.json pulled fresh from its own repo's lantern/ folder. A project's page is
+# never copied into this repo, so there is one version of it: the one in its repo.
+#
+# Env (all optional):
+#   SOURCES_TOKEN       GitHub token with read access to the source repos (needed in CI;
+#                       locally, your normal git credentials are used)
+#   LANTERN_BLOCKLIST   newline-separated words that must never be published (names etc.);
+#                       kept as a secret so the list itself is never public
+#   LANTERN_LOCAL_SRC   folder holding local checkouts named after each repo, to build
+#                       from work in progress instead of fetching main
+set -euo pipefail
+cd "$(dirname "$0")"
+root="$PWD"
+dist="$root/dist"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+rm -rf "$dist"
+mkdir -p "$dist"
+
+# 1. This repo's own committed site files.
+git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' \
+  -e '^sources\.json$' -e '^\.gitignore$' -e '^README\.md$' \
+  | tar --null -T - -cf - | tar -xf - -C "$dist"
+
+# 2. Each source project.
+entries="$work/entries"
+: > "$entries"
+python3 -c 'import json,sys;[print(s["repo"],s.get("ref","main")) for s in json.load(open("sources.json"))]' |
+while read -r repo ref; do
+  name="${repo#*/}"
+  if [ -n "${LANTERN_LOCAL_SRC:-}" ] && [ -d "$LANTERN_LOCAL_SRC/$name" ]; then
+    src="$work/$name"
+    cp -R "$LANTERN_LOCAL_SRC/$name" "$src"
+  else
+    url="https://github.com/$repo.git"
+    [ -n "${SOURCES_TOKEN:-}" ] && url="https://x-access-token:${SOURCES_TOKEN}@github.com/$repo.git"
+    src="$work/$name"
+    if ! git clone -q --depth 1 --branch "$ref" "$url" "$src" 2>/dev/null; then
+      echo "::warning::$repo: could not fetch $ref, skipped"; continue
+    fi
+  fi
+  if [ ! -f "$src/lantern/lantern.json" ] || [ ! -f "$src/lantern/site/index.html" ]; then
+    echo "skip $repo: no lantern/ folder on $ref yet"; continue
+  fi
+  if [ -f "$src/lantern/build.sh" ]; then
+    echo "build $repo"
+    (cd "$src" && bash lantern/build.sh)
+  fi
+  slug="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["slug"])' "$src/lantern/lantern.json")"
+  case "$slug" in (*[!a-z0-9-]*|"") echo "::error::$repo: bad slug '$slug'"; exit 1;; esac
+  if [ -e "$dist/projects/$slug" ]; then echo "::error::$repo: slug '$slug' already taken"; exit 1; fi
+  mkdir -p "$dist/projects/$slug"
+  cp -R "$src/lantern/site/." "$dist/projects/$slug/"
+  rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local)"
+  python3 - "$src/lantern/lantern.json" "$repo" "$rev" >> "$entries" <<'PY'
+import json, sys
+meta = json.load(open(sys.argv[1]))
+slug = meta["slug"]
+entry = {
+  "slug": slug,
+  "title": meta["title"],
+  "blurb": meta["blurb"],
+  "cover": f"projects/{slug}/{meta.get('cover', 'cover.png')}",
+  "href": f"projects/{slug}/",
+  "tags": meta.get("tags", []),
+  "date": meta.get("date", ""),
+  "source": f"https://github.com/{sys.argv[2]}",
+  "rev": sys.argv[3],
+}
+if meta.get("play"): entry["play"] = meta["play"]
+print(json.dumps(entry))
+PY
+  echo "added $slug from $repo@$rev"
+done
+
+# 3. Merge the gallery list: local entries, then sourced ones, newest first.
+python3 - "$dist/projects.json" "$entries" <<'PY'
+import json, sys
+path, extra = sys.argv[1], sys.argv[2]
+items = json.load(open(path))
+items += [json.loads(l) for l in open(extra) if l.strip()]
+items.sort(key=lambda p: p.get("date", ""), reverse=True)
+json.dump(items, open(path, "w"), indent=2)
+print(f"{len(items)} projects in the gallery")
+PY
+
+# 4. Anonymity check: refuse to publish if any blocked word appears anywhere.
+if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
+  hits=0
+  while IFS= read -r word; do
+    word="$(echo "$word" | xargs)"; [ -z "$word" ] && continue
+    if grep -rIli -F -- "$word" "$dist" >/dev/null; then
+      echo "::error::a blocked word appears in: $(grep -rIli -F -- "$word" "$dist" | sed "s|$dist/||" | tr '\n' ' ')"
+      hits=1
+    fi
+  done <<< "$LANTERN_BLOCKLIST"
+  [ "$hits" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
+  echo "anonymity check passed"
+else
+  echo "::warning::LANTERN_BLOCKLIST not set, anonymity check skipped"
+fi
