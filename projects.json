@@ -1,5 +1,144 @@
 [
   {
+    "slug": "scout",
+    "title": "Scout",
+    "blurb": "A search ranking tracker built to replace a paid SEO suite. Every week it checks where a site ranks, who sits above it and what moved, and every number traces back to the request that fetched it.",
+    "cover": "projects/scout/shots/overview.jpg",
+    "href": "projects/scout/",
+    "tags": [
+      "search rankings",
+      "dashboard",
+      "web app"
+    ],
+    "date": "2026-07-17",
+    "short": "Scout",
+    "island": {
+      "kind": "lookout"
+    }
+  },
+  {
+    "slug": "survivor-fantasy-league",
+    "title": "Survivor Fantasy League",
+    "blurb": "A fantasy league for a Survivor watch group. An ESPN-style live draft with a shot clock, scores that post the night each episode airs, and standings the whole group follows from their phones.",
+    "cover": "projects/survivor-fantasy-league/shots/dashboard.jpg",
+    "href": "projects/survivor-fantasy-league/",
+    "tags": [
+      "fantasy league",
+      "live draft",
+      "phone app"
+    ],
+    "date": "2026-07-20",
+    "short": "Survivor Fantasy League",
+    "island": {
+      "kind": "tribal"
+    }
+  },
+  {
+    "slug": "mutha-flippin",
+    "title": "Mutha Flippin",
+    "blurb": "An inventory app for reselling a thrift haul. Every piece is photographed, identified and priced from real resale listings, and every price change keeps the evidence behind it.",
+    "tags": [
+      "resale",
+      "inventory",
+      "local app"
+    ],
+    "date": "2026-07-27",
+    "short": "Mutha Flippin",
+    "island": {
+      "kind": "flipyard"
+    }
+  },
+  {
+    "slug": "comic-create",
+    "title": "Comic Create",
+    "blurb": "A drawing game for phones. One player draws a comic strip that lands a character in a trap and leaves the last panels blank. Friends each draw their own way out, so one trap grows many escapes.",
+    "tags": [
+      "drawing game",
+      "multiplayer",
+      "phone app"
+    ],
+    "date": "2026-08-17",
+    "short": "Comic Create",
+    "island": {
+      "kind": "comic"
+    }
+  },
+  {
+    "slug": "stoic-bot",
+    "title": "Stoic Bot",
+    "blurb": "A tool for thinking a situation through with Stoic philosophy. Every claim about what the Stoics said is checked word for word against the source text before you see it, and you can open the passage yourself.",
+    "tags": [
+      "philosophy",
+      "checked sources",
+      "web app"
+    ],
+    "date": "2026-08-31",
+    "short": "Stoic Bot",
+    "island": {
+      "kind": "stoa"
+    }
+  },
+  {
+    "slug": "faves-n-saves",
+    "title": "Faves n' Saves",
+    "blurb": "Finally get around to the reels, videos and code repos you saved. Each one gets a short research report, then you sort it into a ranked To-Do list or a Reference shelf. It all runs on your own computer.",
+    "tags": [
+      "saved posts",
+      "research",
+      "local app"
+    ],
+    "date": "2026-09-30",
+    "short": "Faves n' Saves",
+    "island": {
+      "kind": "sorting"
+    }
+  },
+  {
+    "slug": "fauxcus",
+    "title": "Fauxcus",
+    "blurb": "A synthetic focus group. Describe a concept, cast a room of personas with different temperaments, and watch a moderated session play out, then read the report.",
+    "tags": [
+      "focus groups",
+      "personas",
+      "web app"
+    ],
+    "date": "2026-10-16",
+    "short": "Fauxcus",
+    "island": {
+      "kind": "focus"
+    }
+  },
+  {
+    "slug": "friendbets",
+    "title": "FriendBets",
+    "blurb": "Friendly wagers in play credits among five friends on college football: spreads, totals, exact scores and props, all settled automatically from the final scores.",
+    "tags": [
+      "friendly wagers",
+      "college football",
+      "phone app"
+    ],
+    "date": "2026-10-27",
+    "short": "FriendBets",
+    "island": {
+      "kind": "boardwalk"
+    }
+  },
+  {
+    "slug": "chess-coach",
+    "title": "Chess Coach",
+    "blurb": "A coach for after the game. It reviews your games with an engine, but before it calls a move a mistake it asks what you were going for.",
+    "tags": [
+      "chess",
+      "game review",
+      "local app"
+    ],
+    "date": "2026-11-09",
+    "short": "Chess Coach",
+    "island": {
+      "kind": "chessgarden"
+    }
+  },
+  {
     "slug": "playoff-by-committee",
     "title": "Fantasy Football Playoff By Committee",
     "blurb": "Seeds a fantasy football league the way the College Football Playoff committee would, then makes a poster and a narrated reveal show. Try the demo, then build one for your league.",
@@ -14,10 +153,7 @@
     "date": "2026-12-08",
     "short": "Fantasy Football Playoff By Committee",
     "island": {
-      "kind": "stadium",
-      "screen": "projects/playoff-by-committee/demo/show-poster.jpg",
-      "video": "projects/playoff-by-committee/demo/show.mp4",
-      "billboard": "projects/playoff-by-committee/demo/cover.jpg"
+      "kind": "stadium"
     }
   }
 ]

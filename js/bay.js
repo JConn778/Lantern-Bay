@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import { rng, fbm, noise2, smoothstep, lerp, curve, CURVE, GLSL_CURVE } from './util.js';
 import { buildTerrain, heightTexture, height, slope, SLOTS, LANTERN, shoreZ } from './terrain.js';
 import { buildIsland } from './islands.js';
+import { setNight } from './islands/kit.js';
 
 const SUN_DIR = new THREE.Vector3(-0.55, 0.035, -0.84).normalize();
 
@@ -389,11 +390,14 @@ function makeBoats() {
   g.beginPath(); g.moveTo(32, 0); g.lineTo(64, 256); g.lineTo(52, 256); g.lineTo(32, 40); g.lineTo(12, 256); g.lineTo(0, 256); g.closePath(); g.fill();
   g.globalAlpha = 0.5; g.fillRect(26, 0, 12, 200);
   const wakeTex = new THREE.CanvasTexture(wc);
+  // closed lanes through open water between the islands
+  const lane = pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
   const routes = [
-    { cx: 4, cz: 2, rx: 26, rz: 16, speed: 0.045, phase: 0, color: '#f2efe8' },
-    { cx: -8, cz: 30, rx: 18, rz: 6, speed: -0.06, phase: 2, color: '#c9433a' },
-    { cx: 18, cz: -14, rx: 10, rz: 6, speed: 0.07, phase: 4, color: '#f2efe8' },
+    { path: lane([[4, -12], [20, -14], [28, -2], [16, 11], [2, 16], [-1, -4]]), speed: 2.2, phase: 0, color: '#f2efe8' },
+    { path: lane([[-30, -13], [-30.5, 2], [-28.5, 14], [-26, 3], [-26.5, -11]]), speed: -1.8, phase: 0.4, color: '#c9433a' },
+    { path: lane([[-14, 44], [16, 42], [36, 46], [6, 53]]), speed: 2.6, phase: 0.7, color: '#f2efe8' },
   ];
+  routes.forEach(rt => { rt.len = rt.path.getLength(); });
   return routes.map(rt => {
     const b = new THREE.Group();
     const h = new THREE.Mesh(hull, curve(new THREE.MeshStandardMaterial({ color: rt.color, roughness: 0.5 })));
@@ -505,12 +509,14 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
     hit.position.set(slot.x, slot.top, slot.z);
     hit.userData.index = i;
     scene.add(hit);
-    // hovering an island turns the lantern's attention to it: a warm pool of light rises over it
-    const hoverLight = new THREE.PointLight('#ffb867', 0, slot.r * 2.4, 1.2);
-    hoverLight.position.set(slot.x, slot.top + 6, slot.z + 1);
-    scene.add(hoverLight);
-    islands.push({ ...isl, slot, project, hit, hoverLight, lift: 0 });
+    islands.push({ ...isl, slot, project, hit, lift: 0 });
   });
+  // one warm light answers the pointer: hovering an island turns the lantern's attention to it
+  const hoverLight = new THREE.PointLight('#ffb867', 0, 20, 1.2);
+  scene.add(hoverLight);
+  // a small pool of lights follows the camera to whichever island it is visiting,
+  // so ten islands cost two lights, not twenty
+  const poolLights = [0, 1].map(() => { const l = new THREE.PointLight('#ffffff', 0, 10, 1.5); scene.add(l); return l; });
   // keep the letters' feet clear of trees
   letters.forEach(l => {
     const dx = l.position.x + 4, dz = l.position.z - 30, len = Math.hypot(dx, dz);
@@ -601,25 +607,47 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
     water.uniforms.uTime.value = still ? 4 : t;
     sky.uniforms.uTime.value = t;
 
-    if (!still) boats.forEach(({ group, route }) => {
-      const a = route.phase + t * route.speed;
-      const x = route.cx + Math.cos(a) * route.rx, z = route.cz + Math.sin(a) * route.rz;
-      const dx = -Math.sin(a) * route.rx * Math.sign(route.speed), dz = Math.cos(a) * route.rz * Math.sign(route.speed);
-      group.position.set(x, 0.02 + Math.sin(t * 2 + route.phase) * 0.02, z);
-      group.rotation.y = Math.atan2(dx, dz);
-    });
-    else boats.forEach(({ group, route }) => {
-      const a = route.phase;
-      group.position.set(route.cx + Math.cos(a) * route.rx, 0.02, route.cz + Math.sin(a) * route.rz);
-      group.rotation.y = Math.atan2(-Math.sin(a) * route.rx * Math.sign(route.speed), Math.cos(a) * route.rz * Math.sign(route.speed));
+    const tan = new THREE.Vector3();
+    boats.forEach(({ group, route }) => {
+      let u = still ? route.phase : route.phase + t * route.speed / route.len;
+      u = ((u % 1) + 1) % 1;
+      route.path.getPointAt(u, group.position);
+      route.path.getTangentAt(u, tan).multiplyScalar(Math.sign(route.speed));
+      group.position.y = 0.02 + (still ? 0 : Math.sin(t * 2 + route.phase * 9) * 0.02);
+      group.rotation.y = Math.atan2(tan.x, tan.z);
     });
 
+    let hot = null;
     islands.forEach((isl, i) => {
       const target = rig.lift === i ? 1 : 0;
       isl.lift += (target - isl.lift) * Math.min(1, dt * 6);
       isl.objects.forEach(o => { o.position.y = (o.userData.y0 ??= o.position.y) + isl.lift * 0.22; });
-      isl.hoverLight.intensity = isl.lift * 45;
+      if (!hot || isl.lift > hot.lift) hot = isl;
+      if (isl.update && !still) isl.update(t);
     });
+    if (hot) {
+      hoverLight.position.set(hot.slot.x, hot.slot.top + 6, hot.slot.z + 1);
+      hoverLight.distance = hot.slot.r * 2.4;
+      hoverLight.intensity = hot.lift * 45;
+    }
+
+    // the light pool goes to the island nearest the camera's aim, fading in as the camera closes
+    let near = null, nd = Infinity;
+    for (const isl of islands) {
+      const d = Math.hypot(isl.slot.x - rig.tx, isl.slot.z - rig.tz) / isl.slot.r;
+      if (d < nd) { nd = d; near = isl; }
+    }
+    const closeness = 1 - smoothstep(26, 52, Math.hypot(rig.px - rig.tx, rig.py - rig.ty, rig.pz - rig.tz));
+    const w = near ? (1 - smoothstep(1.4, 3.2, nd)) * closeness : 0;
+    poolLights.forEach((l, i) => {
+      const src = near?.lights[i];
+      if (!src || w <= 0) { l.intensity = 0; return; }
+      l.position.set(src.x, src.y, src.z);
+      l.color.set(src.color);
+      l.distance = src.distance; l.decay = src.decay ?? 1.5;
+      l.intensity = src.intensity * w * (0.75 + 0.5 * rig.dusk);
+    });
+    setNight(rig.dusk);
 
     sky.mesh.position.copy(camera.position);
   }
