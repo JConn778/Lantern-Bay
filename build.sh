@@ -113,6 +113,14 @@ if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
       echo "::error::a blocked word appears in: $(grep -rIli -F -- "$word" "$dist" | sed "s|$dist/||" | tr '\n' ' ')"
       hits=1
     fi
+    # Downloads: check the file names and text inside every zip too.
+    while IFS= read -r -d '' z; do
+      if unzip -Z1 "$z" | grep -qi -F -- "$word" \
+         || unzip -p "$z" 2>/dev/null | grep -aqi -F -- "$word"; then
+        echo "::error::a blocked word appears inside download: ${z#$dist/}"
+        hits=1
+      fi
+    done < <(find "$dist" -name '*.zip' -print0)
   done <<< "$LANTERN_BLOCKLIST"
   [ "$hits" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
   echo "anonymity check passed"
