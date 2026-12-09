@@ -23,6 +23,7 @@ mkdir -p "$dist"
 # 1. This repo's own committed site files.
 git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' -e '^make-kit\.sh$' \
   -e '^sources\.json$' -e '^\.gitignore$' -e '^README\.md$' \
+  -e '^PRODUCT\.md$' -e '^DESIGN\.md$' -e '^\.impeccable/' \
   | tar --null -T - -cf - | tar -xf - -C "$dist"
 
 # Downloadable kits zipped from committed files.
@@ -82,7 +83,11 @@ entry = {
   "source": f"https://github.com/{sys.argv[2]}",
   "rev": sys.argv[3],
 }
-if meta.get("play"): entry["play"] = meta["play"]
+for key in ("play", "short", "island"):
+    if meta.get(key): entry[key] = meta[key]
+if "island" in entry:  # model asset paths are relative to the project's site/
+    entry["island"] = {k: (f"projects/{slug}/{v}" if isinstance(v, str) and k != "kind" else v)
+                       for k, v in entry["island"].items()}
 print(json.dumps(entry))
 PY
   echo "added $slug from $repo@$rev"

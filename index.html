@@ -1,44 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="is-loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lantern Bay</title>
-<style>
-  :root{--espresso:#1a110b;--panel:#2a1c12;--gold:#e0ac3f;--ivory:#f6ecd6;--muted:#b9a88a}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--espresso);color:var(--ivory);font:17px/1.5 system-ui,-apple-system,sans-serif}
-  main{max-width:1040px;margin:0 auto;padding:56px 24px 80px}
-  h1{font-size:44px;letter-spacing:.02em;margin:0 0 8px;color:var(--gold)}
-  p.lede{color:var(--muted);margin:0 0 40px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}
-  a.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid rgba(224,172,63,.35);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
-  a.card:hover,a.card:focus-visible{border-color:var(--gold)}
-  a.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;border-bottom:1px solid rgba(224,172,63,.25)}
-  a.card .t{padding:16px 18px 20px}
-  a.card .t b{display:block;color:var(--gold);font-size:20px;margin-bottom:6px}
-  a.card .t p{margin:0 0 12px;color:var(--ivory);font-size:15px}
-  .tags{display:flex;flex-wrap:wrap;gap:8px}
-  .tags span{font-size:13px;color:var(--muted);border:1px solid rgba(185,168,138,.4);border-radius:999px;padding:2px 10px}
-</style>
+<meta name="description" content="Things I've built. Each one gets an island in the bay.">
+<meta name="theme-color" content="#14295c">
+<meta property="og:title" content="Lantern Bay">
+<meta property="og:description" content="Things I've built. Each one gets an island in the bay.">
+<meta property="og:image" content="https://lanternbay.pages.dev/assets/bay-poster.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
-<main>
-  <h1>Lantern Bay</h1>
-  <p class="lede">Things I've built.</p>
-  <div class="grid" id="grid"></div>
-  <noscript><p><a href="projects/playoff-by-committee/" style="color:#e0ac3f">Fantasy Football Playoff By Committee</a></p></noscript>
+<canvas id="bay" aria-hidden="true"></canvas>
+<div class="still" aria-hidden="true"></div>
+<div id="boards" class="boards"></div>
+
+<div class="loader" aria-hidden="true"><span>Lighting the lantern</span></div>
+
+<header class="topbar">
+  <a class="mark" href="#top">Lantern Bay</a>
+  <a class="toplink" href="#log">Tide log</a>
+</header>
+
+<main id="top">
+  <section class="intro">
+    <div class="intro-copy">
+      <h1>Lantern Bay</h1>
+      <p class="lede">Things I've built. Each one gets an island.</p>
+      <p class="cue"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M6 1v17M1 13l5 5 5-5"/></svg>Scroll to sail out</p>
+    </div>
+  </section>
+
+  <div id="stops">
+    <noscript>
+      <section class="stop"><div class="sign">
+        <h2>Fantasy Football Playoff By Committee</h2>
+        <p class="sign-blurb">Seeds a fantasy football league the way the College Football Playoff committee would, then makes a poster and a narrated reveal show.</p>
+        <a class="go" href="projects/playoff-by-committee/">Open the project</a>
+      </div></section>
+    </noscript>
+  </div>
+
+  <section class="log" id="log" aria-labelledby="log-title">
+    <div class="log-inner">
+      <h2 id="log-title">Tide log</h2>
+      <ol id="log-list" class="log-list"></ol>
+      <p class="log-note">More islands are on the way.</p>
+      <footer class="small">
+        <span>Lantern Bay</span>
+        <a href="#top">Back to the top</a>
+      </footer>
+    </div>
+  </section>
 </main>
-<script>
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  fetch('projects.json').then(r => r.json()).then(list => {
-    document.getElementById('grid').innerHTML = list
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .map(p => `<a class="card" href="${esc(p.href)}">
-        <img src="${esc(p.cover)}" alt="" loading="lazy">
-        <div class="t"><b>${esc(p.title)}</b><p>${esc(p.blurb)}</p>
-        <div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div></a>`).join('');
-  });
-</script>
+
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

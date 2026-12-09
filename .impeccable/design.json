@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: Lantern Bay",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#0c1838",
+        "tonalRamp": [
+          "#171f35",
+          "#22325e",
+          "#294389",
+          "#2d53b9",
+          "#5577d3",
+          "#8ca1d9",
+          "#bec8e4",
+          "#eef0f6"
+        ]
+      },
+      "dusk": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "#14295c",
+        "tonalRamp": [
+          "#172035",
+          "#22335d",
+          "#294589",
+          "#2d56b8",
+          "#557ad3",
+          "#8ca3d9",
+          "#bec9e4",
+          "#eef1f6"
+        ],
+        "nightPair": "#081335"
+      },
+      "tide": {
+        "role": "neutral",
+        "displayName": "Tide",
+        "canonical": "#1e3f80",
+        "tonalRamp": [
+          "#182135",
+          "#23365c",
+          "#2b4a87",
+          "#2f5db6",
+          "#5780d0",
+          "#8da6d8",
+          "#bfcbe4",
+          "#eef1f6"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#c9d3ea",
+        "tonalRamp": [
+          "#1c2231",
+          "#2b3854",
+          "#384c7a",
+          "#4360a2",
+          "#6983bf",
+          "#98a8cd",
+          "#c4ccde",
+          "#eff1f5"
+        ]
+      },
+      "enamel": {
+        "role": "neutral",
+        "displayName": "Enamel",
+        "canonical": "#f4f1ea",
+        "tonalRamp": [
+          "#2e291f",
+          "#4e4631",
+          "#716342",
+          "#958051",
+          "#b2a075",
+          "#c5baa0",
+          "#dad5c8",
+          "#f4f3f0"
+        ]
+      },
+      "navy": {
+        "role": "neutral",
+        "displayName": "Navy",
+        "canonical": "#14234a",
+        "tonalRamp": [
+          "#192034",
+          "#25345a",
+          "#2e4684",
+          "#3457b1",
+          "#5c7bcc",
+          "#90a3d5",
+          "#c0cae2",
+          "#eff1f6"
+        ]
+      },
+      "navy-2": {
+        "role": "neutral",
+        "displayName": "Navy 2",
+        "canonical": "#3a4870",
+        "tonalRamp": [
+          "#1f232e",
+          "#31394e",
+          "#424e71",
+          "#506295",
+          "#7585b3",
+          "#a0a9c5",
+          "#c8cddb",
+          "#f0f1f4"
+        ]
+      },
+      "buoy": {
+        "role": "primary",
+        "displayName": "Buoy Red",
+        "canonical": "#b52a21",
+        "tonalRamp": [
+          "#371816",
+          "#602420",
+          "#8d2c26",
+          "#be3128",
+          "#d75950",
+          "#dc8e89",
+          "#e6bfbd",
+          "#f7eeee"
+        ]
+      },
+      "flame": {
+        "role": "primary",
+        "displayName": "Lantern Flame",
+        "canonical": "#ffb562",
+        "tonalRamp": [
+          "#3e280f",
+          "#6e4212",
+          "#a45e0f",
+          "#df7906",
+          "#f69932",
+          "#eeb677",
+          "#efd3b3",
+          "#f9f3ec"
+        ]
+      },
+      "lantern-red": {
+        "role": "secondary",
+        "displayName": "Lantern Red",
+        "canonical": "#b8281f",
+        "tonalRamp": [
+          "#371716",
+          "#61231f",
+          "#8e2a24",
+          "#c02f26",
+          "#d9574e",
+          "#dd8d88",
+          "#e6bebc",
+          "#f7eeee"
+        ]
+      },
+      "brass": {
+        "role": "secondary",
+        "displayName": "Brass",
+        "canonical": "#c9973f",
+        "tonalRamp": [
+          "#332a19",
+          "#5a4726",
+          "#83652f",
+          "#b08436",
+          "#cba35d",
+          "#d4bc91",
+          "#e2d6c0",
+          "#f6f3ef"
+        ]
+      },
+      "sky-mid": {
+        "role": "tertiary",
+        "displayName": "Sky Mid",
+        "canonical": "#4069b0",
+        "tonalRamp": [
+          "#1b2331",
+          "#2a3a55",
+          "#36507c",
+          "#4065a5",
+          "#6688c1",
+          "#97abce",
+          "#c3cddf",
+          "#eff1f5"
+        ],
+        "nightPair": "#1a2f66"
+      },
+      "horizon-apricot": {
+        "role": "tertiary",
+        "displayName": "Horizon Apricot",
+        "canonical": "#f6a35e",
+        "tonalRamp": [
+          "#3b2411",
+          "#693c16",
+          "#9c5317",
+          "#d46a12",
+          "#eb8c3d",
+          "#e8ae7d",
+          "#eccfb7",
+          "#f8f2ec"
+        ],
+        "nightPair": "#3c3f7c"
+      },
+      "water-deep": {
+        "role": "tertiary",
+        "displayName": "Water Deep",
+        "canonical": "#11405c",
+        "tonalRamp": [
+          "#162a36",
+          "#204860",
+          "#26668d",
+          "#2886bd",
+          "#51a5d7",
+          "#89bddc",
+          "#bdd6e6",
+          "#eef3f7"
+        ],
+        "nightPair": "#0a2238"
+      },
+      "water-shallow": {
+        "role": "tertiary",
+        "displayName": "Water Shallow",
+        "canonical": "#2f7480",
+        "tonalRamp": [
+          "#1b2e31",
+          "#2a4f55",
+          "#37727c",
+          "#4196a5",
+          "#67b4c1",
+          "#97c6ce",
+          "#c3dbdf",
+          "#eff4f5"
+        ],
+        "nightPair": "#1b4d5e"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Tide-log heading."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Project name on an enamel sign."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Intro lede."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Floating name boards."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tide-log dates, sign tags."
+      }
+    },
+    "shadows": [
+      {
+        "name": "board",
+        "value": "inset 0 0 0 2px var(--enamel), inset 0 0 0 3.5px var(--navy), 0 6px 14px -4px rgba(4, 10, 30, 0.55)",
+        "purpose": "Name board at rest: enamel keyline plus soft cast shadow."
+      },
+      {
+        "name": "board-hot",
+        "value": "inset 0 0 0 2px #fff, inset 0 0 0 3.5px var(--buoy), 0 12px 22px -6px rgba(4, 10, 30, 0.6)",
+        "purpose": "Hovered or current name board."
+      },
+      {
+        "name": "sign",
+        "value": "inset 0 0 0 4px var(--enamel), inset 0 0 0 5.5px var(--navy), 0 24px 50px -18px rgba(3, 8, 28, 0.7), 0 2px 6px rgba(3, 8, 28, 0.25)",
+        "purpose": "Enamel sign at each island stop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "All UI transitions; CSS twin of GSAP expo.out."
+      },
+      {
+        "name": "flight-scrub",
+        "value": "GSAP ScrollTrigger scrub 1.1 desktop / 0.4 compact; segment ease power2.inOut",
+        "purpose": "Scroll-scrubbed camera flight between island stops with tilt-shift focus."
+      },
+      {
+        "name": "ignition",
+        "value": "flame power1.in 2.1s; camera expo.out 3.6s; letters expo.out 1.7s stagger 0.075; copy expo.out 1.1s stagger 0.12",
+        "purpose": "Intro: the lantern lights and the bay assembles."
+      },
+      {
+        "name": "smooth-scroll",
+        "value": "Lenis lerp 0.085, wheelMultiplier 0.9 (desktop only)",
+        "purpose": "Desktop glide; phones use native scroll."
+      },
+      {
+        "name": "flicker",
+        "value": "0.9 + 0.06 sin(7.3t) + 0.04 sin(17.1t + 1.3) + 0.05 noise",
+        "purpose": "The only constant motion of the light."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "camera cuts between stops; water, boats, flame frozen; UI transitions off",
+        "purpose": "prefers-reduced-motion path."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "max-width: 899px, or pointer: coarse"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Floating Name Board",
+      "kind": "custom",
+      "refersTo": "name-board",
+      "description": "Island tag floating over the scene; lifts and gains a buoy-red keyline when hot.",
+      "html": "<a class=\"ds-board\" href=\"#\">Playoff By Committee</a>",
+      "css": ".ds-board{display:inline-block;white-space:nowrap;padding:7px 12px 6px;font:800 15px/1 var(--display,'Big Shoulders','Arial Narrow',sans-serif);letter-spacing:.06em;text-transform:uppercase;color:#14234a;background:#f4f1ea;border-radius:3px;text-decoration:none;box-shadow:inset 0 0 0 2px #f4f1ea,inset 0 0 0 3.5px #14234a,0 6px 14px -4px rgba(4,10,30,.55);transition:transform .5s cubic-bezier(.16,1,.3,1),background-color .3s ease}.ds-board:hover,.ds-board:focus-visible{transform:translateY(-14px) scale(1.08);background:#fff;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3.5px #b52a21,0 12px 22px -6px rgba(4,10,30,.6)}.ds-board:focus-visible{outline:2px solid #ffb562;outline-offset:3px}"
+    },
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "go-button",
+      "description": "The one action on each sign: open the project.",
+      "html": "<a class=\"ds-go\" href=\"#\">Open the project<svg viewBox=\"0 0 20 12\" aria-hidden=\"true\"><path d=\"M0 6h18M13 1l5 5-5 5\"/></svg></a>",
+      "css": ".ds-go{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font:800 18px/1 var(--display,'Big Shoulders','Arial Narrow',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#f4f1ea;background:#14234a;padding:14px 18px 13px;border-radius:3px;transition:background-color .25s ease}.ds-go svg{width:20px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-go:hover{background:#b52a21}.ds-go:hover svg{transform:translateX(4px)}.ds-go:focus-visible{outline:2px solid #ffb562;outline-offset:3px}"
+    },
+    {
+      "name": "Enamel Sign",
+      "kind": "card",
+      "refersTo": "enamel-sign",
+      "description": "Per-island sign: name, blurb, tags, one action.",
+      "html": "<div class=\"ds-sign\"><h2>Playoff By Committee</h2><p>Seeds a fantasy football league the way the playoff committee would.</p><p class=\"ds-tags\">fantasy football, seeding, poster</p><a class=\"ds-go\" href=\"#\">Open the project<svg viewBox=\"0 0 20 12\" aria-hidden=\"true\"><path d=\"M0 6h18M13 1l5 5-5 5\"/></svg></a></div>",
+      "css": ".ds-sign{width:min(440px,100%);padding:30px 32px 26px;color:#14234a;background:#f4f1ea;border-radius:5px;box-shadow:inset 0 0 0 4px #f4f1ea,inset 0 0 0 5.5px #14234a,0 24px 50px -18px rgba(3,8,28,.7),0 2px 6px rgba(3,8,28,.25);font:400 16px/1.55 'Public Sans',system-ui,sans-serif}.ds-sign h2{margin:0 0 16px;font:800 clamp(38px,3.4vw,52px)/.95 'Big Shoulders','Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase}.ds-sign p{margin:0 0 18px;max-width:46ch;color:#26325a}.ds-sign .ds-tags{margin:0 0 24px;font-size:14px;font-style:italic;color:#3a4870}.ds-go{display:inline-flex;align-items:center;gap:12px;text-decoration:none;font:800 18px/1 var(--display,'Big Shoulders','Arial Narrow',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#f4f1ea;background:#14234a;padding:14px 18px 13px;border-radius:3px;transition:background-color .25s ease}.ds-go svg{width:20px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;transition:transform .45s cubic-bezier(.16,1,.3,1)}.ds-go:hover{background:#b52a21}.ds-go:hover svg{transform:translateX(4px)}.ds-go:focus-visible{outline:2px solid #ffb562;outline-offset:3px}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-link",
+      "description": "Fixed transparent bar over the scene: wordmark and Tide log link.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-mark\" href=\"#\">Lantern Bay</a><a class=\"ds-toplink\" href=\"#\">Tide log</a></header>",
+      "css": ".ds-topbar{display:flex;justify-content:space-between;align-items:center;padding:22px 32px;background:#14295c}.ds-topbar a{text-decoration:none}.ds-mark{font:800 22px/1 'Big Shoulders','Arial Narrow',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#f4f1ea}.ds-toplink{font:700 20px/1 'Big Shoulders','Arial Narrow',sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:10px 0;color:#c9d3ea;transition:color .3s ease}.ds-toplink:hover{color:#f4f1ea}.ds-topbar a:focus-visible{outline:2px solid #ffb562;outline-offset:3px;border-radius:2px}"
+    },
+    {
+      "name": "Tide Log",
+      "kind": "custom",
+      "description": "Closing index of projects by date.",
+      "html": "<section class=\"ds-log\"><ol><li><time>9 December 2026</time><a href=\"#\">Playoff By Committee</a></li></ol></section>",
+      "css": ".ds-log{background:#0c1838;color:#f4f1ea;padding:32px;font:400 17px/1.55 'Public Sans',system-ui,sans-serif}.ds-log ol{list-style:none;margin:0;padding:0;border-top:1px solid rgba(201,211,234,.35)}.ds-log li{display:grid;grid-template-columns:11.5em 1fr;gap:16px;padding:16px 0;border-bottom:1px solid rgba(201,211,234,.35);align-items:baseline}.ds-log time{font:500 14px/1.3 'Public Sans',system-ui,sans-serif;color:#c9d3ea;font-variant-numeric:tabular-nums}.ds-log a{font:700 24px/1.1 'Big Shoulders','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.02em;text-decoration:none;color:inherit}.ds-log a:hover{color:#ffb562}.ds-log a:focus-visible{outline:2px solid #ffb562;outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Diorama",
+    "overview": "Lantern Bay is a model-scale landscape seen from the air at blue hour. A giant storm lantern (red enamel, brass fittings) stands on a headland islet and pools amber light over a bay of islands, one island per project, each carrying a hand-built model of what the project is. Dimensional \"LANTERN BAY\" letters stand on the far shore. The whole page is one full-bleed WebGL scene (Three.js) under a tilt-shift miniature focus; the HTML layer is a thin set of harbor signage floating over it. It is a place, not a list: there is no grid of cover cards.\n\nDensity is low and the scene does the talking. Copy is a single lede, a scroll cue, one enamel sign per island stop and a closing tide log. Everything visual is hand-modeled in code or is real project material; there is no generated or stock imagery anywhere.\n\nMotion has one authored moment, the scroll-scrubbed camera flight from the overview to each island, plus the intro ignition (flame comes up, camera settles, letters rise into place, copy fades in). Eases are exponential ease-outs (`expo.out`, `cubic-bezier(.16, 1, .3, 1)`); the camera glides and never snaps. Flame flicker is the only constant motion of the light; water, boat circuits and star twinkle are ambient scene life beneath it.",
+    "keyCharacteristics": [
+      "Full-bleed 3D aerial diorama; curved horizon; tilt-shift miniature blur.",
+      "Blue-hour palette: cobalt sky to a thin apricot horizon, teal water, model-railway greens with rust and gold canopies, lantern amber over everything.",
+      "UI atoms are harbor signage: white enamel boards with navy Big Shoulders lettering and an inset navy keyline.",
+      "One authored motion (scroll flight + ignition), exponential ease-outs, flicker as the constant.",
+      "Projects are islands; adding one never adds a card."
+    ],
+    "rules": [
+      {
+        "name": "The Lamplight Rule",
+        "body": "Warmth comes from the lantern. Flame is light (glows, focus, selection, hover on dark), never a surface color for UI panels.",
+        "section": "colors"
+      },
+      {
+        "name": "The Channel Marker Rule",
+        "body": "Red and white belong together as harbor markings: letters, buoys, the hot keyline, the action's hover. Red is never a page background.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signwriter Rule",
+        "body": "Anything that names a place or an action is Big Shoulders, uppercase, tracked between 0.01em (large) and 0.08em (small). Reading text is Public Sans in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Enamel Edge Rule",
+        "body": "Signage is edged by an inset keyline set in from the face (2px then 1.5px navy on boards, 4px then 1.5px on signs), the way enamel signs are rimmed. Cast shadows stay soft, blurred and navy-tinted.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do give every new project an island and a model of what it is, registered through `KINDS`; never a card.",
+      "Do set place names and actions in uppercase Big Shoulders on white enamel with navy lettering and an inset keyline.",
+      "Do keep motion to the authored flight and ignition, with exponential ease-outs (`cubic-bezier(.16, 1, .3, 1)` / `expo.out`) and a camera that glides.",
+      "Do honor reduced motion: cut the camera between stops, freeze water, boats and flame, drop UI transitions.",
+      "Do keep every raster either a render of this scene or real project material, with its provenance recorded here.",
+      "Do brand the site \"Lantern Bay\" only, and keep design notes (PRODUCT.md, DESIGN.md, `.impeccable/`) out of the deploy so the served site carries no trace of AI tooling."
+    ],
+    "donts": [
+      "Don't add generated or stock imagery anywhere.",
+      "Don't lay projects out as a grid of cover cards.",
+      "Don't add constant motion beyond the flame's flicker and the scene's ambient water, boats and stars; no looping UI animation (the loader's breathing text is the only exception, and it stops under reduced motion).",
+      "Don't use flame or buoy red as a panel or page background.",
+      "Don't put a personal name on the site until the owner decides."
+    ]
+  }
+}

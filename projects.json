@@ -11,6 +11,13 @@
       "infographic",
       "kit"
     ],
-    "date": "2026-12-08"
+    "date": "2026-12-08",
+    "short": "Fantasy Football Playoff By Committee",
+    "island": {
+      "kind": "stadium",
+      "screen": "projects/playoff-by-committee/demo/show-poster.jpg",
+      "video": "projects/playoff-by-committee/demo/show.mp4",
+      "billboard": "projects/playoff-by-committee/demo/cover.jpg"
+    }
   }
 ]
