@@ -47,12 +47,19 @@ while read -r repo ref; do
       echo "::warning::$repo: could not fetch $ref, skipped"; continue
     fi
   fi
-  if [ ! -f "$src/lantern/lantern.json" ] || [ ! -f "$src/lantern/site/index.html" ]; then
+  if [ ! -f "$src/lantern/lantern.json" ]; then
     echo "skip $repo: no lantern/ folder on $ref yet"; continue
   fi
+  # The project's own build runs first: it may be what creates lantern/site/.
+  # A project whose build fails is left out (loudly) so the rest still publish.
   if [ -f "$src/lantern/build.sh" ]; then
     echo "build $repo"
-    (cd "$src" && bash lantern/build.sh)
+    if ! (cd "$src" && bash lantern/build.sh); then
+      echo "::error::$repo: lantern/build.sh failed, project left out of this build"; continue
+    fi
+  fi
+  if [ ! -f "$src/lantern/site/index.html" ]; then
+    echo "::warning::$repo: no lantern/site/index.html after its build, skipped"; continue
   fi
   slug="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["slug"])' "$src/lantern/lantern.json")"
   case "$slug" in (*[!a-z0-9-]*|"") echo "::error::$repo: bad slug '$slug'"; exit 1;; esac
