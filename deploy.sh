@@ -9,8 +9,10 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
 mkdir -p "$stage/site"
-git ls-files -z | grep -zv -e '^functions/' -e '^deploy.sh$' -e '^\.gitignore$' \
+git ls-files -z | grep -zv -e '^functions/' -e '^deploy.sh$' -e '^make-kit.sh$' -e '^\.gitignore$' \
+    -e '^projects/playoff-by-committee/kit/' \
   | rsync -a --from0 --files-from=- ./ "$stage/site/"
+./make-kit.sh "$stage/site/projects/playoff-by-committee/fantasy-playoff-by-committee.zip"
 cp -R functions "$stage/functions"
 
 cd "$stage"

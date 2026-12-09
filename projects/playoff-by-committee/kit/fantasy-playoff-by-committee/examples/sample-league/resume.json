@@ -1,0 +1,1741 @@
+{
+ "history_seasons": [
+  2020,
+  2021,
+  2022,
+  2023,
+  2024,
+  2025
+ ],
+ "league": "Lantern Bay League",
+ "season": 2026,
+ "through_week": 13,
+ "playoff_teams": 4,
+ "winning_teams": [
+  2,
+  4,
+  6,
+  7,
+  8
+ ],
+ "espn_note": "ESPN seed computed here from record, then points for (league.json had none).",
+ "start_order": [
+  4,
+  2,
+  8,
+  6,
+  7,
+  3,
+  5,
+  1
+ ],
+ "teams": [
+  {
+   "id": 1,
+   "name": "Gridiron Gnomes",
+   "manager": "Riley",
+   "record": "5-8",
+   "wins": 5,
+   "losses": 8,
+   "ties": 0,
+   "pct": 0.3846,
+   "points_for": 1435.61,
+   "points_against": 1494.4,
+   "margin": "−4.5",
+   "diff": "−58.8",
+   "sos": ".493",
+   "sos_value": 0.4931,
+   "vs_winning": "2-7",
+   "vs_losing": "3-1",
+   "quality_wins": [
+    {
+     "id": 8,
+     "name": "Field Goal Phantoms",
+     "count": 1
+    },
+    {
+     "id": 2,
+     "name": "Fourth and Long Johns",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "2": {
+     "record": "1-0",
+     "diff": 12.51,
+     "games": [
+      {
+       "week": 7,
+       "for": 141.63,
+       "against": 129.12
+      }
+     ]
+    },
+    "3": {
+     "record": "1-1",
+     "diff": 7.83,
+     "games": [
+      {
+       "week": 6,
+       "for": 113.79,
+       "against": 101.25
+      },
+      {
+       "week": 13,
+       "for": 103.79,
+       "against": 108.5
+      }
+     ]
+    },
+    "4": {
+     "record": "0-2",
+     "diff": -70.47,
+     "games": [
+      {
+       "week": 5,
+       "for": 101.15,
+       "against": 119.57
+      },
+      {
+       "week": 12,
+       "for": 92.1,
+       "against": 144.15
+      }
+     ]
+    },
+    "5": {
+     "record": "2-0",
+     "diff": 15.52,
+     "games": [
+      {
+       "week": 4,
+       "for": 109.5,
+       "against": 107.71
+      },
+      {
+       "week": 11,
+       "for": 132.89,
+       "against": 119.16
+      }
+     ]
+    },
+    "6": {
+     "record": "0-2",
+     "diff": -5.71,
+     "games": [
+      {
+       "week": 3,
+       "for": 121.25,
+       "against": 123.18
+      },
+      {
+       "week": 10,
+       "for": 120.12,
+       "against": 123.9
+      }
+     ]
+    },
+    "7": {
+     "record": "0-2",
+     "diff": -12.55,
+     "games": [
+      {
+       "week": 2,
+       "for": 85.25,
+       "against": 96.62
+      },
+      {
+       "week": 9,
+       "for": 81.5,
+       "against": 82.68
+      }
+     ]
+    },
+    "8": {
+     "record": "1-1",
+     "diff": -5.92,
+     "games": [
+      {
+       "week": 1,
+       "for": 134.36,
+       "against": 126.3
+      },
+      {
+       "week": 8,
+       "for": 98.28,
+       "against": 112.26
+      }
+     ]
+    }
+   },
+   "streak": "L2",
+   "big_losses": [
+    {
+     "week": 12,
+     "opp": "The Bye Week Blues",
+     "by": 52.05
+    },
+    {
+     "week": 5,
+     "opp": "The Bye Week Blues",
+     "by": 18.42
+    },
+    {
+     "week": 8,
+     "opp": "Field Goal Phantoms",
+     "by": 13.98
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 11,
+     "opp": "Punt Intended",
+     "by": 13.73
+    },
+    {
+     "week": 6,
+     "opp": "Waiver Wire Wizards",
+     "by": 12.54
+    },
+    {
+     "week": 7,
+     "opp": "Fourth and Long Johns",
+     "by": 12.51
+    }
+   ],
+   "espn_seed": 7,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 1,
+    "title_years": [
+     2023
+    ],
+    "runner_up": 0,
+    "playoffs": 2,
+    "record": "33-45",
+    "pct": 0.4231,
+    "tier": "Contender",
+    "label": "1× champ",
+    "summary": "1 title (2023) · playoffs 2 of 6 · .423 all-time",
+    "points": 5.0,
+    "rank": 6
+   }
+  },
+  {
+   "id": 2,
+   "name": "Fourth and Long Johns",
+   "manager": "Jordan",
+   "record": "7-6",
+   "wins": 7,
+   "losses": 6,
+   "ties": 0,
+   "pct": 0.5385,
+   "points_for": 1651.51,
+   "points_against": 1569.97,
+   "margin": "+6.3",
+   "diff": "+81.5",
+   "sos": ".514",
+   "sos_value": 0.5139,
+   "vs_winning": "5-3",
+   "vs_losing": "2-3",
+   "quality_wins": [
+    {
+     "id": 8,
+     "name": "Field Goal Phantoms",
+     "count": 2
+    },
+    {
+     "id": 6,
+     "name": "Touchdown Turtles",
+     "count": 2
+    },
+    {
+     "id": 7,
+     "name": "Sack Lunch Crew",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "0-1",
+     "diff": -12.51,
+     "games": [
+      {
+       "week": 7,
+       "for": 129.12,
+       "against": 141.63
+      }
+     ]
+    },
+    "3": {
+     "record": "1-1",
+     "diff": -35.88,
+     "games": [
+      {
+       "week": 3,
+       "for": 111.44,
+       "against": 102.65
+      },
+      {
+       "week": 10,
+       "for": 94.37,
+       "against": 139.04
+      }
+     ]
+    },
+    "4": {
+     "record": "0-2",
+     "diff": -13.46,
+     "games": [
+      {
+       "week": 6,
+       "for": 121.48,
+       "against": 124.12
+      },
+      {
+       "week": 13,
+       "for": 123.09,
+       "against": 133.91
+      }
+     ]
+    },
+    "5": {
+     "record": "1-1",
+     "diff": -5.47,
+     "games": [
+      {
+       "week": 2,
+       "for": 128.1,
+       "against": 108.8
+      },
+      {
+       "week": 9,
+       "for": 102.45,
+       "against": 127.22
+      }
+     ]
+    },
+    "6": {
+     "record": "2-0",
+     "diff": 41.54,
+     "games": [
+      {
+       "week": 5,
+       "for": 146.12,
+       "against": 116.95
+      },
+      {
+       "week": 12,
+       "for": 134.3,
+       "against": 121.93
+      }
+     ]
+    },
+    "7": {
+     "record": "1-1",
+     "diff": 52.74,
+     "games": [
+      {
+       "week": 1,
+       "for": 129.71,
+       "against": 131.34
+      },
+      {
+       "week": 8,
+       "for": 145.8,
+       "against": 91.43
+      }
+     ]
+    },
+    "8": {
+     "record": "2-0",
+     "diff": 54.58,
+     "games": [
+      {
+       "week": 4,
+       "for": 144.58,
+       "against": 112.45
+      },
+      {
+       "week": 11,
+       "for": 140.95,
+       "against": 118.5
+      }
+     ]
+    }
+   },
+   "streak": "L1",
+   "big_losses": [
+    {
+     "week": 10,
+     "opp": "Waiver Wire Wizards",
+     "by": 44.67
+    },
+    {
+     "week": 9,
+     "opp": "Punt Intended",
+     "by": 24.77
+    },
+    {
+     "week": 7,
+     "opp": "Gridiron Gnomes",
+     "by": 12.51
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 8,
+     "opp": "Sack Lunch Crew",
+     "by": 54.37
+    },
+    {
+     "week": 4,
+     "opp": "Field Goal Phantoms",
+     "by": 32.13
+    },
+    {
+     "week": 5,
+     "opp": "Touchdown Turtles",
+     "by": 29.17
+    }
+   ],
+   "espn_seed": 2,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 0,
+    "title_years": [],
+    "runner_up": 2,
+    "playoffs": 4,
+    "record": "45-33",
+    "pct": 0.5769,
+    "tier": "Contender",
+    "label": "No titles",
+    "summary": "2 runner-up · playoffs 4 of 6 · .577 all-time",
+    "points": 7.0,
+    "rank": 4
+   }
+  },
+  {
+   "id": 3,
+   "name": "Waiver Wire Wizards",
+   "manager": "Casey",
+   "record": "5-8",
+   "wins": 5,
+   "losses": 8,
+   "ties": 0,
+   "pct": 0.3846,
+   "points_for": 1390.91,
+   "points_against": 1495.27,
+   "margin": "−8.0",
+   "diff": "−104.4",
+   "sos": ".493",
+   "sos_value": 0.4931,
+   "vs_winning": "4-5",
+   "vs_losing": "1-3",
+   "quality_wins": [
+    {
+     "id": 4,
+     "name": "The Bye Week Blues",
+     "count": 2
+    },
+    {
+     "id": 8,
+     "name": "Field Goal Phantoms",
+     "count": 1
+    },
+    {
+     "id": 2,
+     "name": "Fourth and Long Johns",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "1-1",
+     "diff": -7.83,
+     "games": [
+      {
+       "week": 6,
+       "for": 101.25,
+       "against": 113.79
+      },
+      {
+       "week": 13,
+       "for": 108.5,
+       "against": 103.79
+      }
+     ]
+    },
+    "2": {
+     "record": "1-1",
+     "diff": 35.88,
+     "games": [
+      {
+       "week": 3,
+       "for": 102.65,
+       "against": 111.44
+      },
+      {
+       "week": 10,
+       "for": 139.04,
+       "against": 94.37
+      }
+     ]
+    },
+    "4": {
+     "record": "2-0",
+     "diff": 39.55,
+     "games": [
+      {
+       "week": 2,
+       "for": 125.34,
+       "against": 103.6
+      },
+      {
+       "week": 9,
+       "for": 135.8,
+       "against": 117.99
+      }
+     ]
+    },
+    "5": {
+     "record": "0-2",
+     "diff": -34.47,
+     "games": [
+      {
+       "week": 5,
+       "for": 89.15,
+       "against": 117.31
+      },
+      {
+       "week": 12,
+       "for": 113.26,
+       "against": 119.57
+      }
+     ]
+    },
+    "6": {
+     "record": "0-2",
+     "diff": -76.15,
+     "games": [
+      {
+       "week": 1,
+       "for": 85.98,
+       "against": 131.47
+      },
+      {
+       "week": 8,
+       "for": 89.73,
+       "against": 120.39
+      }
+     ]
+    },
+    "7": {
+     "record": "0-2",
+     "diff": -81.02,
+     "games": [
+      {
+       "week": 4,
+       "for": 98.74,
+       "against": 119.95
+      },
+      {
+       "week": 11,
+       "for": 83.36,
+       "against": 143.17
+      }
+     ]
+    },
+    "8": {
+     "record": "1-0",
+     "diff": 19.68,
+     "games": [
+      {
+       "week": 7,
+       "for": 118.11,
+       "against": 98.43
+      }
+     ]
+    }
+   },
+   "streak": "W1",
+   "big_losses": [
+    {
+     "week": 11,
+     "opp": "Sack Lunch Crew",
+     "by": 59.81
+    },
+    {
+     "week": 1,
+     "opp": "Touchdown Turtles",
+     "by": 45.49
+    },
+    {
+     "week": 8,
+     "opp": "Touchdown Turtles",
+     "by": 30.66
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 10,
+     "opp": "Fourth and Long Johns",
+     "by": 44.67
+    },
+    {
+     "week": 2,
+     "opp": "The Bye Week Blues",
+     "by": 21.74
+    },
+    {
+     "week": 7,
+     "opp": "Field Goal Phantoms",
+     "by": 19.68
+    }
+   ],
+   "espn_seed": 8,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 0,
+    "title_years": [],
+    "runner_up": 0,
+    "playoffs": 1,
+    "record": "27-51",
+    "pct": 0.3462,
+    "tier": "Upstart",
+    "label": "No titles",
+    "summary": "playoffs 1 of 6 · .346 all-time",
+    "points": 1.0,
+    "rank": 7
+   }
+  },
+  {
+   "id": 4,
+   "name": "The Bye Week Blues",
+   "manager": "Morgan",
+   "record": "9-4",
+   "wins": 9,
+   "losses": 4,
+   "ties": 0,
+   "pct": 0.6923,
+   "points_for": 1620.13,
+   "points_against": 1525.61,
+   "margin": "+7.3",
+   "diff": "+94.5",
+   "sos": ".493",
+   "sos_value": 0.4931,
+   "vs_winning": "5-2",
+   "vs_losing": "4-2",
+   "quality_wins": [
+    {
+     "id": 2,
+     "name": "Fourth and Long Johns",
+     "count": 2
+    },
+    {
+     "id": 8,
+     "name": "Field Goal Phantoms",
+     "count": 1
+    },
+    {
+     "id": 7,
+     "name": "Sack Lunch Crew",
+     "count": 1
+    },
+    {
+     "id": 6,
+     "name": "Touchdown Turtles",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "2-0",
+     "diff": 70.47,
+     "games": [
+      {
+       "week": 5,
+       "for": 119.57,
+       "against": 101.15
+      },
+      {
+       "week": 12,
+       "for": 144.15,
+       "against": 92.1
+      }
+     ]
+    },
+    "2": {
+     "record": "2-0",
+     "diff": 13.46,
+     "games": [
+      {
+       "week": 6,
+       "for": 124.12,
+       "against": 121.48
+      },
+      {
+       "week": 13,
+       "for": 133.91,
+       "against": 123.09
+      }
+     ]
+    },
+    "3": {
+     "record": "0-2",
+     "diff": -39.55,
+     "games": [
+      {
+       "week": 2,
+       "for": 103.6,
+       "against": 125.34
+      },
+      {
+       "week": 9,
+       "for": 117.99,
+       "against": 135.8
+      }
+     ]
+    },
+    "5": {
+     "record": "2-0",
+     "diff": 26.77,
+     "games": [
+      {
+       "week": 1,
+       "for": 124.28,
+       "against": 118.61
+      },
+      {
+       "week": 8,
+       "for": 141.14,
+       "against": 120.04
+      }
+     ]
+    },
+    "6": {
+     "record": "1-1",
+     "diff": 15.39,
+     "games": [
+      {
+       "week": 4,
+       "for": 119.64,
+       "against": 127.46
+      },
+      {
+       "week": 11,
+       "for": 103.76,
+       "against": 80.55
+      }
+     ]
+    },
+    "7": {
+     "record": "1-0",
+     "diff": 9.24,
+     "games": [
+      {
+       "week": 7,
+       "for": 126.24,
+       "against": 117.0
+      }
+     ]
+    },
+    "8": {
+     "record": "1-1",
+     "diff": -1.26,
+     "games": [
+      {
+       "week": 3,
+       "for": 136.71,
+       "against": 131.84
+      },
+      {
+       "week": 10,
+       "for": 125.02,
+       "against": 131.15
+      }
+     ]
+    }
+   },
+   "streak": "W3",
+   "big_losses": [
+    {
+     "week": 2,
+     "opp": "Waiver Wire Wizards",
+     "by": 21.74
+    },
+    {
+     "week": 9,
+     "opp": "Waiver Wire Wizards",
+     "by": 17.81
+    },
+    {
+     "week": 4,
+     "opp": "Touchdown Turtles",
+     "by": 7.82
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 12,
+     "opp": "Gridiron Gnomes",
+     "by": 52.05
+    },
+    {
+     "week": 11,
+     "opp": "Touchdown Turtles",
+     "by": 23.21
+    },
+    {
+     "week": 8,
+     "opp": "Punt Intended",
+     "by": 21.1
+    }
+   ],
+   "espn_seed": 1,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 1,
+    "title_years": [
+     2025
+    ],
+    "runner_up": 1,
+    "playoffs": 4,
+    "record": "47-31",
+    "pct": 0.6026,
+    "tier": "Contender",
+    "label": "1× champ",
+    "summary": "1 title (2025) · 1 runner-up · playoffs 4 of 6 · .603 all-time",
+    "points": 8.5,
+    "rank": 2
+   }
+  },
+  {
+   "id": 5,
+   "name": "Punt Intended",
+   "manager": "Taylor",
+   "record": "5-8",
+   "wins": 5,
+   "losses": 8,
+   "ties": 0,
+   "pct": 0.3846,
+   "points_for": 1478.27,
+   "points_against": 1582.46,
+   "margin": "−8.0",
+   "diff": "−104.2",
+   "sos": ".493",
+   "sos_value": 0.4931,
+   "vs_winning": "3-6",
+   "vs_losing": "2-2",
+   "quality_wins": [
+    {
+     "id": 7,
+     "name": "Sack Lunch Crew",
+     "count": 1
+    },
+    {
+     "id": 6,
+     "name": "Touchdown Turtles",
+     "count": 1
+    },
+    {
+     "id": 2,
+     "name": "Fourth and Long Johns",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "0-2",
+     "diff": -15.52,
+     "games": [
+      {
+       "week": 4,
+       "for": 107.71,
+       "against": 109.5
+      },
+      {
+       "week": 11,
+       "for": 119.16,
+       "against": 132.89
+      }
+     ]
+    },
+    "2": {
+     "record": "1-1",
+     "diff": 5.47,
+     "games": [
+      {
+       "week": 2,
+       "for": 108.8,
+       "against": 128.1
+      },
+      {
+       "week": 9,
+       "for": 127.22,
+       "against": 102.45
+      }
+     ]
+    },
+    "3": {
+     "record": "2-0",
+     "diff": 34.47,
+     "games": [
+      {
+       "week": 5,
+       "for": 117.31,
+       "against": 89.15
+      },
+      {
+       "week": 12,
+       "for": 119.57,
+       "against": 113.26
+      }
+     ]
+    },
+    "4": {
+     "record": "0-2",
+     "diff": -26.77,
+     "games": [
+      {
+       "week": 1,
+       "for": 118.61,
+       "against": 124.28
+      },
+      {
+       "week": 8,
+       "for": 120.04,
+       "against": 141.14
+      }
+     ]
+    },
+    "6": {
+     "record": "1-0",
+     "diff": 8.17,
+     "games": [
+      {
+       "week": 7,
+       "for": 101.48,
+       "against": 93.31
+      }
+     ]
+    },
+    "7": {
+     "record": "1-1",
+     "diff": -11.49,
+     "games": [
+      {
+       "week": 3,
+       "for": 140.55,
+       "against": 116.11
+      },
+      {
+       "week": 10,
+       "for": 120.77,
+       "against": 156.7
+      }
+     ]
+    },
+    "8": {
+     "record": "0-2",
+     "diff": -98.52,
+     "games": [
+      {
+       "week": 6,
+       "for": 83.27,
+       "against": 136.72
+      },
+      {
+       "week": 13,
+       "for": 93.78,
+       "against": 138.85
+      }
+     ]
+    }
+   },
+   "streak": "L1",
+   "big_losses": [
+    {
+     "week": 6,
+     "opp": "Field Goal Phantoms",
+     "by": 53.45
+    },
+    {
+     "week": 13,
+     "opp": "Field Goal Phantoms",
+     "by": 45.07
+    },
+    {
+     "week": 10,
+     "opp": "Sack Lunch Crew",
+     "by": 35.93
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 5,
+     "opp": "Waiver Wire Wizards",
+     "by": 28.16
+    },
+    {
+     "week": 9,
+     "opp": "Fourth and Long Johns",
+     "by": 24.77
+    },
+    {
+     "week": 3,
+     "opp": "Sack Lunch Crew",
+     "by": 24.44
+    }
+   ],
+   "espn_seed": 6,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 1,
+    "title_years": [
+     2021
+    ],
+    "runner_up": 1,
+    "playoffs": 3,
+    "record": "41-37",
+    "pct": 0.5256,
+    "tier": "Contender",
+    "label": "1× champ",
+    "summary": "1 title (2021) · 1 runner-up · playoffs 3 of 6 · .526 all-time",
+    "points": 7.5,
+    "rank": 3
+   }
+  },
+  {
+   "id": 6,
+   "name": "Touchdown Turtles",
+   "manager": "Avery",
+   "record": "7-6",
+   "wins": 7,
+   "losses": 6,
+   "ties": 0,
+   "pct": 0.5385,
+   "points_for": 1520.21,
+   "points_against": 1521.46,
+   "margin": "−0.1",
+   "diff": "−1.2",
+   "sos": ".514",
+   "sos_value": 0.5139,
+   "vs_winning": "3-5",
+   "vs_losing": "4-1",
+   "quality_wins": [
+    {
+     "id": 8,
+     "name": "Field Goal Phantoms",
+     "count": 1
+    },
+    {
+     "id": 4,
+     "name": "The Bye Week Blues",
+     "count": 1
+    },
+    {
+     "id": 7,
+     "name": "Sack Lunch Crew",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "2-0",
+     "diff": 5.71,
+     "games": [
+      {
+       "week": 3,
+       "for": 123.18,
+       "against": 121.25
+      },
+      {
+       "week": 10,
+       "for": 123.9,
+       "against": 120.12
+      }
+     ]
+    },
+    "2": {
+     "record": "0-2",
+     "diff": -41.54,
+     "games": [
+      {
+       "week": 5,
+       "for": 116.95,
+       "against": 146.12
+      },
+      {
+       "week": 12,
+       "for": 121.93,
+       "against": 134.3
+      }
+     ]
+    },
+    "3": {
+     "record": "2-0",
+     "diff": 76.15,
+     "games": [
+      {
+       "week": 1,
+       "for": 131.47,
+       "against": 85.98
+      },
+      {
+       "week": 8,
+       "for": 120.39,
+       "against": 89.73
+      }
+     ]
+    },
+    "4": {
+     "record": "1-1",
+     "diff": -15.39,
+     "games": [
+      {
+       "week": 4,
+       "for": 127.46,
+       "against": 119.64
+      },
+      {
+       "week": 11,
+       "for": 80.55,
+       "against": 103.76
+      }
+     ]
+    },
+    "5": {
+     "record": "0-1",
+     "diff": -8.17,
+     "games": [
+      {
+       "week": 7,
+       "for": 93.31,
+       "against": 101.48
+      }
+     ]
+    },
+    "7": {
+     "record": "1-1",
+     "diff": 5.56,
+     "games": [
+      {
+       "week": 6,
+       "for": 128.13,
+       "against": 145.03
+      },
+      {
+       "week": 13,
+       "for": 142.46,
+       "against": 120.0
+      }
+     ]
+    },
+    "8": {
+     "record": "1-1",
+     "diff": -23.57,
+     "games": [
+      {
+       "week": 2,
+       "for": 107.65,
+       "against": 105.8
+      },
+      {
+       "week": 9,
+       "for": 102.83,
+       "against": 128.25
+      }
+     ]
+    }
+   },
+   "streak": "W1",
+   "big_losses": [
+    {
+     "week": 5,
+     "opp": "Fourth and Long Johns",
+     "by": 29.17
+    },
+    {
+     "week": 9,
+     "opp": "Field Goal Phantoms",
+     "by": 25.42
+    },
+    {
+     "week": 11,
+     "opp": "The Bye Week Blues",
+     "by": 23.21
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 1,
+     "opp": "Waiver Wire Wizards",
+     "by": 45.49
+    },
+    {
+     "week": 8,
+     "opp": "Waiver Wire Wizards",
+     "by": 30.66
+    },
+    {
+     "week": 13,
+     "opp": "Sack Lunch Crew",
+     "by": 22.46
+    }
+   ],
+   "espn_seed": 5,
+   "legacy": {
+    "seasons": 2,
+    "first": 2024,
+    "titles": 0,
+    "title_years": [],
+    "runner_up": 0,
+    "playoffs": 0,
+    "record": "9-17",
+    "pct": 0.3462,
+    "tier": "Upstart",
+    "label": "No titles",
+    "summary": "playoffs 0 of 2 · .346 all-time",
+    "points": 0.0,
+    "rank": 8
+   }
+  },
+  {
+   "id": 7,
+   "name": "Sack Lunch Crew",
+   "manager": "Quinn",
+   "record": "7-6",
+   "wins": 7,
+   "losses": 6,
+   "ties": 0,
+   "pct": 0.5385,
+   "points_for": 1541.95,
+   "points_against": 1540.98,
+   "margin": "+0.1",
+   "diff": "+1.0",
+   "sos": ".486",
+   "sos_value": 0.4861,
+   "vs_winning": "2-5",
+   "vs_losing": "5-1",
+   "quality_wins": [
+    {
+     "id": 2,
+     "name": "Fourth and Long Johns",
+     "count": 1
+    },
+    {
+     "id": 6,
+     "name": "Touchdown Turtles",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "2-0",
+     "diff": 12.55,
+     "games": [
+      {
+       "week": 2,
+       "for": 96.62,
+       "against": 85.25
+      },
+      {
+       "week": 9,
+       "for": 82.68,
+       "against": 81.5
+      }
+     ]
+    },
+    "2": {
+     "record": "1-1",
+     "diff": -52.74,
+     "games": [
+      {
+       "week": 1,
+       "for": 131.34,
+       "against": 129.71
+      },
+      {
+       "week": 8,
+       "for": 91.43,
+       "against": 145.8
+      }
+     ]
+    },
+    "3": {
+     "record": "2-0",
+     "diff": 81.02,
+     "games": [
+      {
+       "week": 4,
+       "for": 119.95,
+       "against": 98.74
+      },
+      {
+       "week": 11,
+       "for": 143.17,
+       "against": 83.36
+      }
+     ]
+    },
+    "4": {
+     "record": "0-1",
+     "diff": -9.24,
+     "games": [
+      {
+       "week": 7,
+       "for": 117.0,
+       "against": 126.24
+      }
+     ]
+    },
+    "5": {
+     "record": "1-1",
+     "diff": 11.49,
+     "games": [
+      {
+       "week": 3,
+       "for": 116.11,
+       "against": 140.55
+      },
+      {
+       "week": 10,
+       "for": 156.7,
+       "against": 120.77
+      }
+     ]
+    },
+    "6": {
+     "record": "1-1",
+     "diff": -5.56,
+     "games": [
+      {
+       "week": 6,
+       "for": 145.03,
+       "against": 128.13
+      },
+      {
+       "week": 13,
+       "for": 120.0,
+       "against": 142.46
+      }
+     ]
+    },
+    "8": {
+     "record": "0-2",
+     "diff": -36.55,
+     "games": [
+      {
+       "week": 5,
+       "for": 91.75,
+       "against": 116.03
+      },
+      {
+       "week": 12,
+       "for": 130.17,
+       "against": 142.44
+      }
+     ]
+    }
+   },
+   "streak": "L2",
+   "big_losses": [
+    {
+     "week": 8,
+     "opp": "Fourth and Long Johns",
+     "by": 54.37
+    },
+    {
+     "week": 3,
+     "opp": "Punt Intended",
+     "by": 24.44
+    },
+    {
+     "week": 5,
+     "opp": "Field Goal Phantoms",
+     "by": 24.28
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 11,
+     "opp": "Waiver Wire Wizards",
+     "by": 59.81
+    },
+    {
+     "week": 10,
+     "opp": "Punt Intended",
+     "by": 35.93
+    },
+    {
+     "week": 4,
+     "opp": "Waiver Wire Wizards",
+     "by": 21.21
+    }
+   ],
+   "espn_seed": 4,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 3,
+    "title_years": [
+     2020,
+     2022,
+     2024
+    ],
+    "runner_up": 0,
+    "playoffs": 6,
+    "record": "54-24",
+    "pct": 0.6923,
+    "tier": "Blue blood",
+    "label": "3× champ",
+    "summary": "3 titles (2020, 2022, 2024) · playoffs 6 of 6 · .692 all-time",
+    "points": 15.0,
+    "rank": 1
+   }
+  },
+  {
+   "id": 8,
+   "name": "Field Goal Phantoms",
+   "manager": "Drew",
+   "record": "7-6",
+   "wins": 7,
+   "losses": 6,
+   "ties": 0,
+   "pct": 0.5385,
+   "points_for": 1599.02,
+   "points_against": 1507.46,
+   "margin": "+7.0",
+   "diff": "+91.6",
+   "sos": ".514",
+   "sos_value": 0.5139,
+   "vs_winning": "4-4",
+   "vs_losing": "3-2",
+   "quality_wins": [
+    {
+     "id": 7,
+     "name": "Sack Lunch Crew",
+     "count": 2
+    },
+    {
+     "id": 6,
+     "name": "Touchdown Turtles",
+     "count": 1
+    },
+    {
+     "id": 4,
+     "name": "The Bye Week Blues",
+     "count": 1
+    }
+   ],
+   "h2h": {
+    "1": {
+     "record": "1-1",
+     "diff": 5.92,
+     "games": [
+      {
+       "week": 1,
+       "for": 126.3,
+       "against": 134.36
+      },
+      {
+       "week": 8,
+       "for": 112.26,
+       "against": 98.28
+      }
+     ]
+    },
+    "2": {
+     "record": "0-2",
+     "diff": -54.58,
+     "games": [
+      {
+       "week": 4,
+       "for": 112.45,
+       "against": 144.58
+      },
+      {
+       "week": 11,
+       "for": 118.5,
+       "against": 140.95
+      }
+     ]
+    },
+    "3": {
+     "record": "0-1",
+     "diff": -19.68,
+     "games": [
+      {
+       "week": 7,
+       "for": 98.43,
+       "against": 118.11
+      }
+     ]
+    },
+    "4": {
+     "record": "1-1",
+     "diff": 1.26,
+     "games": [
+      {
+       "week": 3,
+       "for": 131.84,
+       "against": 136.71
+      },
+      {
+       "week": 10,
+       "for": 131.15,
+       "against": 125.02
+      }
+     ]
+    },
+    "5": {
+     "record": "2-0",
+     "diff": 98.52,
+     "games": [
+      {
+       "week": 6,
+       "for": 136.72,
+       "against": 83.27
+      },
+      {
+       "week": 13,
+       "for": 138.85,
+       "against": 93.78
+      }
+     ]
+    },
+    "6": {
+     "record": "1-1",
+     "diff": 23.57,
+     "games": [
+      {
+       "week": 2,
+       "for": 105.8,
+       "against": 107.65
+      },
+      {
+       "week": 9,
+       "for": 128.25,
+       "against": 102.83
+      }
+     ]
+    },
+    "7": {
+     "record": "2-0",
+     "diff": 36.55,
+     "games": [
+      {
+       "week": 5,
+       "for": 116.03,
+       "against": 91.75
+      },
+      {
+       "week": 12,
+       "for": 142.44,
+       "against": 130.17
+      }
+     ]
+    }
+   },
+   "streak": "W2",
+   "big_losses": [
+    {
+     "week": 4,
+     "opp": "Fourth and Long Johns",
+     "by": 32.13
+    },
+    {
+     "week": 11,
+     "opp": "Fourth and Long Johns",
+     "by": 22.45
+    },
+    {
+     "week": 7,
+     "opp": "Waiver Wire Wizards",
+     "by": 19.68
+    }
+   ],
+   "big_wins": [
+    {
+     "week": 6,
+     "opp": "Punt Intended",
+     "by": 53.45
+    },
+    {
+     "week": 13,
+     "opp": "Punt Intended",
+     "by": 45.07
+    },
+    {
+     "week": 9,
+     "opp": "Touchdown Turtles",
+     "by": 25.42
+    }
+   ],
+   "espn_seed": 3,
+   "legacy": {
+    "seasons": 6,
+    "first": 2020,
+    "titles": 0,
+    "title_years": [],
+    "runner_up": 2,
+    "playoffs": 4,
+    "record": "44-34",
+    "pct": 0.5641,
+    "tier": "Contender",
+    "label": "No titles",
+    "summary": "2 runner-up · playoffs 4 of 6 · .564 all-time",
+    "points": 7.0,
+    "rank": 5
+   }
+  }
+ ],
+ "common": {
+  "1-2": {
+   "opponents": 6,
+   "1": "4-8",
+   "2": "7-5"
+  },
+  "1-3": {
+   "opponents": 6,
+   "1": "4-7",
+   "3": "4-7"
+  },
+  "1-4": {
+   "opponents": 6,
+   "1": "5-6",
+   "4": "7-4"
+  },
+  "1-5": {
+   "opponents": 6,
+   "1": "3-8",
+   "5": "5-6"
+  },
+  "1-6": {
+   "opponents": 6,
+   "1": "5-6",
+   "6": "5-6"
+  },
+  "1-7": {
+   "opponents": 6,
+   "1": "5-6",
+   "7": "5-6"
+  },
+  "1-8": {
+   "opponents": 6,
+   "1": "4-7",
+   "8": "6-5"
+  },
+  "2-3": {
+   "opponents": 6,
+   "2": "6-5",
+   "3": "4-7"
+  },
+  "2-4": {
+   "opponents": 6,
+   "2": "7-4",
+   "4": "7-4"
+  },
+  "2-5": {
+   "opponents": 6,
+   "2": "6-5",
+   "5": "4-7"
+  },
+  "2-6": {
+   "opponents": 6,
+   "2": "5-6",
+   "6": "7-4"
+  },
+  "2-7": {
+   "opponents": 6,
+   "2": "6-5",
+   "7": "6-5"
+  },
+  "2-8": {
+   "opponents": 6,
+   "2": "5-6",
+   "8": "7-4"
+  },
+  "3-4": {
+   "opponents": 6,
+   "3": "3-8",
+   "4": "9-2"
+  },
+  "3-5": {
+   "opponents": 6,
+   "3": "5-6",
+   "5": "3-8"
+  },
+  "3-6": {
+   "opponents": 6,
+   "3": "5-6",
+   "6": "5-6"
+  },
+  "3-7": {
+   "opponents": 6,
+   "3": "5-6",
+   "7": "5-6"
+  },
+  "3-8": {
+   "opponents": 6,
+   "3": "4-8",
+   "8": "7-5"
+  },
+  "4-5": {
+   "opponents": 6,
+   "4": "7-4",
+   "5": "5-6"
+  },
+  "4-6": {
+   "opponents": 6,
+   "4": "8-3",
+   "6": "6-5"
+  },
+  "4-7": {
+   "opponents": 6,
+   "4": "8-4",
+   "7": "7-5"
+  },
+  "4-8": {
+   "opponents": 6,
+   "4": "8-3",
+   "8": "6-5"
+  },
+  "5-6": {
+   "opponents": 6,
+   "5": "4-8",
+   "6": "7-5"
+  },
+  "5-7": {
+   "opponents": 6,
+   "5": "4-7",
+   "7": "6-5"
+  },
+  "5-8": {
+   "opponents": 6,
+   "5": "5-6",
+   "8": "5-6"
+  },
+  "6-7": {
+   "opponents": 6,
+   "6": "6-5",
+   "7": "6-5"
+  },
+  "6-8": {
+   "opponents": 6,
+   "6": "6-5",
+   "8": "6-5"
+  },
+  "7-8": {
+   "opponents": 6,
+   "7": "7-4",
+   "8": "5-6"
+  }
+ }
+}
