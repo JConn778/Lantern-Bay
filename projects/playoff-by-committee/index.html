@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy Football Playoff By Committee · Lantern Bay</title>
+<style>
+  :root{--espresso:#1a110b;--panel:#2a1c12;--gold:#e0ac3f;--ivory:#f6ecd6;--muted:#b9a88a;--line:rgba(224,172,63,.35);--line-soft:rgba(224,172,63,.2)}
+  *{box-sizing:border-box}
+  html{scroll-padding-top:130px}
+  body{margin:0;background:var(--espresso);color:var(--ivory);font:17px/1.5 system-ui,-apple-system,sans-serif}
+  main{max-width:1040px;margin:0 auto;padding:40px 24px 80px}
+  a{color:var(--gold)}
+  .back{color:var(--muted);text-decoration:none;font-size:15px}
+  .back:hover{color:var(--gold)}
+  h1{font-size:40px;margin:16px 0 8px;color:var(--gold);line-height:1.1}
+  p.lede{color:var(--muted);margin:0 0 28px;max-width:62ch}
+  h2{font-size:28px;margin:0 0 6px;color:var(--gold);line-height:1.2}
+  h3{font-size:20px;margin:0 0 4px;color:var(--gold)}
+  .sub{color:var(--muted);margin:0 0 18px;max-width:64ch}
+  section{margin-top:48px}
+  code{font:14px ui-monospace,Menlo,monospace;background:rgba(0,0,0,.35);padding:1px 6px;border-radius:5px;color:var(--ivory)}
+
+  /* mode switch */
+  .modes{position:sticky;top:0;z-index:5;margin:0 -24px;padding:12px 24px;background:rgba(26,17,11,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line-soft)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;max-width:560px}
+  .seg button{all:unset;cursor:pointer;border-radius:10px;padding:9px 14px;display:flex;flex-direction:column;gap:1px;transition:background-color .2s ease,color .2s ease}
+  .seg button b{font-size:16px;color:var(--ivory)}
+  .seg button span{font-size:13px;color:var(--muted)}
+  .seg button:hover b{color:var(--gold)}
+  .seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .seg button[aria-selected="true"]{background:var(--gold)}
+  .seg button[aria-selected="true"] b,.seg button[aria-selected="true"] span{color:var(--espresso)}
+  .seg button i{font-style:normal;opacity:.7;margin-right:6px}
+  [role="tabpanel"][hidden]{display:none}
+  [role="tabpanel"]{animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .note{display:inline-flex;gap:8px;align-items:center;margin:28px 0 0;font-size:14px;color:var(--muted);border:1px dashed rgba(185,168,138,.5);border-radius:999px;padding:4px 14px}
+
+  /* demo */
+  .frame{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .frame video{display:block;width:100%;border-radius:8px;background:#000;aspect-ratio:16/9}
+  .toggle{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;margin:0 0 14px}
+  .toggle button{all:unset;cursor:pointer;font-size:15px;font-weight:600;color:var(--muted);padding:6px 16px;border-radius:999px;transition:background-color .2s ease,color .2s ease}
+  .toggle button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .toggle button[aria-pressed="true"]{background:var(--ivory);color:var(--espresso)}
+  .board ol{list-style:none;margin:0;padding:0}
+  .board{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .board .head,.board li{display:grid;grid-template-columns:48px minmax(0,1fr) 64px 76px 64px 76px;gap:12px;align-items:center;padding:12px 18px}
+  .board .head{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line-soft);padding-top:10px;padding-bottom:10px}
+  .board li{border-top:1px solid rgba(224,172,63,.1);background:var(--panel);position:relative}
+  .board li.cut{border-top:2px dashed var(--gold)}
+  .board li.cut::before{content:"Playoff line";position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--gold);font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:0 10px;font-weight:700}
+  .seed{font-size:26px;font-weight:800;color:var(--ivory);display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+  .mv{font-size:12px;font-weight:700;line-height:1}
+  .mv.up{color:#7fd08a}.mv.dn{color:#ef8a7a}
+  .team{display:flex;gap:12px;align-items:flex-start;min-width:0}
+  .mono{flex:none;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:800;letter-spacing:.02em}
+  .team b{display:block;font-size:17px;line-height:1.25}
+  .team small{color:var(--muted);font-size:13px}
+  .why{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin-top:4px}
+  .stat{font-variant-numeric:tabular-nums;font-weight:600}
+  .stat em{display:none}
+  .why,.mv{transition:opacity .3s ease}
+  .board.espn .why{opacity:.3}
+  .board.espn .mv{opacity:0}
+  .lg{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+  .lg .bb,.seeds .bb{display:inline-block;background:var(--gold);color:var(--espresso);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+  .caption{color:var(--muted);font-size:14px;margin:12px 2px 0;min-height:1.5em}
+
+  .poster{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+  a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .2s ease}
+  a.card:hover,a.card:focus-visible{border-color:var(--gold)}
+  a.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;border-bottom:1px solid var(--line-soft)}
+  a.card .t{padding:14px 18px 18px}
+  a.card .t b{display:block;color:var(--gold);font-size:19px;margin-bottom:2px}
+  a.card .t span{color:var(--muted);font-size:15px}
+  .poster ul{margin:0;padding-left:20px;color:var(--muted)}
+  .poster li{margin:6px 0}
+  .poster li b{color:var(--ivory)}
+
+  .next{margin-top:56px;padding:28px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(224,172,63,.14),rgba(224,172,63,.02));display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+  .next h2{margin:0}
+  .next p{margin:4px 0 0;color:var(--muted)}
+  .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;background:var(--gold);color:var(--espresso);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:10px;transition:background-color .15s ease,transform .1s ease}
+  .btn:hover,.btn:focus-visible{background:#f4cd72}
+  .btn:active{transform:scale(.97)}
+  .btn:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+  .btn small{font-weight:500;opacity:.75}
+
+  /* build */
+  .getit{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+  .getit .alt{color:var(--muted);font-size:15px}
+  .getit .alt a{color:var(--ivory)}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:14px}
+  .steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .steps li::before{content:counter(s);grid-row:span 3;width:36px;height:36px;border-radius:50%;border:2px solid var(--gold);color:var(--gold);font-weight:800;display:grid;place-items:center}
+  .steps p{margin:0;color:var(--muted);font-size:15px}
+  .steps .cmd{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}
+  .steps .cmd code{white-space:pre-wrap;word-break:break-word}
+  .steps .cmd span{color:var(--muted)}
+  .steps .cmd span b{color:var(--ivory);font-weight:600}
+  .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .way{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
+  .way b{display:block;color:var(--gold);font-size:19px;margin-bottom:6px}
+  .way p{margin:0 0 10px;color:var(--muted);font-size:15px}
+  .way ol,.way ul{margin:0;padding-left:20px;font-size:15px}
+  .way li{margin:4px 0}
+  .way blockquote{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--gold);background:rgba(0,0,0,.25);font-size:15px;font-style:italic}
+
+  /* builder */
+  .flow [hidden],.fstep[hidden]{display:none!important}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .flow{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:16px}
+  .fstep{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .fstep h3{display:flex;align-items:center;gap:12px;font-size:21px;margin:0 0 12px}
+  .fstep .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--gold);color:var(--espresso);display:grid;place-items:center;font-size:15px;font-weight:800}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row.tight{gap:8px 10px;margin-top:14px}
+  #league-url{flex:1 1 320px;min-width:0;font:16px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:46px}
+  #league-url:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  #league-url[aria-invalid="true"]{border-color:#ef8a7a}
+  .btn[disabled]{opacity:.6;cursor:progress}
+  .hint{margin:10px 0 0;color:var(--muted);font-size:14px}
+  .linkish{all:unset;cursor:pointer;color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+  .linkish:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .status{margin:10px 0 0;color:var(--ivory);font-size:15px;min-height:1.5em}
+  .status.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid var(--gold);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{margin-top:12px;border:1px solid rgba(239,138,122,.6);background:rgba(239,138,122,.08);border-radius:10px;padding:12px 14px;font-size:15px}
+  .err b{color:#f3b2a6}
+  .err p{margin:6px 0 0;color:var(--muted)}
+  .meta{margin:-4px 0 12px;color:var(--muted);font-size:15px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:12px;font-size:15px}
+  .controls label{display:flex;align-items:center;gap:8px;min-height:44px}
+  .controls select{font:15px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+  .controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+  .sub.small{font-size:15px;margin-bottom:12px}
+  .seeds{list-style:none;margin:0;padding:0;border:1px solid var(--line-soft);border-radius:12px;overflow:hidden}
+  .seeds li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid rgba(224,172,63,.1);background:var(--panel)}
+  .seeds li:first-child{border-top:0}
+  .seeds li.cut{border-top:2px dashed var(--gold)}
+  .seeds .sd{font-size:22px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+  .seeds .sd .mv{display:block;font-size:11px}
+  .seeds .tm{display:flex;gap:10px;align-items:flex-start;min-width:0}
+  .seeds .tm b{font-size:16px}
+  .seeds .tm small{color:var(--muted);font-size:13px;margin-left:6px}
+  .seeds .facts{display:block;font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+  .seeds .why{font-size:14px;margin-top:4px}
+  .seeds .mono{width:34px;height:34px;font-size:12px}
+  .mvbtns{display:flex;flex-direction:column;gap:4px}
+  .mvbtns button{all:unset;cursor:pointer;width:44px;height:30px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--gold);font-size:14px}
+  .mvbtns button:hover{background:rgba(224,172,63,.12)}
+  .mvbtns button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .mvbtns button[disabled]{opacity:.25;cursor:default}
+  .ghost{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;color:var(--ivory);min-height:24px}
+  .ghost:hover{border-color:var(--gold)}
+  .ghost:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .names summary{cursor:pointer;color:var(--gold);font-size:15px;padding:10px 0}
+  .names div{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 14px;padding:6px 0}
+  .names label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+  .names input{font:15px system-ui,sans-serif;color:var(--ivory);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .pframe{position:relative;overflow-x:hidden;overflow-y:auto;border-radius:10px;background:#1a110b;border:1px solid var(--line-soft);max-height:78vh}
+  .pframe iframe{display:block;border:0;width:1080px;transform-origin:0 0}
+  .fstep .cmd code{display:inline-block;margin:4px 0 8px}
+
+  @media (max-width:720px){
+    h1{font-size:32px}
+    .poster{grid-template-columns:1fr}
+    .board .head{display:none}
+    .board li{grid-template-columns:40px minmax(0,1fr);gap:8px 12px;padding:14px 14px}
+    .board .stat{grid-column:2;display:inline}
+    .board li .stats{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+    .stat em{display:inline;font-style:normal;color:var(--muted);font-weight:400;margin-right:4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+    .getit .btn{flex-direction:column;align-items:flex-start;gap:0}
+    .steps li{grid-template-columns:36px minmax(0,1fr);gap:4px 12px;padding:16px}
+    .steps li::before{width:30px;height:30px;font-size:15px}
+    .steps .cmd code{display:block;width:100%;overflow-x:auto;white-space:pre;padding:8px 10px}
+    .seeds li{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:10px 8px}
+    .seeds .mono{display:none}
+    .seeds .why{font-size:13.5px}
+    .fstep{padding:16px 14px}
+    .seg button{padding:8px 10px}
+    .seg button span{font-size:12px}
+  }
+  @media (min-width:721px){ .board li .stats{display:contents} }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../../">← All projects</a>
+  <h1>Fantasy Football Playoff By Committee</h1>
+  <p class="lede">Takes a fantasy football season and seeds it the way the College Football Playoff committee would: on résumé, not record alone, with a soft spot for the blue bloods. Out come a seeding poster and a narrated reveal show. See it with a made-up league first, then build one for yours.</p>
+
+  <nav class="modes" aria-label="Project modes">
+    <div class="seg" role="tablist">
+      <button role="tab" id="tab-demo" aria-controls="demo" aria-selected="true"><b><i>1</i>Demo</b><span>See it with a made-up league</span></button>
+      <button role="tab" id="tab-build" aria-controls="build" aria-selected="false" tabindex="-1"><b><i>2</i>Build it</b><span>Make one for your league</span></button>
+    </div>
+  </nav>
+
+  <!-- MODE 1: DEMO -->
+  <div role="tabpanel" id="demo" aria-labelledby="tab-demo">
+    <p class="note">Dummy data: every team, manager and score below is made up.</p>
+
+    <section>
+      <h2>The reveal show</h2>
+      <p class="sub">Two minutes, narrated. Teams are revealed from 8 up to 1, each with the stats behind the call, then the bracket.</p>
+      <div class="frame">
+        <video controls preload="metadata" poster="demo/show-poster.jpg" src="demo/show.mp4"></video>
+      </div>
+    </section>
+
+    <section>
+      <h2>The committee's call</h2>
+      <p class="sub">ESPN seeds by record and tiebreakers. The committee looks at who you beat, and, like the real one, gives the blue bloods the benefit of the doubt: past titles from league history break a close call. Flip through and watch who moves.</p>
+      <div class="toggle" role="group" aria-label="Order by">
+        <button type="button" data-order="espn" aria-pressed="false">ESPN</button>
+        <button type="button" data-order="resume" aria-pressed="false">Résumé only</button>
+        <button type="button" data-order="committee" aria-pressed="true">Committee</button>
+      </div>
+      <div class="board" id="boardwrap">
+        <div class="head" aria-hidden="true"><span>Seed</span><span>Team</span><span>Record</span><span>vs .500+</span><span>SOS</span><span>Margin</span></div>
+        <ol id="board" aria-label="Seeding order"></ol>
+      </div>
+      <p class="caption" id="caption" aria-live="polite"></p>
+    </section>
+
+    <section>
+      <h2>The poster</h2>
+      <p class="sub">One tall image for the group chat, built from the same data as the show.</p>
+      <div class="poster">
+        <a class="card" href="demo/poster.html">
+          <img src="demo/cover.jpg" alt="Top of the seeding poster for the made-up Lantern Bay League" loading="lazy">
+          <div class="t"><b>Open the full poster</b><span>All eight teams, quality wins, and why each one landed where it did.</span></div>
+        </a>
+        <ul>
+          <li><b>Hero cards for the field.</b> The top four get record, quality wins, schedule strength and margin.</li>
+          <li><b>The reasoning, in plain words.</b> One or two sentences per team on why it sits where it does.</li>
+          <li><b>Legacy on every team.</b> Titles, playoff trips and all-time record from league history, with a badge for the blue bloods.</li>
+          <li><b>ESPN vs committee.</b> Who moved up or down from the ESPN standings, and why.</li>
+          <li><b>Self-contained.</b> Fonts are baked in, so the file opens anywhere.</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="next">
+      <div>
+        <h2>Want one for your league?</h2>
+        <p>The same tools, a free voice, and about 15 minutes of setup.</p>
+      </div>
+      <button class="btn" type="button" data-go="build">Build it →</button>
+    </div>
+  </div>
+
+  <!-- MODE 2: BUILD -->
+  <div role="tabpanel" id="build" aria-labelledby="tab-build" hidden>
+    <section id="build-your-own" style="margin-top:32px">
+      <h2>Build yours</h2>
+      <p class="sub">Paste your ESPN league's link. The committee seeds it, writes every line and builds your poster, right here. It all runs in your browser: nothing is saved, and nothing goes anywhere but ESPN.</p>
+
+      <ol class="flow">
+        <li class="fstep" id="step-league">
+          <h3><span class="n">1</span>Your league</h3>
+          <form id="league-form" class="row" novalidate>
+            <label class="vh" for="league-url">ESPN league link</label>
+            <input id="league-url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+              placeholder="https://fantasy.espn.com/football/league?leagueId=…">
+            <button class="btn" id="league-go" type="submit">Seed my league</button>
+          </form>
+          <p class="hint">Open your league on ESPN and copy the address bar. Public leagues only. <button type="button" class="linkish" id="try-sample">Or try it with the sample league</button></p>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+          <div class="err" id="err" hidden></div>
+        </li>
+
+        <li class="fstep" id="step-call" hidden>
+          <h3><span class="n">2</span>The committee's call</h3>
+          <p class="meta" id="league-meta"></p>
+          <div class="controls">
+            <label>Through week <select id="through"></select></label>
+            <label id="legacy-wrap" hidden><input type="checkbox" id="legacy" checked> Legacy (blue bloods)</label>
+            <label>Your team <select id="you"><option value="">None</option></select></label>
+          </div>
+          <p class="sub small">The committee's order, from the rubric. Move anyone with the arrows; the reasons rewrite themselves.</p>
+          <ol class="seeds" id="seeds" aria-label="Seeding order"></ol>
+          <div class="row tight">
+            <button type="button" class="ghost" id="reset-order">Reset to the committee's order</button>
+            <details class="names"><summary>Edit short names</summary><div id="shorts"></div></details>
+          </div>
+        </li>
+
+        <li class="fstep" id="step-poster" hidden>
+          <h3><span class="n">3</span>Your poster</h3>
+          <div class="pframe" id="pframe"><iframe id="poster" title="Your seeding poster" sandbox="allow-same-origin" scrolling="no"></iframe></div>
+          <div class="row tight actions">
+            <button type="button" class="btn" id="dl-poster">Download poster</button>
+            <button type="button" class="ghost" id="open-poster">Open full size</button>
+            <button type="button" class="ghost" id="dl-show">Download show.json</button>
+            <button type="button" class="ghost" id="copy-claude">Copy for Claude</button>
+          </div>
+          <p class="hint" id="copy-note">The words are drafted from the numbers. "Copy for Claude" copies a prompt with your show.json: paste it into Claude to rewrite them in a TV-host voice, then load the result in the kit.</p>
+        </li>
+
+        <li class="fstep" id="step-video" hidden>
+          <h3><span class="n">4</span>The show</h3>
+          <p class="sub small">The narrated video needs your computer: a free voice and a renderer run there. Download the kit, follow <code>SETUP.md</code> once, put your <code>show.json</code> in a folder and run:</p>
+          <div class="cmd"><code>python3 scripts/build_video.py show.json --render</code></div>
+          <p class="sub small">Or open Claude Code in that folder and ask it to make the show from <code>show.json</code>.</p>
+        </li>
+      </ol>
+
+      <div class="getit">
+        <a class="btn" href="fantasy-playoff-by-committee.zip" download>Download the kit <small>fantasy-playoff-by-committee.zip · 500 KB</small></a>
+        <span class="alt">or <a href="https://github.com/JConn778/Lantern-Bay/tree/main/projects/playoff-by-committee/kit/fantasy-playoff-by-committee">browse the files on GitHub</a></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>What the kit does</h2>
+      <p class="sub">The page above runs these same scripts. With the kit you run them on your computer, which also works for private leagues and makes the video. Six steps, one script each.</p>
+      <ol class="steps">
+        <li>
+          <h3>Get the season</h3>
+          <p>Every game and score from the regular season, plus up to ten past seasons of league history for the blue-blood factor. It pulls from ESPN, or you write it out by hand from screenshots or a spreadsheet.</p>
+          <div class="cmd"><code>python3 scripts/fetch_espn.py --league 123456 --season 2026 -o league.json</code><span>→ <b>league.json</b></span></div>
+        </li>
+        <li>
+          <h3>Run the committee's numbers</h3>
+          <p>Record against teams at .500 or better, strength of schedule, margin per game, head-to-head, common opponents and the ESPN seed for each team. From the history: titles, playoff trips and a tier: blue blood, contender or upstart.</p>
+          <div class="cmd"><code>python3 scripts/resume.py league.json</code><span>→ <b>resume.md</b>, <b>resume.json</b></span></div>
+        </li>
+        <li>
+          <h3>Seed it</h3>
+          <p>A judgment call, made with the rubric in the kit. Legacy can break a close call, never more. In the demo, Turtles have the better résumé, but Sack Lunch's three titles win the last spot.</p>
+          <div class="cmd"><code>python3 scripts/new_show.py resume.json --order 4,2,8,7,6,3,1,5</code><span>→ <b>show.json</b> with blanks to fill</span></div>
+        </li>
+        <li>
+          <h3>Write it</h3>
+          <p>Fill in show.json: a short name and colors for each team, why it sits where it does, the on-screen captions and the narration. The writing guide covers tone, numbers and how to spell tricky names so the voice says them right.</p>
+          <div class="cmd"><span>Edit <b>show.json</b>. The poster won't build until every blank is filled.</span></div>
+        </li>
+        <li>
+          <h3>Build the poster</h3>
+          <p>One self-contained HTML file and a 1080-pixel-wide PNG for the group chat.</p>
+          <div class="cmd"><code>python3 scripts/build_poster.py show.json</code><span>→ <b>poster.html</b>, <b>poster.png</b></span></div>
+        </li>
+        <li>
+          <h3>Voice and render the show</h3>
+          <p>The free Kokoro voice reads each line, every scene is timed to the voice, and HyperFrames renders the video. Add your own music if you like.</p>
+          <div class="cmd"><code>python3 scripts/build_video.py show.json --render</code><span>→ <b>video/renders/…mp4</b></span></div>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Three ways to run it</h2>
+      <p class="sub">Let Claude drive, use it on claude.ai, or run the steps above yourself.</p>
+      <div class="ways">
+        <div class="way">
+          <b>With Claude Code</b>
+          <p>Recommended. Claude pulls your season, seeds it, writes every line, then builds and checks both pieces.</p>
+          <ol>
+            <li>Install the tools in <code>SETUP.md</code>: Node, ffmpeg, Chrome and the free Kokoro voice.</li>
+            <li>Unzip the kit into <code>~/.claude/skills/</code>.</li>
+            <li>Optional: add the HyperFrames plugin to change the video's design.</li>
+            <li>Open Claude Code in a new folder and ask:</li>
+          </ol>
+          <blockquote>Seed my ESPN league like the CFP committee and make the poster and the show.</blockquote>
+        </div>
+        <div class="way">
+          <b>On claude.ai</b>
+          <p>Nothing to install. You get the seeding and the poster. The video needs your computer.</p>
+          <ol>
+            <li>Turn on code execution in Settings › Capabilities.</li>
+            <li>Attach the zip, plus your standings and weekly scores (screenshots work).</li>
+            <li>Paste the prompts in <code>PROMPTS.md</code>, one step at a time.</li>
+          </ol>
+        </div>
+        <div class="way">
+          <b>What you'll need</b>
+          <ul>
+            <li>Your league's regular season: every game and score</li>
+            <li>Python 3, Node 22+ and Google Chrome (for the poster)</li>
+            <li>ffmpeg and the free Kokoro voice (for the video)</li>
+            <li>Barlow Condensed is included</li>
+            <li>About 15 minutes of setup, once</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+<script type="module" src="builder/app.js"></script>
+
+<script>
+/* ---- mode switch ---- */
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function show(mode, push) {
+  tabs.forEach(t => {
+    const on = t.getAttribute('aria-controls') === mode;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (push) history.replaceState(null, '', '#' + mode);
+}
+function toTop(mode) {
+  // after switching, start the new mode at its top (below the sticky switch) if we're past it
+  const y = document.getElementById(mode).getBoundingClientRect().top + scrollY - document.querySelector('.modes').offsetHeight - 8;
+  if (scrollY > y) scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function fromHash() {
+  const h = location.hash.slice(1);
+  return (h === 'build' || h === 'build-your-own') ? 'build' : 'demo';
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => { show(t.getAttribute('aria-controls'), true); toTop(t.getAttribute('aria-controls')); });
+  t.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    n.focus(); n.click();
+  });
+});
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+  show(b.dataset.go, true);
+  toTop(b.dataset.go);
+  document.getElementById('tab-' + b.dataset.go).focus({ preventScroll: true });
+}));
+addEventListener('hashchange', () => show(fromHash()));
+show(fromHash());
+
+/* ---- committee board (dummy data from the kit's sample league) ---- */
+const teams = [
+  // s = committee seed, r = résumé only (no legacy), e = ESPN
+  { s:1, r:1, e:1, n:'The Bye Week Blues',    m:'Morgan', c:'#9e1b32', k:'#fff',    mo:'BW', r2:'9-4', w:'5-2', sos:'.493', g:'+7.3', t:'Contender',  lg:'1 title · playoffs 4 of 6', y:'Best record and the most quality wins: 5-2 against teams at .500 or better. Beat every other playoff team.' },
+  { s:2, r:2, e:2, n:'Fourth and Long Johns', m:'Jordan', c:'#1f3a68', k:'#fff',    mo:'FL', r2:'7-6', w:'5-3', sos:'.514', g:'+6.3', t:'Contender',  lg:'2 runner-up finishes · playoffs 4 of 6', y:'Five quality wins and sweeps of Phantoms and Turtles, against a schedule tied for the toughest.' },
+  { s:3, r:3, e:3, n:'Field Goal Phantoms',   m:'Drew',   c:'#d9a43a', k:'#1d140c', mo:'FG', r2:'7-6', w:'4-4', sos:'.514', g:'+7.0', t:'Contender',  lg:'2 runner-up finishes · playoffs 4 of 6', y:'Best margin of the 7-6 teams. Swept by Long Johns, which keeps them behind.' },
+  { s:4, r:5, e:4, n:'Sack Lunch Crew',       m:'Quinn',  c:'#4b2e83', k:'#fff',    mo:'SL', r2:'7-6', w:'2-5', sos:'.486', g:'+0.1', t:'Blue blood', lg:'3 titles · playoffs 6 of 6', y:'A thinner résumé than Turtles: 2-5 against good teams. But three titles in six years, and on a call this close the blue blood gets in.' },
+  { s:5, r:4, e:5, n:'Touchdown Turtles',     m:'Avery',  c:'#0f6b74', k:'#fff',    mo:'TT', r2:'7-6', w:'3-5', sos:'.514', g:'−0.1', t:'Upstart',    lg:'2 seasons · no playoff trips', y:'The better résumé: one more quality win than Sack Lunch and wins over Blues and Phantoms. No pedigree, first team out.' },
+  { s:6, r:6, e:8, n:'Waiver Wire Wizards',   m:'Casey',  c:'#b9501b', k:'#fff',    mo:'WW', r2:'5-8', w:'4-5', sos:'.493', g:'−8.0', t:'Upstart',    lg:'playoffs 1 of 6', y:'Only 5-8, but swept the top seed and beat Phantoms and Long Johns.' },
+  { s:7, r:7, e:7, n:'Gridiron Gnomes',       m:'Riley',  c:'#22573a', k:'#fff',    mo:'GG', r2:'5-8', w:'2-7', sos:'.493', g:'−4.5', t:'Contender',  lg:'1 title · playoffs 2 of 6', y:'Swept Punt Intended, which settles 7 and 8.' },
+  { s:8, r:8, e:6, n:'Punt Intended',         m:'Taylor', c:'#3d434c', k:'#fff',    mo:'PI', r2:'5-8', w:'3-6', sos:'.493', g:'−8.0', t:'Contender',  lg:'1 title · playoffs 3 of 6', y:'Three quality wins, but swept by Gnomes. A past title can\'t fix a 5-8 résumé.' },
+];
+const board = document.getElementById('board');
+const caption = document.getElementById('caption');
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rows = new Map(teams.map(t => {
+  const li = document.createElement('li');
+  li.innerHTML = `<span class="seed"><span class="num"></span><span class="mv"></span></span>
+    <span class="team"><span class="mono" style="background:${t.c};color:${t.k}">${t.mo}</span>
+      <span><b>${esc(t.n)}</b><small>${t.m}</small><span class="lg">${t.t === 'Blue blood' ? '<span class="bb">Blue blood</span>' : ''}${esc(t.lg)}</span><span class="why">${esc(t.y)}</span></span></span>
+    <span class="stats"><span class="stat"><em>Rec</em>${t.r2}</span><span class="stat"><em>vs .500+</em>${t.w}</span><span class="stat"><em>SOS</em>${t.sos}</span><span class="stat"><em>Margin</em>${t.g}</span></span>`;
+  board.appendChild(li);
+  return [t, li];
+}));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+function order(by, animate) {
+  const key = { espn: 'e', resume: 'r', committee: 's' }[by];
+  const before = new Map([...rows].map(([t, li]) => [li, li.getBoundingClientRect().top]));
+  const sorted = [...teams].sort((a, b) => a[key] - b[key]);
+  sorted.forEach((t, i) => {
+    const li = rows.get(t);
+    li.querySelector('.num').textContent = t[key];
+    const d = t.e - t[key], mv = li.querySelector('.mv');
+    mv.className = 'mv' + (d > 0 ? ' up' : d < 0 ? ' dn' : '');
+    mv.textContent = d > 0 ? '▲' + d : d < 0 ? '▼' + -d : '';
+    mv.title = d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} from ESPN` : '';
+    li.classList.toggle('cut', i === 4);
+    board.appendChild(li);
+  });
+  document.getElementById('boardwrap').classList.toggle('espn', by === 'espn');
+  document.querySelectorAll('[data-order]').forEach(b => b.setAttribute('aria-pressed', b.dataset.order === by));
+  caption.textContent = {
+    espn: 'ESPN: record first, then points for. Sack Lunch takes the last spot on points.',
+    resume: 'Résumé only: Turtles have one more quality win and beat Blues and Phantoms, so they take the last spot. Wizards climb from 8 to 6.',
+    committee: 'Committee: same résumés, plus legacy. Sack Lunch\'s three titles break the tie, and the upstart Turtles are first team out.',
+  }[by];
+  if (!animate || reduce.matches) return;
+  rows.forEach(li => {
+    const dy = before.get(li) - li.getBoundingClientRect().top;
+    if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }],
+      { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+}
+document.querySelectorAll('[data-order]').forEach(b => b.addEventListener('click', () => order(b.dataset.order, true)));
+order('committee', false);
+</script>
+</body>
+</html>

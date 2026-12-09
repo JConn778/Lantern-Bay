@@ -21,9 +21,14 @@ rm -rf "$dist"
 mkdir -p "$dist"
 
 # 1. This repo's own committed site files.
-git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' \
+git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' -e '^make-kit\.sh$' \
   -e '^sources\.json$' -e '^\.gitignore$' -e '^README\.md$' \
   | tar --null -T - -cf - | tar -xf - -C "$dist"
+
+# Downloadable kits zipped from committed files.
+if [ -f make-kit.sh ] && [ -d "$dist/projects/playoff-by-committee" ]; then
+  bash make-kit.sh "$dist/projects/playoff-by-committee/fantasy-playoff-by-committee.zip"
+fi
 
 # 2. Each source project.
 entries="$work/entries"

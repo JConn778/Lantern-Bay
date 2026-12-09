@@ -1,11 +1,16 @@
 [
   {
-    "slug": "utes-cfp",
-    "title": "Utes CFP Show",
-    "blurb": "A fantasy league seeded the way the College Football Playoff committee would do it: poster, narrated reveal video, and a recap of how it was built.",
-    "cover": "projects/utes-cfp/cover.png",
-    "href": "projects/utes-cfp/",
-    "tags": ["fantasy football", "video", "infographic"],
+    "slug": "playoff-by-committee",
+    "title": "Fantasy Football Playoff By Committee",
+    "blurb": "Seeds a fantasy football league the way the College Football Playoff committee would, then makes a poster and a narrated reveal show. Try the demo, then build one for your league.",
+    "cover": "projects/playoff-by-committee/demo/cover.jpg",
+    "href": "projects/playoff-by-committee/",
+    "tags": [
+      "fantasy football",
+      "video",
+      "infographic",
+      "kit"
+    ],
     "date": "2026-12-08"
   }
 ]

@@ -35,7 +35,7 @@ Then add the repo to `sources.json` here. `build.sh` fetches each source's `main
 A repo with no `lantern/` folder on `main` yet is skipped.
 
 **Local projects.** Put the files in `projects/<slug>/` here and add an entry to
-`projects.json` by hand (how `utes-cfp` works).
+`projects.json` by hand (how `playoff-by-committee` works).
 
 Interactive pieces are plain HTML, CSS and JavaScript that run in the visitor's browser,
 so they work on any static host. Anything that needs a secret key (Claude, HeyGen, other
