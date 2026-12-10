@@ -23,18 +23,7 @@
 <div id="boards" class="boards"></div>
 
 <div class="loader" id="loader" role="progressbar" aria-label="Lighting the lantern" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <svg class="loader-lantern" viewBox="0 0 140 210" aria-hidden="true">
-    <defs><radialGradient id="halo"><stop offset="0" stop-color="#ffc878" stop-opacity=".9"/><stop offset=".28" stop-color="#ffa550" stop-opacity=".34"/><stop offset="1" stop-color="#ff8c3c" stop-opacity="0"/></radialGradient></defs>
-    <circle class="l-halo" cx="70" cy="112" r="105" fill="url(#halo)"/>
-    <path class="l-wire" d="M30 92C30 6 110 6 110 92" />
-    <rect class="l-body" x="56" y="22" width="28" height="8" rx="4"/>
-    <path class="l-tube" d="M40 150C18 128 18 92 46 70M100 150c22-22 22-58-6-80"/>
-    <path class="l-body" d="M62 34h16v10l18 15v9H44v-9l18-15z"/>
-    <path class="l-glass" d="M49 68h42c12 18 12 52-5 76H54c-17-24-17-58-5-76z"/>
-    <path class="l-flame" d="M70 140c-11-7-10-22 0-38 10 16 11 31 0 38z"/>
-    <path class="l-wire" d="M40 106h60M70 68v76"/>
-    <path class="l-body" d="M42 144h56v7l8 7v24a7 7 0 0 1-7 7H41a7 7 0 0 1-7-7v-24l8-7z"/>
-  </svg>
+  <canvas class="loader-lantern" id="loader-lantern" aria-hidden="true"></canvas>
   <span>Lighting the lantern</span>
 </div>
 

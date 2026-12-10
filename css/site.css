@@ -34,17 +34,10 @@ h1, h2 { font-family: var(--display); font-weight: 800; line-height: 0.95; lette
 .no-webgl #bay { display: none; }
 .no-webgl .still { display: block; }
 
-/* The loading screen is the evening sky with the lantern not yet lit. --load runs
-   0 to 1 with what has actually loaded, and the flame grows with it. */
-.loader { --load: 0; position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 26px; background: linear-gradient(#0f2150, #14295c 30%, #2c4d92 78%, #4069b0); transition: opacity 1.4s var(--ease-out), visibility 0s 1.4s; }
-.loader-lantern { width: clamp(120px, 17vmin, 190px); overflow: visible; }
-.loader-lantern * { transition: fill 0.5s ease, stroke 0.5s ease, opacity 0.5s ease, transform 0.5s ease; }
-.l-body { fill: color-mix(in srgb, #b8281f calc(var(--load) * 78%), #0b1638); }
-.l-tube { fill: none; stroke-width: 7; stroke-linecap: round; stroke: color-mix(in srgb, #b8281f calc(var(--load) * 78%), #0b1638); }
-.l-wire { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke: color-mix(in srgb, #8a8478 calc(var(--load) * 80%), #0b1638); }
-.l-glass { fill: color-mix(in srgb, #ffc47c calc(var(--load) * 78%), #1a2c63); }
-.l-flame { fill: #fff3d0; opacity: var(--load); transform-box: fill-box; transform-origin: 50% 100%; transform: scale(calc(0.2 + 1.15 * var(--load))); filter: drop-shadow(0 0 calc(var(--load) * 9px) #ffd58a); }
-.l-halo { opacity: var(--load); transform-box: fill-box; transform-origin: center; transform: scale(calc(0.3 + 0.95 * var(--load))); }
+/* The loading screen is the evening sky with the bay's own lantern, in 3D, not yet
+   lit. The flame grows with what has actually loaded (js/loader.js). */
+.loader { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 26px; background: linear-gradient(#0f2150, #14295c 30%, #2c4d92 78%, #4069b0); transition: opacity 1.4s var(--ease-out), visibility 0s 1.4s; }
+.loader-lantern { display: block; width: clamp(200px, 32vmin, 320px); aspect-ratio: 7 / 9; }
 .loader span { font: 500 15px/1 var(--text); color: var(--mist); }
 html:not(.is-loading) .loader { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -118,8 +111,9 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 .go:hover { background: var(--buoy); }
 .go:hover svg { transform: translateX(4px); }
 .sign-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(20, 35, 74, 0.2); }
-.sign-nav button { font: 500 14px/1 var(--text); color: var(--navy-2); padding: 10px 4px; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
-.sign-nav button:hover { color: var(--buoy); }
+.sign-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: rgba(38, 50, 90, 0.42); transition: color 0.25s ease, background-color 0.25s ease; }
+.sign-close svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.sign-close:hover { color: var(--navy); background: rgba(20, 35, 74, 0.07); }
 .sign-nav a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); transition: background-color 0.25s ease, color 0.25s ease; }
 .sign-nav a:hover { background: var(--navy); color: var(--enamel); }
 .sign-nav a svg { width: 18px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; }

@@ -24,7 +24,11 @@ if (reduced) root.classList.add('is-still');
 
 // the loading screen's lantern burns as bright as the page is loaded
 const loader = $('#loader');
-const load = p => { loader.style.setProperty('--load', p.toFixed(3)); loader.setAttribute('aria-valuenow', Math.round(p * 100)); };
+let lamp = null;
+try { if (webglOK()) lamp = (await import('./loader.js')).startLoaderLantern($('#loader-lantern'), { still: reduced }); } catch (err) { console.warn('Lantern Bay: no lantern on the loading screen.', err); }
+const load = p => { lamp?.set(p); loader.setAttribute('aria-valuenow', Math.round(p * 100)); };
+// once the loading screen has faded out, its lantern is put away
+const putAwayLamp = () => setTimeout(() => { lamp?.stop(); lamp = null; }, 1600);
 
 async function main() {
   load(0.03);
@@ -39,17 +43,18 @@ async function main() {
     load(0.14);
     const { createBay } = await import('./bay.js');
     load(0.3);
-    bay = await createBay($('#bay'), { quality: coarse || innerWidth < 900 ? 'low' : 'high', projects, onProgress: p => load(0.3 + 0.62 * p) });
+    bay = await createBay($('#bay'), { quality: coarse || innerWidth < 900 ? 'low' : 'high', projects, onProgress: p => load(0.3 + 0.4 * p) });
   } catch (err) {
     console.warn('Lantern Bay: showing the still picture instead.', err);
     // no bay to look across: the Tide log becomes the page, linking straight to each project
     root.classList.add('no-webgl');
     root.classList.remove('is-loading');
+    putAwayLamp();
     $('#log').inert = false;
     document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) { a.href = p.app ?? p.href; a.target = '_blank'; a.rel = 'noopener'; } else a.replaceWith(a.textContent); });
     return;
   }
-  run(bay, projects);
+  await run(bay, projects);
 }
 
 function webglOK() {
@@ -63,7 +68,7 @@ function renderLists(projects) {
     <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time><div><a href="#${esc(p.slug)}">${esc(p.title)}</a><p>${esc(p.blurb)}</p></div></li>`).join('');
 }
 
-function run(bay, projects) {
+async function run(bay, projects) {
   const { rig, islands, keeper } = bay;
   const canvas = $('#bay'), sign = $('#sign'), log = $('#log'), hint = $('#hint');
   const n = islands.length;
@@ -140,6 +145,7 @@ function run(bay, projects) {
   function fillSign(i) {
     const p = projects[i], prev = projects[(i + n - 1) % n], next = projects[(i + 1) % n];
     sign.innerHTML = `
+      <button type="button" class="sign-close" id="lower" aria-label="Lower the spyglass"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
       <p class="sign-date">${fmtDate(p.date)}</p>
       <h2>${esc(p.title)}</h2>
       <p class="sign-blurb">${esc(p.blurb)}</p>
@@ -147,7 +153,6 @@ function run(bay, projects) {
       ${p.app != null && p.href ? `<a class="go" href="${esc(p.app)}" target="_blank" rel="noopener">Launch the app${ARROW}</a>` : p.href ? `<a class="go" href="${esc(p.href)}" target="_blank" rel="noopener">Open the project${ARROW}</a>` : ''}
       <div class="sign-nav">
         <a href="#${esc(prev.slug)}" aria-label="Earlier island: ${esc(prev.title)}">${ARROW}</a>
-        <button type="button" id="lower">Lower the spyglass</button>
         <a href="#${esc(next.slug)}" aria-label="Later island: ${esc(next.title)}">${ARROW}</a>
       </div>`;
     $('#lower').addEventListener('click', () => go(-1));
@@ -303,6 +308,7 @@ function run(bay, projects) {
     Object.assign(rig, {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
       fov: lerp(lerp(lerp(50, 42, turnIn) - 15 * reveal, 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.4, 0.44, c), blur: lerp(lerp(1.2, 2.0, th), 1.0, c),
+      shadowEvery: th > 0 ? 1 : 2,
       dusk: lerp(0.1, 0.5, smooth(0.04, 0.8, u)), ignite: 1, glass: 0, sx: 0, sz: 0, sr: 125, lift: -1,
       // out at sea the horizon curves round the camera, and gently (from high up, hardly at all); it tightens onto the lantern as you close in
       cx: cam.x * (1 - settle), cz: cam.z * (1 - settle), cr0: lerp(260, 128, settle), ck: lerp(lerp(0.0012, 0.0042, settle), 0.0001, high),
@@ -330,7 +336,7 @@ function run(bay, projects) {
     tl = null;
     seen.set();
     keeper.show(false);
-    rig.ignite = 1; rig.lift = -1;
+    rig.ignite = 1; rig.lift = -1; rig.shadowEvery = 1;
     view.mode = 'keeper';
     root.classList.remove('is-flying');
     root.classList.add('is-keeper');
@@ -340,11 +346,23 @@ function run(bay, projects) {
 
   // ---- loop ----
   const arrive = !reduced && !location.hash && (!seen.get() || new URLSearchParams(location.search).has('fly'));
-  if (arrive) flightFrame(); else compose();
-  bay.render(0, 0, true); // compiles every shader while the loading screen still covers it
+  // the loading screen stays up until the GPU holds everything the flight will show
+  await bay.warm(p => load(0.7 + 0.2 * p));
+  if (arrive) {
+    // rehearse the flight at a few points, so whatever depends on where you are is ready too
+    const N = 12;
+    for (let i = 1; i <= N; i++) {
+      flight.t = FLY * i / N; flightFrame();
+      bay.render(i, 1 / 60, true);
+      load(0.9 + 0.1 * i / N);
+      await new Promise(r => requestAnimationFrame(r));
+    }
+    flight.t = 0; flightFrame();
+  } else compose();
+  bay.render(0, 0, true);
   load(1);
-  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); if (arrive) fly(); else land(); });
-  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, tl: () => tl };
+  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); putAwayLamp(); if (arrive) fly(); else land(); });
+  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, flightFrame, tl: () => tl };
 
   let last = performance.now(), visible = true;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });
