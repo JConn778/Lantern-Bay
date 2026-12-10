@@ -33,7 +33,7 @@
   },
   {
     "slug": "wanderlust-weaver",
-    "title": "Wanderlust Weaver",
+    "title": "DART",
     "blurb": "A spontaneous trip picker. Set strict limits: where from, budget, dates, flight time, distance, and what has to be nearby. Then throw a dart, and it picks one destination that fits, with real flights and things to do.",
     "tags": [
       "travel",
@@ -41,7 +41,7 @@
       "web app"
     ],
     "date": "2026-04-20",
-    "short": "Wanderlust Weaver",
+    "short": "DART",
     "island": {
       "kind": "dartmap"
     },
