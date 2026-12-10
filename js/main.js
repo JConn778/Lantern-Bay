@@ -144,7 +144,10 @@ function run(bay, projects) {
       <h2>${esc(p.title)}</h2>
       <p class="sign-blurb">${esc(p.blurb)}</p>
       <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
-      ${p.href ? `<a class="go" href="${esc(p.href)}">Open the project${ARROW}</a>` : ''}
+      ${p.app || p.href ? `<p class="sign-actions">
+        ${p.app ? `<a class="go" href="${esc(p.app)}">Launch the app${ARROW}</a>` : `<a class="go" href="${esc(p.href)}">Open the project${ARROW}</a>`}
+        ${p.app && p.app !== p.href ? `<a class="about" href="${esc(p.href)}" aria-label="About this project">About<span> this project</span></a>` : ''}
+      </p>` : ''}
       <div class="sign-nav">
         <a href="#${esc(prev.slug)}" aria-label="Earlier island: ${esc(prev.title)}">${ARROW}</a>
         <button type="button" id="lower">Lower the spyglass</button>

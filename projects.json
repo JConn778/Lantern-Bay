@@ -12,7 +12,8 @@
     "short": "Benito Bowl",
     "island": {
       "kind": "halftime"
-    }
+    },
+    "app": "demo/index.html"
   },
   {
     "slug": "home-harmony-hub",
@@ -27,7 +28,8 @@
     "short": "Home Harmony Hub",
     "island": {
       "kind": "househalf"
-    }
+    },
+    "app": "demo/"
   },
   {
     "slug": "wanderlust-weaver",
@@ -42,7 +44,8 @@
     "short": "Wanderlust Weaver",
     "island": {
       "kind": "dartmap"
-    }
+    },
+    "app": "demo/index.html"
   },
   {
     "slug": "trivi-ya",
@@ -57,7 +60,8 @@
     "short": "Trivi-YA!",
     "island": {
       "kind": "trivianight"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "scout",
@@ -106,7 +110,8 @@
     "short": "Mutha Flippin",
     "island": {
       "kind": "flipyard"
-    }
+    },
+    "app": "dashboard.html"
   },
   {
     "slug": "comic-escape",
@@ -121,7 +126,8 @@
     "short": "Comic Create",
     "island": {
       "kind": "comic"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "stoic-bot",
@@ -166,7 +172,8 @@
     "short": "Fauxcus",
     "island": {
       "kind": "focus"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "friendbets",

@@ -117,6 +117,11 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 .go svg { width: 20px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; transition: transform 0.45s var(--ease-out); }
 .go:hover { background: var(--buoy); }
 .go:hover svg { transform: translateX(4px); }
+.sign-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0; }
+.sign-actions .go { white-space: nowrap; flex: none; }
+.about { font-size: 15px; color: var(--navy); text-underline-offset: 3px; white-space: nowrap; padding: 10px 0; }
+.about:hover { color: var(--buoy); }
+@media (max-width: 480px) { .about span { display: none; } }
 .sign-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(20, 35, 74, 0.2); }
 .sign-nav button { font: 500 14px/1 var(--text); color: var(--navy-2); padding: 10px 4px; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .sign-nav button:hover { color: var(--buoy); }

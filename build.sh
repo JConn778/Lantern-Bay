@@ -94,6 +94,8 @@ for key in ("play", "short", "island"):
 if "island" in entry:  # model asset paths are relative to the project's site/
     entry["island"] = {k: (f"projects/{slug}/{v}" if isinstance(v, str) and k != "kind" else v)
                        for k, v in entry["island"].items()}
+if isinstance(meta.get("app"), str):  # where the app itself starts, relative to site/
+    entry["app"] = f"projects/{slug}/{meta['app']}"
 print(json.dumps(entry))
 PY
   echo "added $slug from $repo@$rev"
@@ -117,11 +119,18 @@ for line in open(extra):
         for key in ("short", "island"):
             if key in local and key not in src:
                 src[key] = local[key]
+        # The card's "Launch the app" link: the repo's own `app` wins; otherwise the
+        # placeholder's, which is relative to the project's site/ like the repo's.
+        if "app" in local and "app" not in src:
+            src["app"] = f"projects/{src['slug']}/{local['app']}"
         if local.get("date"):  # the bay orders islands by first-commit date; keep it
             src["date"] = local["date"]
         local.clear(); local.update(src)
     else:
         items.append(src)
+for p in items:  # no page yet (not sourced, no local page): nothing to launch
+    if not p.get("href"):
+        p.pop("app", None)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(path, "w"), indent=2)
 print(f"{len(items)} projects in the gallery")
@@ -171,6 +180,9 @@ local = {p["slug"]: p for p in json.load(open(sys.argv[1]))}
 items = [p for p in json.load(open(sys.argv[2])) if p["slug"] != sys.argv[3]]
 if sys.argv[3] in local:
     items.append(local[sys.argv[3]])
+for p in items:  # no page yet (not sourced, no local page): nothing to launch
+    if not p.get("href"):
+        p.pop("app", None)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(sys.argv[2], "w"), indent=2)
 PY
