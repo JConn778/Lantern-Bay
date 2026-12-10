@@ -46,7 +46,7 @@ async function main() {
     root.classList.add('no-webgl');
     root.classList.remove('is-loading');
     $('#log').inert = false;
-    document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) a.href = p.href; else a.replaceWith(a.textContent); });
+    document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) { a.href = p.app ?? p.href; a.target = '_blank'; a.rel = 'noopener'; } else a.replaceWith(a.textContent); });
     return;
   }
   run(bay, projects);
@@ -144,10 +144,7 @@ function run(bay, projects) {
       <h2>${esc(p.title)}</h2>
       <p class="sign-blurb">${esc(p.blurb)}</p>
       <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
-      ${p.app || p.href ? `<p class="sign-actions">
-        ${p.app ? `<a class="go" href="${esc(p.app)}">Launch the app${ARROW}</a>` : `<a class="go" href="${esc(p.href)}">Open the project${ARROW}</a>`}
-        ${p.app && p.app !== p.href ? `<a class="about" href="${esc(p.href)}" aria-label="About this project">About<span> this project</span></a>` : ''}
-      </p>` : ''}
+      ${p.app != null && p.href ? `<a class="go" href="${esc(p.app)}" target="_blank" rel="noopener">Launch the app${ARROW}</a>` : p.href ? `<a class="go" href="${esc(p.href)}" target="_blank" rel="noopener">Open the project${ARROW}</a>` : ''}
       <div class="sign-nav">
         <a href="#${esc(prev.slug)}" aria-label="Earlier island: ${esc(prev.title)}">${ARROW}</a>
         <button type="button" id="lower">Lower the spyglass</button>
