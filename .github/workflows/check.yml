@@ -1,0 +1,25 @@
+name: Check
+
+# Runs the same build and anonymity check as a deploy on every pull request,
+# without publishing, so a change that would break the deploy shows up before
+# it reaches main.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build without publishing
+        env:
+          SOURCES_TOKEN: ${{ secrets.SOURCES_TOKEN }}
+          LANTERN_BLOCKLIST: ${{ secrets.LANTERN_BLOCKLIST }}
+        run: bash build.sh
