@@ -1,5 +1,65 @@
 [
   {
+    "slug": "benito-bowl",
+    "title": "Benito Bowl",
+    "blurb": "A prop-bet game for a big-game watch party. Everyone makes 25 picks on their phone, friends and family play in their own groups, and the leaderboard updates live as each answer is called.",
+    "tags": [
+      "party game",
+      "live leaderboard",
+      "phone app"
+    ],
+    "date": "2026-01-08",
+    "short": "Benito Bowl",
+    "island": {
+      "kind": "halftime"
+    }
+  },
+  {
+    "slug": "home-harmony-hub",
+    "title": "Home Harmony Hub",
+    "blurb": "A planner for home projects. Describe a room or a yard and get a forecast of time, cost, doing it yourself versus hiring a pro, and the value it adds. Then rank every project, keep an inspiration board for each, and talk it through with a built-in consultant.",
+    "tags": [
+      "home projects",
+      "forecasts",
+      "web app"
+    ],
+    "date": "2026-03-20",
+    "short": "Home Harmony Hub",
+    "island": {
+      "kind": "househalf"
+    }
+  },
+  {
+    "slug": "wanderlust-weaver",
+    "title": "Wanderlust Weaver",
+    "blurb": "A spontaneous trip picker. Set strict limits: where from, budget, dates, flight time, distance, and what has to be nearby. Then throw a dart, and it picks one destination that fits, with real flights and things to do.",
+    "tags": [
+      "travel",
+      "flights",
+      "web app"
+    ],
+    "date": "2026-04-20",
+    "short": "Wanderlust Weaver",
+    "island": {
+      "kind": "dartmap"
+    }
+  },
+  {
+    "slug": "trivi-ya",
+    "title": "Trivi-YA!",
+    "blurb": "A trivia round builder. Give it a topic, shape the question types, difficulty and length, edit every question and its sources, then play it on the couch, solo or in teams, with forgiving answer checking and a running score.",
+    "tags": [
+      "trivia",
+      "party game",
+      "web app"
+    ],
+    "date": "2026-05-06",
+    "short": "Trivi-YA!",
+    "island": {
+      "kind": "trivianight"
+    }
+  },
+  {
     "slug": "scout",
     "title": "Scout",
     "blurb": "A search ranking tracker built to replace a paid SEO suite. Every week it checks where a site ranks, who sits above it and what moved, and every number traces back to the request that fetched it.",

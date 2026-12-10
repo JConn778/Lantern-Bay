@@ -1,34 +1,52 @@
+// Lantern Bay's home page. You fly in over the islands, land on top of the
+// lantern, and become its keeper: turn to look around the bay, and click an
+// island to raise the spyglass on it. The open island lives in the URL hash, so
+// links, the back button and the Tide log all drive the same thing.
 import * as THREE from '../vendor/three.min.js';
-import { gsap, ScrollTrigger, Lenis } from '../vendor/motion.min.js';
-
-gsap.registerPlugin(ScrollTrigger);
+import { gsap } from '../vendor/motion.min.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
-const desktop = !coarse && innerWidth >= 900;
 const fmtDate = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const DEG = Math.PI / 180;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = t => Math.min(1, Math.max(0, t));
+const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); // shortest signed turn
+const ARROW = '<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg>';
+const seen = { get: () => { try { return localStorage.getItem('lb-seen'); } catch { return null; } }, set: () => { try { localStorage.setItem('lb-seen', '1'); } catch {} } };
 
 const root = document.documentElement;
-root.classList.add(desktop ? 'is-desktop' : 'is-compact');
+if (coarse) root.classList.add('is-touch');
 if (reduced) root.classList.add('is-still');
 
+// the loading screen's lantern burns as bright as the page is loaded
+const loader = $('#loader');
+const load = p => { loader.style.setProperty('--load', p.toFixed(3)); loader.setAttribute('aria-valuenow', Math.round(p * 100)); };
+
 async function main() {
+  load(0.03);
   const projects = (await fetch('projects.json').then(r => r.json())).sort((a, b) => a.date.localeCompare(b.date));
-  renderStops(projects);
-  renderLog(projects);
+  renderLists(projects);
+  load(0.08);
 
   let bay;
   try {
     if (!webglOK()) throw new Error('no webgl');
     await Promise.all([document.fonts.load('800 64px "Big Shoulders"'), document.fonts.load('400 16px "Public Sans"')]);
+    load(0.14);
     const { createBay } = await import('./bay.js');
-    bay = await createBay($('#bay'), { quality: desktop ? 'high' : 'low', projects });
+    load(0.3);
+    bay = await createBay($('#bay'), { quality: coarse || innerWidth < 900 ? 'low' : 'high', projects, onProgress: p => load(0.3 + 0.62 * p) });
   } catch (err) {
     console.warn('Lantern Bay: showing the still picture instead.', err);
+    // no bay to look across: the Tide log becomes the page, linking straight to each project
     root.classList.add('no-webgl');
     root.classList.remove('is-loading');
+    $('#log').inert = false;
+    document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) a.href = p.href; else a.replaceWith(a.textContent); });
     return;
   }
   run(bay, projects);
@@ -38,211 +56,313 @@ function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-function renderStops(projects) {
-  $('#stops').innerHTML = projects.map((p, i) => `
-    <section class="stop" id="${esc(p.slug)}" data-index="${i}" aria-labelledby="t-${esc(p.slug)}">
-      <div class="sign">
-        <h2 id="t-${esc(p.slug)}">${esc(p.title)}</h2>
-        <p class="sign-blurb">${esc(p.blurb)}</p>
-        <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
-        ${p.href ? `<a class="go" href="${esc(p.href)}">Open the project<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg></a>` : ''}
-      </div>
-    </section>`).join('');
+function renderLists(projects) {
   $('#boards').innerHTML = projects.map((p, i) => `
     <a class="board" href="#${esc(p.slug)}" data-index="${i}" tabindex="-1" aria-hidden="true"><span>${esc(p.short || p.title)}</span></a>`).join('');
-}
-
-function renderLog(projects) {
   $('#log-list').innerHTML = [...projects].reverse().map(p => `
-    <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time>${p.href ? `<a href="${esc(p.href)}">${esc(p.title)}</a>` : `<a href="#${esc(p.slug)}">${esc(p.title)}</a>`}</li>`).join('');
+    <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time><div><a href="#${esc(p.slug)}">${esc(p.title)}</a><p>${esc(p.blurb)}</p></div></li>`).join('');
 }
 
 function run(bay, projects) {
-  const { rig, islands } = bay;
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const { rig, islands, keeper } = bay;
+  const canvas = $('#bay'), sign = $('#sign'), log = $('#log'), hint = $('#hint');
+  const n = islands.length;
+  // the bay in polar terms: bearing 0 is north, clockwise, measured from the lantern
+  const P = (b, r, y, out = new THREE.Vector3()) => out.set(Math.sin(b) * r, y, -Math.cos(b) * r);
+  const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = 75 * DEG, GLASS_R = 3;
+  const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 };
+  const T = s => reduced ? 0 : s;
 
-  // ---- camera keyframes ----
-  const overview = { px: 2, py: 36, pz: 92, tx: 0, ty: 5, tz: -14, fov: 36, focus: 0.52, range: 0.38, blur: 2.2, dusk: 0 };
-  const stopFrames = islands.map((isl, i) => {
-    const f = isl.focusPoint;
-    // islands may ask for their own angle: view = { off: [x, y, z], phone: [x, y, z] }
-    const off = desktop ? V(...(isl.view?.off || [11.5, 10, 18.5])) : V(...(isl.view?.phone || [4, 15, 23]));
-    const pos = f.clone().add(off);
-    const fwd = f.clone().sub(pos).normalize();
-    const right = fwd.clone().cross(V(0, 1, 0)).normalize();
-    const shift = desktop ? 4.4 : 0;
-    const tgt = f.clone().addScaledVector(right, -shift);
-    if (!desktop) tgt.y -= 4.5;
-    const drift = right.clone().multiplyScalar(2.2);
-    const base = { fov: desktop ? 36 : 44, focus: desktop ? 0.5 : 0.62, range: 0.26, blur: 2.4, dusk: 0.25 + 0.45 * (i + 1) / (islands.length + 1) };
-    return {
-      a: { ...base, px: pos.x, py: pos.y, pz: pos.z, tx: tgt.x, ty: tgt.y, tz: tgt.z },
-      b: { ...base, px: pos.x + drift.x, py: pos.y - 0.8, pz: pos.z + drift.z, tx: tgt.x, ty: tgt.y, tz: tgt.z },
-    };
+  // ---- how the spyglass frames each island: along the angle its model was composed for ----
+  const frames = islands.map(isl => {
+    const f = isl.focusPoint, off = isl.view?.off || [11.5, 10, 18.5];
+    return { b: Math.atan2(f.x, -f.z), r: Math.hypot(f.x, f.z), ty: f.y, tan: off[1] / Math.hypot(off[0], off[2]), span: 2 * Math.hypot(...off) * Math.tan(18 * DEG) };
   });
-  const outro = { px: 14, py: 58, pz: 104, tx: 4, ty: -2, tz: -14, fov: 34, focus: 0.62, range: 0.42, blur: 2.0, dusk: 1 };
-  if (!desktop) { Object.assign(overview, { px: 2, py: 64, pz: 128, tx: 2, ty: -8, tz: -12, fov: 66, focus: 0.47, range: 0.42 }); Object.assign(outro, { px: 14, py: 76, pz: 132, tx: 9, ty: -6, fov: 62 }); }
-  Object.assign(rig, overview);
+  const G = { ...frames[0] }; // the frame the spyglass is on, tweened between islands
 
-  // ---- scroll → camera ----
-  let lenis = null;
-  if (desktop && !reduced) {
-    lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(t => lenis.raf(t * 1000));
-    gsap.ticker.lagSmoothing(0);
+  const cam = new THREE.Vector3(), tgt = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), sun = new THREE.Vector3();
+  const keeperFov = () => bay.size.w / bay.size.h > 1.25 ? 40 : 62;
+  function compose() {
+    const g = view.g, aspect = bay.size.w / bay.size.h, wide = aspect > 1.25;
+    const b = view.yaw + wrap(G.b - view.yaw) * g;
+    // through the glass the camera climbs to the island's own angle; the frame leaves room for the sign
+    const gy = G.ty + (G.r - GLASS_R) * G.tan, dist = Math.hypot(G.r - GLASS_R, gy - G.ty);
+    const span = wide ? G.span * 1.34 : Math.max(G.span * 1.05, G.span * 1.45 / aspect);
+    P(b, lerp(EYE_R, GLASS_R, g), lerp(EYE, gy, g), cam);
+    P(b, lerp(EYE_R + FAR * Math.cos(PITCH), G.r, g), lerp(EYE - FAR * Math.sin(PITCH), G.ty, g), tgt);
+    fwd.subVectors(tgt, cam).normalize(); right.crossVectors(fwd, UP).normalize(); up.crossVectors(right, fwd);
+    if (wide) tgt.addScaledVector(right, -0.09 * span * aspect * g); else tgt.addScaledVector(up, -0.15 * span * g);
+    P(G.b, G.r * g, 0, sun);
+    Object.assign(rig, {
+      px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
+      fov: Math.exp(lerp(Math.log(keeperFov()), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
+      focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(1.0, 1.8, g), dusk: lerp(0.5, 0.4, g),
+      glass: g, sx: sun.x, sz: sun.z, sr: lerp(125, 15, g), cx: 0, cz: 0, cr0: 128, ck: 0.0042,
+    });
   }
-  const scrollTo = y => lenis ? lenis.scrollTo(y, { duration: 2.2, easing: t => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
 
-  let tl, st, segments = [];
-  function build() {
-    tl && tl.kill(); st && st.kill();
-    ScrollTrigger.getAll().forEach(t => t.kill());
-    const vh = innerHeight;
-    const max = ScrollTrigger.maxScroll(window);
-    const stops = [...document.querySelectorAll('.stop')];
-    const log = $('#log');
-    segments = [];
-    tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } });
-    tl.set(rig, { ...overview }, 0);
-    let t = 0;
-    stops.forEach((el, i) => {
-      const top = el.offsetTop;
-      const s = Math.max(t, top - vh * 0.55), e = top + vh * (desktop ? 0.42 : 0.5);
-      tl.to(rig, { ...stopFrames[i].a, duration: e - s }, s);
-      const holdEnd = top + el.offsetHeight - vh * 0.95;
-      if (holdEnd > e) tl.to(rig, { ...stopFrames[i].b, duration: holdEnd - e, ease: 'none' }, e);
-      segments.push({ i, from: s, arrive: e, to: Math.max(holdEnd, e), frame: stopFrames[i].a });
-      t = Math.max(holdEnd, e);
-    });
-    const ls = Math.max(t, log.offsetTop - vh * 0.9), le = Math.min(max, log.offsetTop + vh * 0.2);
-    tl.to(rig, { ...outro, duration: Math.max(1, le - ls) }, ls);
-    tl.set({}, {}, Math.max(max, le) + 1);
-    // the intro line steps aside as you leave the overview; each sign fades in and out of its stop
-    gsap.fromTo('.intro-copy', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -24, ease: 'none', scrollTrigger: { start: 0, end: vh * 0.45, scrub: true } });
-    document.querySelectorAll('.stop .sign').forEach(sign => {
-      const el = sign.closest('.stop');
-      // opacity only: the link stays reachable by keyboard, and focusing it sails here
-      const pe = () => { sign.style.pointerEvents = gsap.getProperty(sign, 'opacity') < 0.2 ? 'none' : ''; };
-      gsap.fromTo(sign, { opacity: 0, '--rise': '28px' }, { opacity: 1, '--rise': '0px', ease: 'expo.out', onUpdate: pe, scrollTrigger: { trigger: el, start: desktop ? `top+=${vh * 0.15} top` : 'top top', end: `+=${vh * 0.35}`, scrub: true } });
-      gsap.to(sign, { opacity: 0, ease: 'power1.in', onUpdate: pe, scrollTrigger: { trigger: el, start: `bottom-=${vh * 0.75} top`, end: `+=${vh * 0.3}`, scrub: true }, immediateRender: false });
-    });
-    if (reduced) {
-      // no flight: cut straight to wherever the reader is
-      st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: self => jumpTo(self.scroll()) });
-      jumpTo(scrollY);
-    } else {
-      st = ScrollTrigger.create({ start: 0, end: 'max', scrub: desktop ? 1.1 : 0.4, animation: tl });
-      tl.time(scrollY);
+  // ---- the open island follows the URL hash ----
+  const indexOf = slug => projects.findIndex(p => p.slug === slug);
+  function go(i) {
+    if (i >= 0) { if (location.hash.slice(1) === projects[i].slug) sync(); else location.hash = projects[i].slug; }
+    else { history.pushState('', '', location.pathname + location.search); sync(); }
+  }
+  function sync() {
+    toggleLog(false);
+    if (view.mode !== 'keeper') return;
+    const i = indexOf(decodeURIComponent(location.hash.slice(1)));
+    if (i === view.open) return;
+    if (view.open >= 0) islands[view.open].focus(false);
+    if (i >= 0) raise(i); else lower();
+  }
+  addEventListener('hashchange', sync);
+
+  function raise(i) {
+    const f = frames[i], fresh = view.g < 0.02, from = fresh ? view.yaw : G.b;
+    const to = { ...f, b: from + wrap(f.b - from) };
+    gsap.killTweensOf(G);
+    if (fresh) Object.assign(G, to); else gsap.to(G, { ...to, duration: T(1.3), ease: 'power2.inOut' });
+    view.open = i; view.key = i;
+    islands[i].focus(true);
+    fillSign(i);
+    root.classList.add('is-glass', 'has-looked');
+    sign.inert = false;
+    gsap.to(view, { yaw: view.yaw + wrap(f.b - view.yaw), duration: T(1.1), ease: 'power2.inOut', overwrite: 'auto' });
+    gsap.to(view, { g: 1, duration: T(1.5), ease: 'power3.inOut', overwrite: 'auto' });
+    sign.focus({ preventScroll: true });
+  }
+  function lower() {
+    view.open = -1;
+    root.classList.remove('is-glass');
+    sign.inert = true;
+    gsap.to(view, { g: 0, duration: T(1.2), ease: 'power3.inOut', overwrite: 'auto' });
+  }
+  function fillSign(i) {
+    const p = projects[i], prev = projects[(i + n - 1) % n], next = projects[(i + 1) % n];
+    sign.innerHTML = `
+      <p class="sign-date">${fmtDate(p.date)}</p>
+      <h2>${esc(p.title)}</h2>
+      <p class="sign-blurb">${esc(p.blurb)}</p>
+      <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
+      ${p.href ? `<a class="go" href="${esc(p.href)}">Open the project${ARROW}</a>` : ''}
+      <div class="sign-nav">
+        <a href="#${esc(prev.slug)}" aria-label="Earlier island: ${esc(prev.title)}">${ARROW}</a>
+        <button type="button" id="lower">Lower the spyglass</button>
+        <a href="#${esc(next.slug)}" aria-label="Later island: ${esc(next.title)}">${ARROW}</a>
+      </div>`;
+    $('#lower').addEventListener('click', () => go(-1));
+    if (!reduced) gsap.fromTo(sign.children, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, delay: 0.25 });
+  }
+
+  // ---- the Tide log: every island by date, for anyone who would rather read than look ----
+  const logToggle = $('#log-toggle');
+  function toggleLog(on = !root.classList.contains('is-log')) {
+    if (on === root.classList.contains('is-log')) return;
+    root.classList.toggle('is-log', on);
+    log.inert = !on;
+    logToggle.setAttribute('aria-expanded', on);
+    if (on) $('#log-title').closest('.log-inner').scrollTop = 0;
+  }
+  logToggle.addEventListener('click', () => toggleLog());
+  $('#replay').addEventListener('click', () => { toggleLog(false); fly(); });
+
+  // ---- looking around ----
+  // The view turns toward the pointer: whatever it rests on drifts to the middle
+  // of the screen. Dragging turns it by hand, which is also how touch works.
+  const pointer = { x: 0, y: 0, inside: false, mouse: false, down: false, moved: 0, lx: 0 };
+  const free = () => view.mode === 'keeper' && view.open < 0 && !root.classList.contains('is-log');
+  const overCanvas = () => document.elementFromPoint(pointer.x, pointer.y) === canvas;
+  canvas.addEventListener('pointerdown', e => { pointer.down = true; pointer.moved = 0; pointer.lx = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  addEventListener('pointermove', e => {
+    Object.assign(pointer, { x: e.clientX, y: e.clientY, inside: true, mouse: e.pointerType === 'mouse' });
+    view.key = -1;
+    if (!pointer.down) return;
+    const dx = e.clientX - pointer.lx; pointer.lx = e.clientX; pointer.moved += Math.abs(dx);
+    if (free()) { gsap.killTweensOf(view, 'yaw'); view.yaw -= dx * 2 * Math.atan(Math.tan(rig.fov * DEG / 2) * bay.size.w / bay.size.h) / bay.size.w; }
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { pointer.inside = false; });
+  canvas.addEventListener('pointerup', e => {
+    const tap = pointer.down && pointer.moved < 6;
+    pointer.down = false;
+    if (!tap || view.mode !== 'keeper') return;
+    if (view.open >= 0) return go(-1); // a click anywhere on the bay lowers the glass
+    const i = bay.pick(e.clientX, e.clientY);
+    if (i >= 0) go(i);
+  });
+  canvas.addEventListener('pointercancel', () => { pointer.down = false; });
+  function turn(dt) {
+    let want = 0;
+    if (free() && pointer.inside && pointer.mouse && !pointer.down && !reduced && overCanvas()) {
+      const nx = pointer.x / bay.size.w * 2 - 1, dead = 0.14, k = Math.max(0, Math.abs(nx) - dead) / (1 - dead);
+      want = Math.sign(nx) * Math.pow(k, 1.7) * 1.05;
     }
+    view.vel += (want - view.vel) * Math.min(1, dt * 5);
+    if (Math.abs(view.vel) > 0.0005 && !gsap.isTweening(view)) view.yaw += view.vel * dt;
   }
-  function jumpTo(y) {
-    const vh = innerHeight;
-    let f = overview;
-    for (const sg of segments) if (y >= sg.from + vh * 0.6) f = sg.frame;
-    if (y >= $('#log').offsetTop - vh * 0.5) f = outro;
-    Object.assign(rig, f);
-  }
-
-  // ---- hover + name boards ----
-  const boards = [...document.querySelectorAll('.board')];
-  const pointer = { x: -1, y: -1, inside: false };
-  const canvas = $('#bay');
-  if (desktop) {
-    addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; }, { passive: true });
-    document.addEventListener('pointerleave', () => { pointer.inside = false; });
-    canvas.addEventListener('click', () => { const i = hoverIndex(); if (i >= 0) goToStop(i); });
-  }
-  boards.forEach(b => b.addEventListener('click', e => { e.preventDefault(); goToStop(+b.dataset.index); }));
-  function goToStop(i) {
-    const el = document.querySelectorAll('.stop')[i];
-    if (el) scrollTo(holdY(el));
-  }
-  const holdY = el => el.offsetTop + innerHeight * (desktop ? 0.7 : 0.75);
-  let hovered = -1;
-  function hoverIndex() {
-    if (!pointer.inside || overviewness() < 0.5) return -1;
-    if (document.elementFromPoint(pointer.x, pointer.y) !== canvas) return -1;
+  function hover() {
+    if (!free()) return -1;
+    if (view.key >= 0) return view.key;
+    if (coarse || !pointer.inside || pointer.down || !overCanvas()) return -1;
     return bay.pick(pointer.x, pointer.y);
   }
-  const overviewness = () => gsap.utils.clamp(0, 1, (Math.hypot(rig.px - rig.tx, rig.py - rig.ty, rig.pz - rig.tz) - 30) / 30);
 
+  // keyboard: arrows step round the islands in date order, Enter raises the glass, Escape lowers it
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (root.classList.contains('is-log')) { toggleLog(false); logToggle.focus(); } else if (view.mode === 'fly') skip(); else if (view.open >= 0) go(-1); return; }
+    if (view.mode !== 'keeper' || root.classList.contains('is-log') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (dir) {
+      e.preventDefault();
+      if (view.open >= 0) return go((view.open + dir + n) % n);
+      // from a standing start, take the nearest island on that side
+      let i = view.key >= 0 ? (view.key + dir + n) % n : -1;
+      if (i < 0) { let best = 9; frames.forEach((f, k) => { const d = wrap(f.b - view.yaw) * dir; const turnBy = d > 0.03 ? d : d + Math.PI * 2; if (turnBy < best) { best = turnBy; i = k; } }); }
+      view.key = i;
+      gsap.to(view, { yaw: view.yaw + wrap(frames[i].b - view.yaw), duration: T(0.7), ease: 'power2.out', overwrite: 'auto' });
+    } else if ((e.key === 'Enter' || e.key === ' ') && view.open < 0 && view.key >= 0 && !e.target.closest('a, button')) { e.preventDefault(); go(view.key); }
+  });
+
+  // ---- name boards: the hovered island's on a pointer, every island in view on touch ----
+  const boards = [...document.querySelectorAll('.board')];
   function placeBoards() {
-    const ov = overviewness();
-    root.style.setProperty('--board-o', ov.toFixed(3));
+    const show = view.mode === 'keeper' && view.g < 0.04;
     boards.forEach((b, i) => {
+      const hot = i === view.hot;
+      b.classList.toggle('is-hot', hot);
+      if (!show || !(coarse || hot)) { b.style.visibility = 'hidden'; return; }
       const p = bay.project(islands[i].anchor);
-      const half = (b.firstElementChild.offsetWidth || 160) / 2 + 10;
-      const x = Math.min(Math.max(p.x, half), bay.size.w - half);
-      b.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-      b.classList.toggle('is-hot', hovered === i);
-      b.style.visibility = p.visible && ov > 0.02 ? 'visible' : 'hidden';
+      b.style.visibility = p.visible && p.x > -40 && p.x < bay.size.w + 40 ? 'visible' : 'hidden';
+      b.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
     });
   }
 
-  // ---- intro: the lantern lights, the letters stand up, the camera settles ----
-  const intro = gsap.timeline({ paused: true });
-  if (!reduced && scrollY < 10) {
-    const letters = bay.letters;
-    const start = desktop ? { px: 6, py: 58, pz: 132, ty: 9 } : { px: 12, py: 84, pz: 160, ty: 2 };
-    const end = { px: overview.px, py: overview.py, pz: overview.pz, ty: overview.ty };
-    Object.assign(rig, start, { ignite: 0 });
-    letters.forEach(l => { l.position.y = l.userData.baseY - 17; });
-    const flame = { v: 0 };
-    intro
-      .to(flame, { v: 1, duration: 2.1, ease: 'power1.in', onUpdate() {
-        const p = flame.v;
-        const sputter = p < 0.85 ? (Math.random() < 0.35 ? Math.random() * 0.5 : 1) : 1;
-        rig.ignite = Math.min(1, p * sputter * 1.15);
-      } }, 0.35)
-      .to(rig, { ...end, duration: 3.6, ease: 'expo.out' }, 0.2)
-      .to(letters.map(l => l.position), { y: i => letters[i].userData.baseY, duration: 1.7, ease: 'expo.out', stagger: 0.075 }, 1.15)
-      .fromTo('.intro-copy > *', { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.12 }, 2.1)
-      .fromTo('.topbar', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 2.4)
-      .call(() => { introDone = true; build(); });
-  }
-  let introDone = intro.duration() === 0;
-  const skipIntro = () => { if (!introDone) intro.progress(1); };
-  addEventListener('wheel', skipIntro, { passive: true, once: true });
-  addEventListener('touchstart', skipIntro, { passive: true, once: true });
-  addEventListener('keydown', skipIntro, { once: true });
+  // ---- arrival ----
+  // High over the open sea east of the bay, heading south with nothing but water
+  // ahead. Bank right and dive to the water, then run south under the cliffs. Round
+  // their tip and the letters stand across the bay for the first time. Then two laps of the bay, the outer islands and then the inner,
+  // two more climbing round the lantern, and face to face with the keeper.
+  const K = new THREE.Vector3(0, EYE - 0.55, 0); // the keeper, about chest height
+  const LETTERS = P(0, 174, 15), LAMP = new THREE.Vector3(0, 17, 0);
+  const TURNS = 4, B0 = 112 * DEG, SWEEP = B0 - YAW0 + TURNS * Math.PI * 2, LAPS = SWEEP / (Math.PI * 2), NS = Math.ceil(SWEEP / (12 * DEG));
+  const entry = [[540, -250, 190], [535, -150, 184], [470, -70, 140], [360, -40, 70], [280, -22, 24], [234, 20, 9], [222, 70, 7], [203, 122, 7], [168, 150, 10], [132, 142, 15], [112, 104, 19]].map(([x, z, y]) => new THREE.Vector3(x, y, z)); // x east, z south
+  const spiral = Array.from({ length: NS + 1 }, (_, i) => {
+    const lap = i / NS * LAPS, t = clamp01((lap - 2) / (LAPS - 2)); // t: 0 to 1 over the laps round the lantern
+    const r = lap < 2 ? lerp(118, 80, smooth(1, 1.4, lap)) : 80 * Math.pow(6.8 / 80, t);
+    const y = lap < 2 ? lerp(22, 19, smooth(1, 1.4, lap)) : lerp(19, K.y + 1, smooth(0, 1, t));
+    return P(B0 - i / NS * SWEEP, r, y); // bearing falls: anticlockwise, the way you turn in round the cape
+  });
+  const ctrl = [...entry, ...spiral];
+  const path = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
+  path.arcLengthDivisions = 3000;
+  const LEN = path.getLength();
+  // where along the path each lap begins, as a fraction of its length
+  const chord = [0]; for (let i = 1; i < ctrl.length; i++) chord.push(chord[i - 1] + ctrl[i].distanceTo(ctrl[i - 1]));
+  const atLap = lap => chord[Math.round(entry.length + lap / LAPS * NS)] / chord.at(-1);
+  const atEntry = i => lerp(chord[Math.floor(i)], chord[Math.ceil(i)], i % 1) / chord.at(-1);
+  // speed depends on how far out you are: fast over open water, slower the tighter the turn
+  const SPEED = [[0, 6], [22, 38], [60, 68], [80, 80], [118, 96], [150, 62], [260, 66], [330, 100], [460, 125]];
+  const speedAt = r => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < r) k++; const [r0, v0] = SPEED[k - 1], [r1, v1] = SPEED[k]; return lerp(v0, v1, clamp01((r - r0) / (r1 - r0))); };
+  const pace = (u, r) => speedAt(r) * lerp(0.3, 1, smooth(0, 70, u * LEN)) * lerp(0.22, 1, smooth(0, 26, (1 - u) * LEN)); // eases away, and settles in front of the keeper
+  const NT = 1500, clock = new Float32Array(NT + 1);
+  for (let i = 1; i <= NT; i++) { const u = (i - 0.5) / NT; path.getPointAt(u, cam); clock[i] = clock[i - 1] + LEN / NT / pace(u, Math.hypot(cam.x, cam.z)); }
+  const FLY = clock[NT];
+  const uAt = t => { let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clock[m] <= t) lo = m; else hi = m; } return Math.min(1, (lo + (t - clock[lo]) / (clock[hi] - clock[lo])) / NT); };
 
-  // keyboard: focusing a stop's link sails there
-  document.querySelectorAll('.stop .go').forEach((a, i) => a.addEventListener('focus', () => {
-    const el = a.closest('.stop');
-    const y = holdY(el);
-    if (Math.abs(scrollY - y) > innerHeight * 0.5) scrollTo(y);
-  }));
+  const ahead = new THREE.Vector3(), far = new THREE.Vector3();
+  const flight = { t: 0, th: 0, c: 0 };
+  let tl = null;
+  function flightFrame() {
+    const { th, c } = flight, u = uAt(flight.t);
+    let high = 0;
+    const turnIn = smooth(atLap(1.9), atLap(2.6), u), settle = smooth(atLap(1.9), atLap(3.5), u);
+    const reveal = smooth(atEntry(6.4), atEntry(8.4), u) * (1 - smooth(atLap(0.16), atLap(0.3), u));
+    if (th <= 0) {
+      path.getPointAt(u, cam);
+      const r = Math.hypot(cam.x, cam.z);
+      high = smooth(30, 120, cam.y);
+      // look down the path, steeply from high up and nearly level when skimming
+      const look = Math.min(75, Math.max(10, pace(u, r) * 0.85));
+      path.getPointAt(Math.min(1, u + look / LEN), ahead);
+      // up high the eye follows the flight, a little below it; skimming, it rests on the water ahead
+      tgt.set(ahead.x, lerp(ahead.y * 0.15, ahead.y - 0.45 * look, high), ahead.z);
+      // on the laps of the bay the eye leans in toward the islands
+      const lean = 1 - 0.22 * smooth(atLap(0.3), atLap(0.5), u);
+      tgt.x *= lean; tgt.z *= lean;
+      // rounding the cape, the eye goes to the letters; nearing the lantern, to it and then its keeper
+      tgt.lerp(LETTERS, 0.8 * reveal);
+      tgt.lerp(far.copy(LAMP).lerp(K, smooth(atLap(3.1), atLap(3.9), u)), turnIn);
+    } else {
+      // circle the keeper from face to face round to over the shoulder, then step into their place
+      P(YAW0 - th * Math.PI, lerp(6.8, 4.4, th), K.y + lerp(1.0, 0.8, th), cam);
+      cam.lerp(P(YAW0, EYE_R, EYE, far), c);
+      tgt.copy(K).lerp(P(YAW0, EYE_R + FAR * Math.cos(PITCH), EYE - FAR * Math.sin(PITCH), far), c);
+    }
+    keeper.raise(smooth(0.55, 1, th));
+    keeper.show(c < 0.4);
+    Object.assign(rig, {
+      px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
+      fov: lerp(lerp(lerp(50, 42, turnIn) - 15 * reveal, 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.4, 0.44, c), blur: lerp(lerp(1.2, 2.0, th), 1.0, c),
+      dusk: lerp(0.1, 0.5, smooth(0.04, 0.8, u)), ignite: 1, glass: 0, sx: 0, sz: 0, sr: 125, lift: -1,
+      // out at sea the horizon curves round the camera, and gently (from high up, hardly at all); it tightens onto the lantern as you close in
+      cx: cam.x * (1 - settle), cz: cam.z * (1 - settle), cr0: lerp(260, 128, settle), ck: lerp(lerp(0.0012, 0.0042, settle), 0.0001, high),
+    });
+  }
+  function fly() {
+    tl?.kill();
+    gsap.killTweensOf(view); gsap.killTweensOf(G);
+    if (view.open >= 0) { islands[view.open].focus(false); history.replaceState('', '', location.pathname + location.search); }
+    Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 });
+    Object.assign(flight, { t: 0, th: 0, c: 0 });
+    sign.inert = true;
+    root.classList.remove('is-glass', 'is-keeper');
+    root.classList.add('is-flying');
+    keeper.group.rotation.y = Math.PI - YAW0;
+    tl = gsap.timeline({ onUpdate: flightFrame, onComplete: land })
+      .to(flight, { t: FLY, duration: FLY, ease: 'none' })
+      .to(flight, { th: 1, duration: 3.2, ease: 'sine.inOut' }, '+=0.7')
+      .to(flight, { c: 1, duration: 1.5, ease: 'power2.inOut' });
+    flightFrame();
+  }
+  const skip = () => tl?.progress(1);
+  $('#skip').addEventListener('click', skip);
+  function land() {
+    tl = null;
+    seen.set();
+    keeper.show(false);
+    rig.ignite = 1; rig.lift = -1;
+    view.mode = 'keeper';
+    root.classList.remove('is-flying');
+    root.classList.add('is-keeper');
+    hint.textContent = coarse ? 'You keep the lantern. Drag to look around the bay, and tap an island to raise your spyglass.' : 'You keep the lantern. Move the pointer to look around the bay, and click an island to raise your spyglass.';
+    sync();
+  }
 
   // ---- loop ----
-  let last = performance.now(), first = true, visible = true, active = -1;
-  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
+  const arrive = !reduced && !location.hash && (!seen.get() || new URLSearchParams(location.search).has('fly'));
+  if (arrive) flightFrame(); else compose();
+  bay.render(0, 0, true); // compiles every shader while the loading screen still covers it
+  load(1);
+  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); if (arrive) fly(); else land(); });
+  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, tl: () => tl };
+
+  let last = performance.now(), visible = true;
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });
   gsap.ticker.add(() => {
     if (!visible) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const h = desktop ? hoverIndex() : -1;
-    if (h !== hovered) { hovered = h; canvas.style.cursor = h >= 0 ? 'pointer' : ''; }
-    rig.lift = hovered;
-    const y = scrollY, vh = innerHeight;
-    const seg = segments.find(sg => y >= sg.arrive - vh * 0.25 && y <= sg.to + vh * 0.4);
-    const act = seg ? seg.i : -1;
-    if (act !== active) { if (active >= 0) islands[active].focus(false); if (act >= 0) islands[act].focus(true); active = act; }
+    if (view.mode === 'keeper') {
+      turn(dt);
+      const h = hover();
+      if (h !== view.hot) { view.hot = h; canvas.style.cursor = h >= 0 ? 'pointer' : ''; }
+      rig.lift = view.g < 0.5 ? view.hot : -1;
+      compose();
+    }
     bay.render(now / 1000, dt, reduced);
     placeBoards();
-    if (first) {
-      first = false;
-      root.classList.remove('is-loading');
-      if (intro.duration()) intro.play(); else build();
-    }
   });
 
-  let rt;
-  addEventListener('resize', () => {
-    bay.resize();
-    clearTimeout(rt);
-    rt = setTimeout(() => { if (introDone) { ScrollTrigger.refresh(); build(); } }, 150);
-  });
+  addEventListener('resize', () => bay.resize());
 }
 
 main();

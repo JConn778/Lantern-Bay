@@ -233,3 +233,104 @@ playoff bracket on a billboard by the beach. Autumn trees around it, a pier.
 **At night.** The light towers flood the field.
 
 *Built: `stadium.js`.*
+
+---
+
+## 11. Benito Bowl: The Halftime Party
+
+**The project.** A phone-first prop-bet game for a big-game watch party: 25
+picks per player, groups of friends and family, and a live leaderboard graded
+as the answers come in. Started 2026-01-08.
+
+**The idea.** The watch party where everyone is holding a betting slip.
+
+**The scene.** A night beach party in deep purple, orange and gold. An outdoor
+stage with a lit arch and speaker stacks, empty of performers. A huge paper
+betting slip unrolled down a frame like a banner, with rows of round pick
+pills, some ticked. Three party tables, each under its own colour of pennants,
+one per group. A tall leaderboard tower of glowing bars. A cooler, a grill and
+a row of folding chairs facing the stage.
+
+**At night.** The stage arch and spotlights, string lights over the tables, the
+leaderboard bars.
+
+**Motion.** Spotlights sweep the sky and the leaderboard bars reshuffle.
+
+*Built.*
+
+---
+
+## 12. Home Harmony Hub: The House Half Done
+
+**The project.** A planner for home projects: describe a room or a yard and get
+a forecast of time, cost, DIY versus hiring a pro and the value it adds, then
+rank every project, keep an inspiration board and ask a consultant chat for
+help. Started 2026-03-20.
+
+**The idea.** A home caught halfway through its makeover.
+
+**The scene.** A cottage split down the middle: one half finished and warm, the
+other in scaffolding with bare studs. A blueprint table out front with
+dimension lines and a lamp. An inspiration board on an easel with pinned
+photos and a fan of paint swatches. A garden half landscaped, with fresh sod,
+a wheelbarrow and a young tree. A signpost with three arrows marked High,
+Medium and Low. A homeowner and a contractor holding a tape measure between
+them.
+
+**At night.** Warm windows in the finished half, a work light on the
+scaffold, the blueprint lamp.
+
+**Motion.** A small hoist lifts a bundle of roof tiles up the scaffold and
+lowers it again.
+
+*Built.*
+
+---
+
+## 13. Wanderlust Weaver: The Dart and the Map
+
+**The project.** A spontaneous trip picker: set strict limits (from where,
+budget, dates, flight time, distance, what must be nearby), then throw a dart
+and it picks one destination that fits, with real flights and things to do.
+Started 2026-04-20.
+
+**The idea.** Throwing a dart at a map, with rules.
+
+**The scene.** A giant world map laid flat as a plaza (simple continents, no
+labels). A dart standing in it with a red pin beside it. A split-flap
+departures board on posts. Brass compass rings around the map marking the
+distance limit. A stack of suitcases and a traveller with a backpack. A
+seaplane tied up at the pier.
+
+**At night.** The departures board glows, lamps around the map's edge, the
+pin's light.
+
+**Motion.** The dart arcs out, lands somewhere new on the map and the pin pops
+up; the departures board flips.
+
+*Built.*
+
+---
+
+## 14. Trivi-YA!: Trivia Night
+
+**The project.** A trivia round builder: give it a topic, shape the question
+types, difficulty and length, edit every question and its sources, then play
+it on the couch, solo or in teams, with forgiving answer checking and a
+scoreboard. Started 2026-05-06.
+
+**The idea.** Trivia night on a living-room stage.
+
+**The scene.** An open-air living room on a stage: a big couch facing a large
+question board, two team podiums with buzzers and flip score counters, a host
+lectern with a fanned deck of question cards. A giant mixing-desk fader marked
+from 0.1 to 10 for difficulty. A tall hourglass timer. Players on the couch,
+one leaning forward with an answer.
+
+**At night.** The question board glows, buzzer lights on the podiums, a floor
+lamp by the couch.
+
+**Motion.** A buzzer lights, the score counter flips and the top question card
+turns over.
+
+*Built.*

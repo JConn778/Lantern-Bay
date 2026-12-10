@@ -12,6 +12,10 @@ import { stoa } from './islands/stoa.js';
 import { sorting } from './islands/sorting.js';
 import { focus } from './islands/focus.js';
 import { boardwalk } from './islands/boardwalk.js';
+import { halftime } from './islands/halftime.js';
+import { househalf } from './islands/househalf.js';
+import { dartmap } from './islands/dartmap.js';
+import { trivianight } from './islands/trivianight.js';
 import { chessgarden } from './islands/chessgarden.js';
 
 function islet(slot) {
@@ -31,9 +35,40 @@ function islet(slot) {
   });
 }
 
-const KINDS = { stadium, lookout, tribal, flipyard, comic, stoa, sorting, focus, boardwalk, chessgarden };
+const KINDS = { stadium, lookout, tribal, flipyard, comic, stoa, sorting, focus, boardwalk, chessgarden, halftime, househalf, dartmap, trivianight };
 
+// Models are built in their own frame (the terrain under their slot unturned), then
+// the whole island, with its lights, clearings and camera angle, turns by slot.rot
+// about the slot's centre, the same turn the terrain gives its land.
 export function buildIsland(slot, project) {
   const make = KINDS[project?.island?.kind] || islet;
-  return make(slot, project || {});
+  const rot = slot.rot; slot.rot = 0;
+  let isl;
+  try { isl = make(slot, project || {}); } finally { slot.rot = rot; }
+  return turn(isl, slot, rot);
+}
+
+function turn(isl, slot, a) {
+  if (!a) return isl;
+  const c = Math.cos(a), s = Math.sin(a);
+  const spin = (x, z) => [slot.x + (x - slot.x) * c + (z - slot.z) * s, slot.z - (x - slot.x) * s + (z - slot.z) * c];
+  const spinV = v => { const [x, z] = spin(v.x, v.z); return new THREE.Vector3(x, v.y, z); };
+  const objects = isl.objects.map(o => {
+    const pivot = new THREE.Group();
+    pivot.position.set(slot.x, 0, slot.z);
+    pivot.rotation.y = a;
+    o.position.x -= slot.x; o.position.z -= slot.z;
+    pivot.add(o);
+    return pivot;
+  });
+  const off = isl.view?.off;
+  return {
+    ...isl,
+    objects,
+    anchor: spinV(isl.anchor),
+    focusPoint: spinV(isl.focusPoint),
+    clear: isl.clear.map(k => { const [x, z] = spin(k.x, k.z); return { ...k, x, z }; }),
+    lights: isl.lights.map(l => { const [x, z] = spin(l.x, l.z); return { ...l, x, z }; }),
+    view: off ? { ...isl.view, off: [off[0] * c + off[2] * s, off[1], -off[0] * s + off[2] * c] } : null,
+  };
 }

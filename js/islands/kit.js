@@ -226,6 +226,12 @@ export function pier(x, z, a = 0, len = 3.6, w = 0.7) {
   return g;
 }
 
+// how far from the slot's centre the land meets the water along (ux, uz)
+export function shoreAt(slot, ux, uz) {
+  for (let d = 2; d < slot.r * 1.6; d += 0.1) if (height(slot.x + ux * d, slot.z + uz * d) < 0.3) return d;
+  return slot.r;
+}
+
 // a framed panel showing a project screenshot, on legs, optionally with a hood light
 export function screen(url, { w = 2.4, h = 1.5, legs = 1.2, frame = '#1d2733', post = '#5a6068', k = 1.15, depth = 0.12 } = {}) {
   const g = new THREE.Group();

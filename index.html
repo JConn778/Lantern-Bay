@@ -19,45 +19,53 @@
 <body>
 <canvas id="bay" aria-hidden="true"></canvas>
 <div class="still" aria-hidden="true"></div>
+<div class="glass" aria-hidden="true"></div>
 <div id="boards" class="boards"></div>
 
-<div class="loader" aria-hidden="true"><span>Lighting the lantern</span></div>
+<div class="loader" id="loader" role="progressbar" aria-label="Lighting the lantern" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <svg class="loader-lantern" viewBox="0 0 140 210" aria-hidden="true">
+    <defs><radialGradient id="halo"><stop offset="0" stop-color="#ffc878" stop-opacity=".9"/><stop offset=".28" stop-color="#ffa550" stop-opacity=".34"/><stop offset="1" stop-color="#ff8c3c" stop-opacity="0"/></radialGradient></defs>
+    <circle class="l-halo" cx="70" cy="112" r="105" fill="url(#halo)"/>
+    <path class="l-wire" d="M30 92C30 6 110 6 110 92" />
+    <rect class="l-body" x="56" y="22" width="28" height="8" rx="4"/>
+    <path class="l-tube" d="M40 150C18 128 18 92 46 70M100 150c22-22 22-58-6-80"/>
+    <path class="l-body" d="M62 34h16v10l18 15v9H44v-9l18-15z"/>
+    <path class="l-glass" d="M49 68h42c12 18 12 52-5 76H54c-17-24-17-58-5-76z"/>
+    <path class="l-flame" d="M70 140c-11-7-10-22 0-38 10 16 11 31 0 38z"/>
+    <path class="l-wire" d="M40 106h60M70 68v76"/>
+    <path class="l-body" d="M42 144h56v7l8 7v24a7 7 0 0 1-7 7H41a7 7 0 0 1-7-7v-24l8-7z"/>
+  </svg>
+  <span>Lighting the lantern</span>
+</div>
 
 <header class="topbar">
-  <a class="mark" href="#top">Lantern Bay</a>
-  <a class="toplink" href="#log">Tide log</a>
+  <a class="mark" href="#">Lantern Bay</a>
+  <button class="toplink" id="log-toggle" type="button" aria-expanded="false" aria-controls="log">Tide log</button>
 </header>
 
 <main id="top">
-  <section class="intro">
-    <div class="intro-copy">
-      <h1>Lantern Bay</h1>
-      <p class="lede">Things I've built. Each one gets an island.</p>
-      <p class="cue"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M6 1v17M1 13l5 5 5-5"/></svg>Scroll to sail out</p>
-    </div>
-  </section>
-
-  <div id="stops">
-    <noscript>
-      <section class="stop"><div class="sign">
-        <h2>Fantasy Football Playoff By Committee</h2>
-        <p class="sign-blurb">Seeds a fantasy football league the way the College Football Playoff committee would, then makes a poster and a narrated reveal show.</p>
-        <a class="go" href="projects/playoff-by-committee/">Open the project</a>
-      </div></section>
-    </noscript>
+  <div class="intro-copy">
+    <h1>Lantern Bay</h1>
+    <p class="lede">Things I've built. Each one gets an island.</p>
+    <button class="cue" id="skip" type="button">Skip the flight<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg></button>
   </div>
 
-  <section class="log" id="log" aria-labelledby="log-title">
+  <p class="hint" id="hint"></p>
+
+  <section class="sign" id="sign" aria-live="polite" tabindex="-1" inert></section>
+
+  <nav class="log" id="log" aria-labelledby="log-title" inert>
     <div class="log-inner">
       <h2 id="log-title">Tide log</h2>
-      <ol id="log-list" class="log-list"></ol>
+      <ol id="log-list" class="log-list">
+        <noscript>
+          <li><time datetime="2026-12-08">December 8, 2026</time><a href="projects/playoff-by-committee/">Fantasy Football Playoff By Committee</a></li>
+        </noscript>
+      </ol>
       <p class="log-note">More islands are on the way.</p>
-      <footer class="small">
-        <span>Lantern Bay</span>
-        <a href="#top">Back to the top</a>
-      </footer>
+      <button class="replay" id="replay" type="button">Fly in again</button>
     </div>
-  </section>
+  </nav>
 </main>
 
 <script type="module" src="js/main.js"></script>

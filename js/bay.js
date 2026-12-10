@@ -1,9 +1,10 @@
 // Lantern Bay: a miniature bay at blue hour, lit by one enormous storm lantern.
 import * as THREE from '../vendor/three.min.js';
 import { rng, fbm, noise2, smoothstep, lerp, curve, CURVE, GLSL_CURVE } from './util.js';
-import { buildTerrain, heightTexture, height, slope, SLOTS, LANTERN, shoreZ } from './terrain.js';
+import { buildTerrain, heightTexture, height, slope, SLOTS, LANTERN, shoreR } from './terrain.js';
 import { buildIsland } from './islands.js';
 import { setNight } from './islands/kit.js';
+import { makeKeeper } from './keeper.js';
 
 const SUN_DIR = new THREE.Vector3(-0.55, 0.035, -0.84).normalize();
 
@@ -106,6 +107,7 @@ function makeWater(hmap, lanternPos) {
 
         vec2 huv = vW.xz / uHExt * 0.5 + 0.5;
         float h = texture2D(uHeight, huv).r * 8.0 - 4.0;
+        if (max(abs(huv.x - 0.5), abs(huv.y - 0.5)) > 0.497) h = -4.0; // open sea beyond the map
         float depth = max(-h, 0.0);
         vec3 base = mix(uShallow, uDeep, smoothstep(0.1, 2.8, depth));
 
@@ -125,6 +127,15 @@ function makeWater(hmap, lanternPos) {
         vec3 Hs = normalize(uSun + V);
         col += uGlow * uSunI * pow(max(dot(n, Hs), 0.0), 420.0) * 2.5;
 
+        // from high above, the sea reads by its swell and a few whitecaps
+        float high = smoothstep(40.0, 140.0, cameraPosition.y);
+        if (high > 0.0) {
+          float swell = sin(dot(p, vec2(0.058, 0.041)) + uTime * 0.5) + sin(dot(p, vec2(-0.031, 0.097)) - uTime * 0.4) + 2.0 * n2(p * 0.02) - 1.0;
+          col *= 1.0 + high * 0.14 * swell;
+          float cap = smoothstep(0.85, 0.93, n2(p * 0.2 + uTime * 0.1)) * smoothstep(0.5, 0.8, n2(p * 0.9));
+          col = mix(col, vec3(0.75, 0.8, 0.9), high * cap * 0.28);
+        }
+
         float foam = smoothstep(0.32, 0.0, depth) * (0.55 + 0.45 * sin(uTime * 1.3 - depth * 26.0 + n2(p * 3.0) * 4.0));
         col = mix(col, vec3(0.9, 0.93, 0.96), clamp(foam, 0.0, 1.0) * 0.38);
 
@@ -135,7 +146,7 @@ function makeWater(hmap, lanternPos) {
         #include <colorspace_fragment>
       }`,
   });
-  const geo = new THREE.PlaneGeometry(1000, 1000, 220, 220);
+  const geo = new THREE.PlaneGeometry(2400, 2400, 320, 320);
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = 0;
@@ -147,6 +158,7 @@ function lathe(points, segs = 48) {
   return new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segs);
 }
 
+const WALK = 19.58, LANTERN_SCALE = 1.22; // the deck's height in the lantern's own units
 function makeLantern() {
   const L = new THREE.Group();
   const paint = curve(new THREE.MeshStandardMaterial({ color: '#b8281f', roughness: 0.42, metalness: 0.15 }));
@@ -201,6 +213,15 @@ function makeLantern() {
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.4, 16), new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.7 }));
   grip.rotation.z = Math.PI / 2; grip.position.y = 19.0; L.add(grip);
 
+  // the keeper's walk: a railed deck on the very top, over the handle
+  const deckWood = curve(new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 0.85 }));
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.5, 0.16, 28), deckWood); deck.position.y = WALK - 0.08; L.add(deck);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.62, 6), brass); post.position.set(Math.cos(a) * 1.6, WALK + 0.31, Math.sin(a) * 1.6); L.add(post);
+  }
+  for (const y of [0.34, 0.62]) { const rail = new THREE.Mesh(new THREE.TorusGeometry(1.6, y > 0.5 ? 0.045 : 0.025, 6, 48), brass); rail.rotation.x = Math.PI / 2; rail.position.y = WALK + y; L.add(rail); }
+
   // flame
   const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc66e').multiplyScalar(9) });
   const flame = new THREE.Mesh(lathe([[0, 0], [0.42, 0.35], [0.66, 1.0], [0.5, 1.8], [0.18, 2.5], [0, 2.8]], 24), flameMat);
@@ -226,10 +247,10 @@ function makeLantern() {
   L.add(spill);
 
   L.traverse(o => { if (o.isMesh && o !== glass && o !== flame) { o.castShadow = true; o.receiveShadow = true; } });
-  L.scale.setScalar(1.22);
+  L.scale.setScalar(LANTERN_SCALE);
   L.rotation.y = -0.5;
   L.position.set(LANTERN.x, LANTERN.top - 0.3, LANTERN.z);
-  return { group: L, flame, flameMat, halo, light, spill, glassU };
+  return { group: L, flame, flameMat, halo, light, spill, glassU, walkY: LANTERN.top - 0.3 + WALK * LANTERN_SCALE };
 }
 
 // ---------- LANTERN BAY letters ----------
@@ -241,7 +262,7 @@ async function makeLetters(quality) {
   const size = 13, word = 'LANTERN BAY';
   const adv = ch => (ch === ' ' ? 520 : json.glyphs[ch].ha) / json.resolution * size;
   const total = [...word].reduce((s, ch) => s + adv(ch), 0) + (word.length - 1) * 0.5;
-  const R = 100, cx = -4, cz = 30, mid = -Math.PI / 2 - 0.1;
+  const R = 174, cx = LANTERN.x, cz = LANTERN.z, mid = -Math.PI / 2;
   const letters = [];
   let run = -total / 2;
   for (const ch of word) {
@@ -311,10 +332,12 @@ function makeTrees(count, clear, seed = 21) {
   let tries = 0;
   while (pineM.length + decidM.length < count && tries < count * 9) {
     tries++;
-    const ang = r() * Math.PI * 2, rad = Math.pow(r(), 0.75) * 125;
-    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad - 10;
+    const ang = r() * Math.PI * 2;
+    let x, z;
+    if (r() < 0.3) { const sl = SLOTS[Math.floor(r() * SLOTS.length)], rr = sl.r * (0.78 + 0.45 * r()); x = sl.x + Math.cos(ang) * rr; z = sl.z + Math.sin(ang) * rr; }
+    else { const rad = Math.pow(r(), 0.6) * 250; x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; }
     const h = height(x, z);
-    if (h < 0.6 || h > 16) continue;
+    if (h < 0.6 || h > 40) continue;
     if (fbm(x * 0.05 + 3, z * 0.05) < -0.18 && r() < 0.85) continue;
     if (clear.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r)) continue;
     if (slope(x, z) > 1.15) continue;
@@ -341,12 +364,12 @@ function makeTrees(count, clear, seed = 21) {
 function makeTown(seed = 4) {
   const r = rng(seed);
   const spots = [];
-  for (let i = 0; i < 400 && spots.length < 34; i++) {
-    const x = LANTERN.x + 2 + r() * 26, z = LANTERN.z - 12 - r() * 16;
+  for (let i = 0; i < 1600 && spots.length < 70; i++) {
+    const b = 0.32 + r() * 0.62, x0 = Math.sin(b), z0 = -Math.cos(b);
+    const d = shoreR(x0, z0) + 2 + r() * 22, x = x0 * d, z = z0 * d;
     const h = height(x, z);
-    if (h < 0.7 || h > 6 || slope(x, z) > 0.55) continue;
-    if (Math.hypot(x - LANTERN.x, z - LANTERN.z) < 7) continue;
-    if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 1.6)) continue;
+    if (h < 0.7 || h > 9 || slope(x, z) > 0.55) continue;
+    if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 2.2)) continue;
     spots.push({ x, z, h });
   }
   const wc = document.createElement('canvas'); wc.width = 64; wc.height = 64;
@@ -365,7 +388,7 @@ function makeTown(seed = 4) {
   const rm = new THREE.InstancedMesh(roof, roofs, spots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   spots.forEach((s, i) => {
-    const sc = 0.8 + r() * 0.5;
+    const sc = 1.3 + r() * 0.7;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(LANTERN.x - s.x, LANTERN.z - s.z) + (r() - 0.5) * 0.6);
     m4.compose(new THREE.Vector3(s.x, s.h - 0.05, s.z), q, new THREE.Vector3(sc, sc * (0.9 + r() * 0.5), sc));
     wm.setMatrixAt(i, m4); rm.setMatrixAt(i, m4);
@@ -373,7 +396,7 @@ function makeTown(seed = 4) {
     rm.setColorAt(i, roofCols[Math.floor(r() * roofCols.length)]);
   });
   for (const m of [wm, rm]) { m.castShadow = true; m.receiveShadow = true; }
-  return { meshes: [wm, rm], clear: spots.map(s => ({ x: s.x, z: s.z, r: 0.9 })) };
+  return { meshes: [wm, rm], clear: spots.map(s => ({ x: s.x, z: s.z, r: 1.5 })) };
 }
 
 // ---------- boats ----------
@@ -392,10 +415,12 @@ function makeBoats() {
   const wakeTex = new THREE.CanvasTexture(wc);
   // closed lanes through open water between the islands
   const lane = pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+  const ring = (rad, n, wob, seed) => lane(Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, k = rad + wob * Math.sin(a * 3 + seed); return [Math.sin(a) * k, -Math.cos(a) * k]; }));
   const routes = [
-    { path: lane([[4, -12], [20, -14], [28, -2], [16, 11], [2, 16], [-1, -4]]), speed: 2.2, phase: 0, color: '#f2efe8' },
-    { path: lane([[-30, -13], [-30.5, 2], [-28.5, 14], [-26, 3], [-26.5, -11]]), speed: -1.8, phase: 0.4, color: '#c9433a' },
-    { path: lane([[-14, 44], [16, 42], [36, 46], [6, 53]]), speed: 2.6, phase: 0.7, color: '#f2efe8' },
+    { path: ring(30, 10, 3, 0), speed: 2.4, phase: 0, color: '#f2efe8' },
+    { path: ring(80, 16, 4, 1), speed: -2.8, phase: 0.3, color: '#c9433a' },
+    { path: ring(80, 16, 4, 1), speed: -2.8, phase: 0.8, color: '#f2efe8' },
+    { path: ring(124, 20, 5, 2), speed: 3.2, phase: 0.55, color: '#e0b13e' },
   ];
   routes.forEach(rt => { rt.len = rt.path.getLength(); });
   return routes.map(rt => {
@@ -434,8 +459,14 @@ const TiltShift = {
 };
 
 // ---------- assemble ----------
-export async function createBay(canvas, { quality = 'high', projects = [] } = {}) {
+export async function createBay(canvas, { quality = 'high', projects = [], onProgress = null } = {}) {
   const hi = quality === 'high';
+  // report how far the build has got, and let the page paint when a frame is due
+  let painted = performance.now();
+  const step = async p => {
+    onProgress?.(p);
+    if (performance.now() - painted > 24) { await new Promise(r => requestAnimationFrame(r)); painted = performance.now(); }
+  };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, hi ? 1.75 : 1.35));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -458,7 +489,7 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(hi ? 4096 : 2048);
-  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 320 });
+  Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 10, far: 420 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
   const moon = new THREE.DirectionalLight('#9fb8ff', 0.35);
@@ -481,11 +512,17 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
   scene.environment = pmrem.fromScene(envScene, 0.02).texture;
   scene.environmentIntensity = 0.55;
 
-  const terrain = buildTerrain({ segs: hi ? 340 : 220 });
+  await step(0.04);
+  const terrain = buildTerrain({ segs: hi ? 440 : 300 });
   scene.add(terrain);
+  await step(0.3);
 
   const lantern = makeLantern();
   scene.add(lantern.group);
+  const keeper = makeKeeper();
+  keeper.group.position.set(LANTERN.x, lantern.walkY, LANTERN.z);
+  keeper.eyeY = lantern.walkY + keeper.eye;
+  scene.add(keeper.group);
   const flameWorld = new THREE.Vector3();
   lantern.group.updateMatrixWorld(true);
   lantern.light.getWorldPosition(flameWorld);
@@ -493,15 +530,17 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
   const water = makeWater(heightTexture(), flameWorld);
   scene.add(water.mesh);
 
+  await step(0.38);
   const letters = await makeLetters(quality);
+  await step(0.44);
   letters.forEach(l => scene.add(l));
 
   // islands: projects in slot order, empty slots stay wooded
   const islands = [];
   const clear = [{ x: LANTERN.x, z: LANTERN.z, r: 6.5 }];
-  SLOTS.forEach((slot, i) => {
+  for (const [i, slot] of SLOTS.entries()) {
     const project = projects[i];
-    if (!project) return;
+    if (!project) continue;
     const isl = buildIsland(slot, project);
     isl.objects.forEach(o => scene.add(o));
     clear.push(...isl.clear);
@@ -510,7 +549,8 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
     hit.userData.index = i;
     scene.add(hit);
     islands.push({ ...isl, slot, project, hit, lift: 0 });
-  });
+    await step(0.44 + 0.36 * (i + 1) / SLOTS.length);
+  }
   // one warm light answers the pointer: hovering an island turns the lantern's attention to it
   const hoverLight = new THREE.PointLight('#ffb867', 0, 20, 1.2);
   scene.add(hoverLight);
@@ -519,16 +559,18 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
   const poolLights = [0, 1].map(() => { const l = new THREE.PointLight('#ffffff', 0, 10, 1.5); scene.add(l); return l; });
   // keep the letters' feet clear of trees
   letters.forEach(l => {
-    const dx = l.position.x + 4, dz = l.position.z - 30, len = Math.hypot(dx, dz);
-    for (const step of [0, 4, 8, 12]) clear.push({ x: l.position.x - dx / len * step, z: l.position.z - dz / len * step, r: 5.5 });
+    const dx = l.position.x - LANTERN.x, dz = l.position.z - LANTERN.z, len = Math.hypot(dx, dz);
+    for (const step of [-6, -2, 2, 6, 10]) clear.push({ x: l.position.x + dx / len * step, z: l.position.z + dz / len * step, r: 6 });
   });
 
+  await step(0.8);
   const town = makeTown();
   town.meshes.forEach(m => scene.add(m));
   clear.push(...town.clear);
 
-  makeTrees(hi ? 5600 : 2600, clear).forEach(t => scene.add(t));
+  makeTrees(hi ? 7600 : 3600, clear).forEach(t => scene.add(t));
 
+  await step(0.96);
   const boats = makeBoats();
   boats.forEach(b => scene.add(b.group));
 
@@ -560,7 +602,10 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
   resize();
 
   // ---------- rig ----------
-  const rig = { px: 0, py: 40, pz: 70, tx: 0, ty: 2, tz: -12, fov: 34, focus: 0.5, range: 0.3, blur: 3, dusk: 0, ignite: 1, lift: -1 };
+  // sx/sz/sr: where the sun's shadows are sharp (centre and half-width); the main
+  // script points them at whatever the camera is looking at
+  const rig = { px: 0, py: 40, pz: 70, tx: 0, ty: 2, tz: -12, fov: 34, focus: 0.5, range: 0.3, blur: 3, dusk: 0, ignite: 1, lift: -1, sx: 0, sz: 0, sr: 125, glass: 0, cx: 0, cz: 0, cr0: 128, ck: 0.0042 };
+  const SUN_OFF = new THREE.Vector3(-70, 46, -110);
   const look = new THREE.Vector3();
   const c1 = new THREE.Color(), c2 = new THREE.Color();
 
@@ -588,6 +633,13 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
     tiltH.uniforms.focus.value = tiltV.uniforms.focus.value = rig.focus;
     tiltH.uniforms.range.value = tiltV.uniforms.range.value = rig.range;
     tiltH.uniforms.amount.value = tiltV.uniforms.amount.value = rig.blur;
+    // the curved horizon: centred on the lantern, or riding with the camera on the way in
+    CURVE.uCurveC.value[0] = rig.cx; CURVE.uCurveC.value[1] = rig.cz;
+    CURVE.uCurveR0.value = rig.cr0; CURVE.uCurveK.value = rig.ck;
+    sun.target.position.set(rig.sx, 0, rig.sz);
+    sun.position.copy(sun.target.position).add(SUN_OFF);
+    const sc = sun.shadow.camera;
+    if (sc.right !== rig.sr) { sc.left = sc.bottom = -rig.sr; sc.right = sc.top = rig.sr; sc.updateProjectionMatrix(); }
   }
 
   let flick = 1;
@@ -637,7 +689,7 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
       const d = Math.hypot(isl.slot.x - rig.tx, isl.slot.z - rig.tz) / isl.slot.r;
       if (d < nd) { nd = d; near = isl; }
     }
-    const closeness = 1 - smoothstep(26, 52, Math.hypot(rig.px - rig.tx, rig.py - rig.ty, rig.pz - rig.tz));
+    const closeness = Math.max(rig.glass, 1 - smoothstep(26, 52, Math.hypot(rig.px - rig.tx, rig.py - rig.ty, rig.pz - rig.tz)));
     const w = near ? (1 - smoothstep(1.4, 3.2, nd)) * closeness : 0;
     poolLights.forEach((l, i) => {
       const src = near?.lights[i];
@@ -648,6 +700,7 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
       l.intensity = src.intensity * w * (0.75 + 0.5 * rig.dusk);
     });
     setNight(rig.dusk);
+    if (!still) keeper.update(t);
 
     sky.mesh.position.copy(camera.position);
   }
@@ -673,5 +726,5 @@ export async function createBay(canvas, { quality = 'high', projects = [] } = {}
     return hits.length ? hits[0].object.userData.index : -1;
   }
 
-  return { renderer, scene, camera, rig, islands, letters, lantern, render, resize, project, pick, size };
+  return { renderer, scene, camera, rig, islands, letters, lantern, keeper, render, resize, project, pick, size };
 }

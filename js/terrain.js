@@ -1,30 +1,49 @@
 // The land: one height function for the mainland, the lantern's headland and the
 // islands, meshed on a grid that is dense in the bay and sparse toward the horizon.
 import * as THREE from '../vendor/three.min.js';
-import { fbm, noise2, smoothstep, clamp, curve } from './util.js';
+import { fbm, noise2, smoothstep, clamp, lerp, curve } from './util.js';
 
 export const SEABED = -3.4;
 
-// Island slots, in the order projects fill them (oldest first): a clockwise loop
-// round the bay that ends in the middle. r = radius, top = plateau height,
-// plat = fraction of the radius that stays flat for the island's model.
-export const SLOTS = [
-  { x: -46, z: -22, r: 7.5, top: 2.4, plat: 0.36, seed: 3 },   // 1
-  { x: -42, z: 6, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand' }, // 2
-  { x: -26, z: 26, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving' },    // 3
-  { x: -6, z: 30, r: 7.5, top: 1.5, plat: 0.55, seed: 9 },     // 4
-  { x: 20, z: 24, r: 7.5, top: 3.6, plat: 0.4, seed: 13 },     // 5
-  { x: 38, z: 10, r: 7, top: 1.6, plat: 0.5, seed: 17 },       // 6
-  { x: 48, z: -12, r: 7.5, top: 1.5, plat: 0.55, seed: 19 },   // 7
-  { x: 8, z: -26, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand' },     // 8
-  { x: -20, z: -24, r: 7.5, top: 1.6, plat: 0.6, seed: 29 },   // 9
-  { x: -12, z: 4, r: 11.5, top: 1.5, plat: 0.66, seed: 31 },   // 10
+// Island slots, in date order (oldest first), clockwise round the lantern from
+// the north-east, alternating between the bay (about 58 out) and the open sea
+// (about 100 out). r = radius, top = plateau height, plat = fraction of the radius
+// that stays flat for the island's model. ox/oz pin each island's terrain noise
+// to where it was first shaped, so its shoreline stays the one its model was
+// fitted to. rot (set below) turns each island to face the lantern.
+const RING = [
+  { d: 56, r: 7.5, top: 1.2, plat: 0.6, seed: 37, ground: 'sand' },                 // Benito Bowl
+  { d: 98, r: 7.5, top: 1.6, plat: 0.58, seed: 41 },                                 // Home Harmony Hub
+  { d: 60, r: 7.5, top: 1.4, plat: 0.6, seed: 43, ground: 'paving' },                // Wanderlust Weaver
+  { d: 100, r: 7.5, top: 1.5, plat: 0.6, seed: 47 },                                 // Trivi-YA!
+  { d: 58, r: 7.5, top: 2.4, plat: 0.36, seed: 3, ox: -46, oz: -22 },                // Scout
+  { d: 102, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand', ox: -42, oz: 6 },   // Survivor
+  { d: 57, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving', ox: -26, oz: 26 },// Mutha Flippin
+  { d: 100, r: 7.5, top: 1.5, plat: 0.55, seed: 9, ox: -6, oz: 30 },                 // Comic Create
+  { d: 60, r: 7.5, top: 3.6, plat: 0.4, seed: 13, ox: 20, oz: 24 },                  // Stoic Bot
+  { d: 104, r: 7, top: 1.6, plat: 0.5, seed: 17, ox: 38, oz: 10 },                   // Faves n' Saves
+  { d: 58, r: 7.5, top: 1.5, plat: 0.55, seed: 19, ox: 48, oz: -12 },                // Fauxcus
+  { d: 100, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 }, // FriendBets
+  { d: 62, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                // Chess Coach
+  { d: 96, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                // the stadium
 ];
+// bearing 0 is north (-z), increasing clockwise seen from above
+// Every model was composed to be seen from about 0.55 rad round from +z (its
+// view.off); rot swings that side to face the lantern at the origin.
+export const FRONT = 0.55;
+export const SLOTS = RING.map((s, i) => {
+  const b = (62 + i * 360 / RING.length) * Math.PI / 180;
+  const x = Math.sin(b) * s.d, z = -Math.cos(b) * s.d;
+  return { ...s, x, z, rot: Math.atan2(-x, -z) - FRONT };
+});
 
-export const LANTERN = { x: 31, z: -27, top: 4.2 };
+export const LANTERN = { x: 0, z: 0, top: 5 };
 
 function islandHeight(x, z, s) {
-  const dx = x - s.x, dz = z - s.z;
+  let dx = x - s.x, dz = z - s.z;
+  if (dx * dx + dz * dz > s.r * s.r * 2.6) return -Infinity;
+  if (s.rot) { const c = Math.cos(s.rot), n = Math.sin(s.rot); [dx, dz] = [dx * c - dz * n, dx * n + dz * c]; }
+  const px = (s.ox ?? s.x) + dx, pz = (s.oz ?? s.z) + dz;
   const d = Math.hypot(dx, dz);
   const a = Math.atan2(dz, dx);
   const wobble = 1 + 0.16 * noise2(Math.cos(a) * 1.6 + s.seed, Math.sin(a) * 1.6 - s.seed) + 0.06 * noise2(a * 4 + s.seed, s.seed);
@@ -36,40 +55,43 @@ function islandHeight(x, z, s) {
   if (t <= inner) k = 1;
   else k = 1 - smoothstep(inner, 1.12, t);
   const shelf = Math.pow(k, 0.55);
-  const lumps = t > inner ? 0.9 * fbm(x * 0.21 + s.seed, z * 0.21) * k : 0.04 * noise2(x * 0.7, z * 0.7);
+  const lumps = t > inner ? 0.9 * fbm(px * 0.21 + s.seed, pz * 0.21) * k : 0.04 * noise2(px * 0.7, pz * 0.7);
   return SEABED + (s.top - SEABED) * shelf + lumps;
 }
 
+// the lantern's own rock: a steep little island in the middle of everything
 function headland(x, z) {
   const d = Math.hypot(x - LANTERN.x, z - LANTERN.z);
-  const t = d / 9.5;
-  let h = -Infinity;
-  if (t < 1.3) {
-    const k = t < 0.38 ? 1 : 1 - smoothstep(0.38, 1.15, t);
-    h = SEABED + (LANTERN.top - SEABED) * Math.pow(k, 0.45) + (t > 0.38 ? 1.6 * fbm(x * 0.3, z * 0.3) * k : 0);
-  }
-  // a rocky spit tying the headland to the mainland
-  const ax = LANTERN.x, az = LANTERN.z, bx = LANTERN.x + 7, bz = LANTERN.z - 18;
-  const vx = bx - ax, vz = bz - az;
-  const u = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1);
-  const sd = Math.hypot(x - (ax + vx * u), z - (az + vz * u)) / (5.5 + 1.5 * noise2(u * 3, 2));
-  if (sd < 1.2) h = Math.max(h, SEABED + (2.6 - SEABED) * Math.pow(1 - smoothstep(0.1, 1.1, sd), 0.6) + 0.8 * fbm(x * 0.25, z * 0.25));
-  return h;
+  const t = d / 11;
+  if (t >= 1.3) return -Infinity;
+  const k = t < 0.38 ? 1 : 1 - smoothstep(0.38, 1.15, t);
+  return SEABED + (LANTERN.top - SEABED) * Math.pow(k, 0.45) + (t > 0.38 ? 1.6 * fbm(x * 0.3, z * 0.3) * k : 0);
 }
 
-export function shoreZ(x) {
-  return -49 + 7 * Math.sin(x * 0.043 + 1.1) + 7 * fbm(x * 0.025, 4.2);
+// the mainland: a horseshoe of hills round the north, open to the sea in the south
+const CAPE0 = 0.95, CAPE1 = 2.13; // bearings where the east peninsula leaves the mainland, and where its tip ends
+export function shoreR(x, z) {
+  const a = Math.atan2(x, -z);
+  const r = 158 + 9 * Math.sin(a * 2.3 + 1.1) + 9 * fbm(a * 1.7, 4.2);
+  return r + 320 * (a > 0 ? smoothstep(CAPE1, CAPE1 + 0.4, a) : 1 - smoothstep(2.05, 1.55, -a));
 }
 
+// The east shore is a peninsula with open sea behind it, and it stands up as
+// cliffs. You arrive over that sea, so the cliffs hide the bay and its letters
+// until you round the tip.
 function mainland(x, z) {
-  const sz = shoreZ(x);
-  const back = smoothstep(sz + 4, sz - 9, z);
-  const sx = 64 + 8 * fbm(z * 0.03, 9.1);
-  const side = smoothstep(sx - 4, sx + 12, Math.abs(x)) * smoothstep(48, 8, z);
-  const land = Math.max(back, side);
+  const d = Math.hypot(x, z), a = Math.atan2(x, -z), sr = shoreR(x, z);
+  let land = smoothstep(sr - 4, sr + 9, d), cliff = 0;
   if (land <= 0.001) return -Infinity;
-  const inland = Math.max(sz - z, Math.abs(x) - sx, 0);
-  const hills = 3.2 + 6 * smoothstep(5, 70, inland) + 7 * Math.max(0, fbm(x * 0.018, z * 0.018, 5)) + 1.4 * fbm(x * 0.08, z * 0.08);
+  if (a > CAPE0) {
+    const k = smoothstep(CAPE0, CAPE0 + 0.5, a), outer = sr + lerp(230, 54, k);
+    land *= (1 - smoothstep(outer - 9, outer + 3, d)) * (1 - smoothstep(CAPE1 - 0.13, CAPE1, a));
+    if (land <= 0.001) return -Infinity;
+    // a wooded slope on the bay side, a rock face on the sea side
+    cliff = 17 * smoothstep(CAPE0 + 0.08, CAPE0 + 0.55, a) * smoothstep(0, 34, d - sr) * smoothstep(1, 11, outer - d) * (0.84 + 0.32 * fbm(x * 0.03, z * 0.03));
+  }
+  const inland = Math.max(d - sr, 0);
+  const hills = 3.2 + 6 * smoothstep(5, 70, inland) + 7 * Math.max(0, fbm(x * 0.018, z * 0.018, 5)) + 1.4 * fbm(x * 0.08, z * 0.08) + cliff;
   return SEABED + (hills - SEABED) * land;
 }
 
@@ -94,11 +116,13 @@ const PAL = {
   grass: C('#5f9a3a'), grass2: C('#3f7a2c'), moss: C('#7a9b3c'), rock: C('#7d7569'), rockDark: C('#55504a'),
 };
 
-export function buildTerrain({ segs = 340, extent = 300 } = {}) {
+export function buildTerrain({ segs = 440, extent = 330 } = {}) {
   const N = segs;
   const pos = new Float32Array((N + 1) * (N + 1) * 3);
   const col = new Float32Array((N + 1) * (N + 1) * 3);
-  const map = u => Math.sign(u) * Math.pow(Math.abs(u), 1.9) * extent; // dense centre, sparse rim
+  // even and fine across the bay where the islands are, sparse beyond it
+  const IN = 0.7, BAY = 135;
+  const map = u => { const a = Math.abs(u); return Math.sign(u) * (a < IN ? a / IN * BAY : BAY + Math.pow((a - IN) / (1 - IN), 1.8) * (extent - BAY)); };
   let p = 0;
   for (let j = 0; j <= N; j++) {
     for (let i = 0; i <= N; i++) {
@@ -164,7 +188,7 @@ export function buildTerrain({ segs = 340, extent = 300 } = {}) {
 }
 
 // A top-down height texture so the water knows where it is shallow.
-export function heightTexture(size = 256, ext = 130) {
+export function heightTexture(size = 640, ext = 330) {
   const data = new Uint8Array(size * size);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
     const x = (i / (size - 1) * 2 - 1) * ext, z = (j / (size - 1) * 2 - 1) * ext;
