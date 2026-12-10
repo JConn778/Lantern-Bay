@@ -12,7 +12,7 @@ export const SEABED = -3.4;
 // to where it was first shaped, so its shoreline stays the one its model was
 // fitted to. rot (set below) turns each island to face the lantern.
 const RING = [
-  { d: 56, r: 7.5, top: 1.2, plat: 0.6, seed: 37, ground: 'sand' },                 // Benito Bowl
+  { d: 56, r: 7.5, top: 1.2, plat: 0.6, seed: 37, ground: 'sand' },                 // Kickoff Picks
   { d: 98, r: 7.5, top: 1.6, plat: 0.58, seed: 41 },                                 // Home Harmony Hub
   { d: 60, r: 7.5, top: 1.4, plat: 0.6, seed: 43, ground: 'paving' },                // Wanderlust Weaver
   { d: 100, r: 7.5, top: 1.5, plat: 0.6, seed: 47 },                                 // Trivi-YA!
