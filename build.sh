@@ -77,14 +77,21 @@ while read -r repo ref; do
   fi
   mkdir -p "$dist/projects/$slug"
   cp -R "$src/lantern/site/." "$dist/projects/$slug/"
-  # Optional server piece: lantern/functions/api.js (one self-contained module exporting
-  # onRequest) answers /projects/<slug>/api/* on this site. It gets no secrets of its own;
-  # it can use only the bindings set on the Pages project.
+  # Optional server pieces: files under lantern/functions/ (self-contained modules, no
+  # build step) answer under /projects/<slug>/ on this site, e.g. api/flight-search.js
+  # at /projects/<slug>/api/flight-search. A top-level api.js answers all of
+  # /projects/<slug>/api/*. They get nothing of their own: only the bindings and
+  # secrets set on the Pages project.
   rm -rf "$fn/projects/$slug"
-  if [ -f "$src/lantern/functions/api.js" ]; then
-    mkdir -p "$fn/projects/$slug/api"
-    cp "$src/lantern/functions/api.js" "$fn/projects/$slug/api/[[path]].js"
-    echo "  with a server function at /projects/$slug/api/"
+  if [ -d "$src/lantern/functions" ]; then
+    mkdir -p "$fn/projects/$slug"
+    (cd "$src/lantern/functions" && find . -type f \( -name '*.js' -o -name '*.mjs' \) ! -name '*.test.*' -print0 \
+      | tar --null -T - -cf -) | tar -xf - -C "$fn/projects/$slug"
+    if [ -f "$fn/projects/$slug/api.js" ]; then
+      mkdir -p "$fn/projects/$slug/api"
+      mv "$fn/projects/$slug/api.js" "$fn/projects/$slug/api/[[path]].js"
+    fi
+    echo "  with server functions: $(cd "$fn/projects/$slug" && find . -type f | sed 's|^\./||' | tr '\n' ' ')"
   fi
   rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local)"
   python3 - "$src/lantern/lantern.json" "$repo" "$rev" >> "$entries" <<'PY'
@@ -159,7 +166,7 @@ scan() { # prints each file under dist/ holding a blocked word, relative to dist
     grep -rIli -F -- "$word" "$dist" | sed "s|^$dist/||" || true
     # server functions: a project's own counts against that project, the rest are fatal
     grep -rIli -F -- "$word" "$fn" | sed "s|^$fn/||" \
-      | sed -e 's|^\(projects/[^/]*\)/api/.*|\1/api (server function)|' -e t -e 's|^|functions/|' || true
+      | sed -e 's|^\(projects/[^/]*\)/.*|\1/(server function)|' -e t -e 's|^|functions/|' || true
     # Downloads: check the file names and text inside every zip too.
     while IFS= read -r -d '' z; do
       if unzip -Z1 "$z" | grep -qi -F -- "$word" \

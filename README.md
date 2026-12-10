@@ -40,8 +40,10 @@ lantern/lantern.json   slug, title, blurb, tags, date, cover (relative to site/)
                        app: where the app itself starts, relative to site/ ("" = index.html);
                        the island's card then shows "Launch the app"
 lantern/site/          the static page, entry index.html, plus the cover image
-lantern/functions/api.js  optional: one self-contained module exporting onRequest; it answers
-                       /projects/<slug>/api/* on this site, using only this site's bindings
+lantern/functions/     optional: self-contained .js modules (no build step) that answer under
+                       /projects/<slug>/ on this site, e.g. api/flight-search.js; a top-level
+                       api.js answers all of /projects/<slug>/api/*. They can use only the
+                       bindings and secrets set on the Pages project
 lantern/build.sh       optional: regenerates site/ from the project's real data
                        (stock bash/python3/node only, no installs, network or secrets)
 .github/workflows/lantern.yml   on push to main, sends repository_dispatch "source-updated"
