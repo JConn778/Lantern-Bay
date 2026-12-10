@@ -36,12 +36,17 @@ export function loadTex(url) {
   return t;
 }
 
+// every texture the islands draw, including ones only swapped in later (a scoreboard's
+// digits, a lit departure row), so the bay can upload them all before the flight
+export const drawnTextures = new Set();
+
 export function canvasTex(w, h, draw, { repeat = null } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  drawnTextures.add(t);
   return t;
 }
 
