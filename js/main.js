@@ -239,16 +239,16 @@ function run(bay, projects) {
   // ---- arrival ----
   // High over the open sea east of the bay, heading south with nothing but water
   // ahead. Bank right and dive to the water, then run south under the cliffs. Round
-  // their tip and the letters stand across the bay for the first time. Then two laps of the bay, the outer islands and then the inner,
-  // two more climbing round the lantern, and face to face with the keeper.
+  // their tip and the letters stand across the bay for the first time. Then one lap of the bay, drawing in from the outer islands to the inner,
+  // one more climbing round the lantern, and face to face with the keeper.
   const K = new THREE.Vector3(0, EYE - 0.55, 0); // the keeper, about chest height
   const LETTERS = P(0, 174, 15), LAMP = new THREE.Vector3(0, 17, 0);
-  const TURNS = 4, B0 = 112 * DEG, SWEEP = B0 - YAW0 + TURNS * Math.PI * 2, LAPS = SWEEP / (Math.PI * 2), NS = Math.ceil(SWEEP / (12 * DEG));
+  const BAY = 1, TURNS = BAY + 1, B0 = 112 * DEG, SWEEP = B0 - YAW0 + TURNS * Math.PI * 2, LAPS = SWEEP / (Math.PI * 2), NS = Math.ceil(SWEEP / (12 * DEG));
   const entry = [[540, -250, 190], [535, -150, 184], [470, -70, 140], [360, -40, 70], [280, -22, 24], [234, 20, 9], [222, 70, 7], [203, 122, 7], [168, 150, 10], [132, 142, 15], [112, 104, 19]].map(([x, z, y]) => new THREE.Vector3(x, y, z)); // x east, z south
   const spiral = Array.from({ length: NS + 1 }, (_, i) => {
-    const lap = i / NS * LAPS, t = clamp01((lap - 2) / (LAPS - 2)); // t: 0 to 1 over the laps round the lantern
-    const r = lap < 2 ? lerp(118, 80, smooth(1, 1.4, lap)) : 80 * Math.pow(6.8 / 80, t);
-    const y = lap < 2 ? lerp(22, 19, smooth(1, 1.4, lap)) : lerp(19, K.y + 1, smooth(0, 1, t));
+    const lap = i / NS * LAPS, t = clamp01((lap - BAY) / (LAPS - BAY)); // t: 0 to 1 over the lap round the lantern
+    const r = lap < BAY ? lerp(118, 80, smooth(0.35, 0.9, lap)) : 80 * Math.pow(6.8 / 80, t);
+    const y = lap < BAY ? lerp(22, 19, smooth(0.35, 0.9, lap)) : lerp(19, K.y + 1, smooth(0, 1, t));
     return P(B0 - i / NS * SWEEP, r, y); // bearing falls: anticlockwise, the way you turn in round the cape
   });
   const ctrl = [...entry, ...spiral];
@@ -262,7 +262,8 @@ function run(bay, projects) {
   // speed depends on how far out you are: fast over open water, slower the tighter the turn
   const SPEED = [[0, 6], [22, 38], [60, 68], [80, 80], [118, 96], [150, 62], [260, 66], [330, 100], [460, 125]];
   const speedAt = r => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < r) k++; const [r0, v0] = SPEED[k - 1], [r1, v1] = SPEED[k]; return lerp(v0, v1, clamp01((r - r0) / (r1 - r0))); };
-  const pace = (u, r) => speedAt(r) * lerp(0.3, 1, smooth(0, 70, u * LEN)) * lerp(0.22, 1, smooth(0, 26, (1 - u) * LEN)); // eases away, and settles in front of the keeper
+  const FAST = 1.4; // overall flying speed
+  const pace = (u, r) => FAST * speedAt(r) * lerp(0.3, 1, smooth(0, 70, u * LEN)) * lerp(0.22, 1, smooth(0, 26, (1 - u) * LEN)); // eases away, and settles in front of the keeper
   const NT = 1500, clock = new Float32Array(NT + 1);
   for (let i = 1; i <= NT; i++) { const u = (i - 0.5) / NT; path.getPointAt(u, cam); clock[i] = clock[i - 1] + LEN / NT / pace(u, Math.hypot(cam.x, cam.z)); }
   const FLY = clock[NT];
@@ -274,14 +275,14 @@ function run(bay, projects) {
   function flightFrame() {
     const { th, c } = flight, u = uAt(flight.t);
     let high = 0;
-    const turnIn = smooth(atLap(1.9), atLap(2.6), u), settle = smooth(atLap(1.9), atLap(3.5), u);
+    const turnIn = smooth(atLap(0.95), atLap(1.3), u), settle = smooth(atLap(0.95), atLap(1.75), u);
     const reveal = smooth(atEntry(6.4), atEntry(8.4), u) * (1 - smooth(atLap(0.16), atLap(0.3), u));
     if (th <= 0) {
       path.getPointAt(u, cam);
       const r = Math.hypot(cam.x, cam.z);
       high = smooth(30, 120, cam.y);
       // look down the path, steeply from high up and nearly level when skimming
-      const look = Math.min(75, Math.max(10, pace(u, r) * 0.85));
+      const look = Math.min(75, Math.max(10, pace(u, r) / FAST * 0.85));
       path.getPointAt(Math.min(1, u + look / LEN), ahead);
       // up high the eye follows the flight, a little below it; skimming, it rests on the water ahead
       tgt.set(ahead.x, lerp(ahead.y * 0.15, ahead.y - 0.45 * look, high), ahead.z);
@@ -290,7 +291,7 @@ function run(bay, projects) {
       tgt.x *= lean; tgt.z *= lean;
       // rounding the cape, the eye goes to the letters; nearing the lantern, to it and then its keeper
       tgt.lerp(LETTERS, 0.8 * reveal);
-      tgt.lerp(far.copy(LAMP).lerp(K, smooth(atLap(3.1), atLap(3.9), u)), turnIn);
+      tgt.lerp(far.copy(LAMP).lerp(K, smooth(atLap(1.55), atLap(1.95), u)), turnIn);
     } else {
       // circle the keeper from face to face round to over the shoulder, then step into their place
       P(YAW0 - th * Math.PI, lerp(6.8, 4.4, th), K.y + lerp(1.0, 0.8, th), cam);
