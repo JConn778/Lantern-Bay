@@ -73,9 +73,7 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 
 /* the line you read on the way in */
 .intro-copy { position: fixed; left: clamp(20px, 3.4vw, 48px); bottom: clamp(28px, 6vh, 64px); opacity: 0; visibility: hidden; transition: opacity 0.8s ease, visibility 0s 0.8s; }
-.intro-copy::before { content: ""; position: absolute; z-index: -1; left: -30vw; right: -40vw; top: -30vh; bottom: -12vh; background: radial-gradient(closest-side, rgba(8, 15, 38, 0.5), rgba(8, 15, 38, 0)); pointer-events: none; }
 .is-flying .intro-copy { opacity: 1; visibility: visible; transition: opacity 1.2s ease 1.6s; }
-.lede { margin: 0 0 14px; max-width: 22ch; font: 700 clamp(26px, 2.5vw, 36px)/1.05 var(--display); letter-spacing: 0.01em; }
 .cue { display: inline-flex; align-items: center; gap: 10px; padding: 8px 0; font: 500 15px/1 var(--text); color: var(--mist); transition: color 0.3s ease; }
 .cue:hover { color: var(--enamel); }
 .cue svg { width: 18px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; }

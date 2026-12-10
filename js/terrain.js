@@ -1,41 +1,46 @@
-// The land: one height function for the mainland, the lantern's headland and the
+// The land: one height function for the mainland, the lantern's point and the
 // islands, meshed on a grid that is dense in the bay and sparse toward the horizon.
 import * as THREE from '../vendor/three.min.js';
 import { fbm, noise2, smoothstep, clamp, lerp, curve } from './util.js';
 
 export const SEABED = -3.4;
 
-// Island slots, in date order (oldest first), clockwise round the lantern from
-// the north-east, alternating between the bay (about 58 out) and the open sea
-// (about 100 out). r = radius, top = plateau height, plat = fraction of the radius
-// that stays flat for the island's model. ox/oz pin each island's terrain noise
-// to where it was first shaped, so its shoreline stays the one its model was
-// fitted to. rot (set below) turns each island to face the lantern.
-const RING = [
-  { d: 56, r: 7.5, top: 1.2, plat: 0.6, seed: 37, ground: 'sand' },                 // Kickoff Picks
-  { d: 98, r: 7.5, top: 1.6, plat: 0.58, seed: 41 },                                 // Home Harmony Hub
-  { d: 60, r: 7.5, top: 1.4, plat: 0.6, seed: 43, ground: 'paving' },                // Wanderlust Weaver
-  { d: 100, r: 7.5, top: 1.5, plat: 0.6, seed: 47 },                                 // Trivi-YA!
-  { d: 58, r: 7.5, top: 2.4, plat: 0.36, seed: 3, ox: -46, oz: -22 },                // Scout
-  { d: 102, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand', ox: -42, oz: 6 },   // Survivor
-  { d: 57, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving', ox: -26, oz: 26 },// Mutha Flippin
-  { d: 100, r: 7.5, top: 1.5, plat: 0.55, seed: 9, ox: -6, oz: 30 },                 // Comic Create
-  { d: 60, r: 7.5, top: 3.6, plat: 0.4, seed: 13, ox: 20, oz: 24 },                  // Stoic Bot
-  { d: 104, r: 7, top: 1.6, plat: 0.5, seed: 17, ox: 38, oz: 10 },                   // Faves n' Saves
-  { d: 58, r: 7.5, top: 1.5, plat: 0.55, seed: 19, ox: 48, oz: -12 },                // Fauxcus
-  { d: 100, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 }, // FriendBets
-  { d: 62, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                // Chess Coach
-  { d: 96, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                // the stadium
+// The bay, seen from above with north (-z) at the top: open sea to the north, land
+// to the west, south and east, and the lantern on a point in the south-east corner,
+// at the origin. Its keeper looks north-west across the water at every island.
+// BAY is the middle of that water; the detailed ground, the sun's shadows and the
+// curved horizon are centred on it.
+export const BAY = { x: -90, z: -66, r: 140 };
+
+// Island slots, in date order (oldest first). x/z place each one where the plan of
+// the bay puts it: rows from the mouth down to the lantern, a column either side of
+// the channel you arrive along. r = radius, top = plateau height, plat = fraction of
+// the radius that stays flat for the island's model. ox/oz pin each island's terrain
+// noise to where it was first shaped, so its shoreline stays the one its model was
+// fitted to wherever the island moves. rot (set below) turns each island to face
+// the lantern.
+const PLAN = [
+  { x: -133, z: -141, r: 7.5, top: 1.2, plat: 0.6, seed: 37, ground: 'sand', ox: 49.445, oz: -26.29 },   // Kickoff Picks
+  { x: -64, z: -146, r: 7.5, top: 1.6, plat: 0.58, seed: 41, ox: 97.922, oz: -3.909 },                   // Home Harmony Hub
+  { x: -125, z: -116, r: 7.5, top: 1.4, plat: 0.6, seed: 43, ground: 'paving', ox: 55.053, oz: 23.856 }, // Wanderlust Weaver
+  { x: -63, z: -116, r: 7.5, top: 1.5, plat: 0.6, seed: 47, ox: 65.418, oz: 75.634 },                    // Trivi-YA!
+  { x: -62, z: -87, r: 7.5, top: 2.4, plat: 0.36, seed: 3, ox: -46, oz: -22 },                           // Scout
+  { x: -117, z: -88, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand', ox: -42, oz: 6 },              // Survivor
+  { x: -115, z: -57, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving', ox: -26, oz: 26 },          // Mutha Flippin
+  { x: -49, z: -59, r: 7.5, top: 1.5, plat: 0.55, seed: 9, ox: -6, oz: 30 },                             // Comic Create
+  { x: -159, z: -66, r: 7.5, top: 3.6, plat: 0.4, seed: 13, ox: 20, oz: 24 },                            // Stoic Bot
+  { x: -80, z: -31, r: 7, top: 1.6, plat: 0.5, seed: 17, ox: 38, oz: 10 },                               // Faves n' Saves
+  { x: -159, z: -39, r: 7.5, top: 1.5, plat: 0.55, seed: 19, ox: 48, oz: -12 },                          // Fauxcus
+  { x: -43, z: -12, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 },             // FriendBets
+  { x: -148, z: -13, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                          // Chess Coach
+  { x: -17, z: -42, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                           // the stadium
+  { x: -98, z: 2, r: 7, top: 1.4, plat: 0.5, seed: 53 },                                                 // wooded, waiting for a project
 ];
 // bearing 0 is north (-z), increasing clockwise seen from above
 // Every model was composed to be seen from about 0.55 rad round from +z (its
 // view.off); rot swings that side to face the lantern at the origin.
 export const FRONT = 0.55;
-export const SLOTS = RING.map((s, i) => {
-  const b = (62 + i * 360 / RING.length) * Math.PI / 180;
-  const x = Math.sin(b) * s.d, z = -Math.cos(b) * s.d;
-  return { ...s, x, z, rot: Math.atan2(-x, -z) - FRONT };
-});
+export const SLOTS = PLAN.map(s => ({ ...s, rot: Math.atan2(-s.x, -s.z) - FRONT }));
 
 export const LANTERN = { x: 0, z: 0, top: 5 };
 
@@ -59,7 +64,7 @@ function islandHeight(x, z, s) {
   return SEABED + (s.top - SEABED) * shelf + lumps;
 }
 
-// the lantern's own rock: a steep little island in the middle of everything
+// the lantern's own rock: a steep little point standing out from the corner of the bay
 function headland(x, z) {
   const d = Math.hypot(x - LANTERN.x, z - LANTERN.z);
   const t = d / 11;
@@ -68,30 +73,80 @@ function headland(x, z) {
   return SEABED + (LANTERN.top - SEABED) * Math.pow(k, 0.45) + (t > 0.38 ? 1.6 * fbm(x * 0.3, z * 0.3) * k : 0);
 }
 
-// the mainland: a horseshoe of hills round the north, open to the sea in the south
-const CAPE0 = 0.95, CAPE1 = 2.13; // bearings where the east peninsula leaves the mainland, and where its tip ends
-export function shoreR(x, z) {
-  const a = Math.atan2(x, -z);
-  const r = 158 + 9 * Math.sin(a * 2.3 + 1.1) + 9 * fbm(a * 1.7, 4.2);
-  return r + 320 * (a > 0 ? smoothstep(CAPE1, CAPE1 + 0.4, a) : 1 - smoothstep(2.05, 1.55, -a));
+// The mainland's coast, west to east: along the top of the west headland, down the
+// west shore, round the south shore to the lantern's corner, up the east shore and
+// out along the top of the east headland. Land lies south of it and outside the bay.
+const COAST = [
+  [-700, -136], [-330, -136], [-215, -136], [-186, -134], [-175, -126], [-175, -112], [-179, -90], [-184, -62], [-190, -41],
+  [-192, -27], [-190, -14], [-183, -3], [-170, 8], [-149, 15], [-118, 20], [-76, 23.5], [-48, 23], [-24, 20.5],
+  [-9, 16], [3, 8], [9, -3], [10.5, -16], [12, -35], [11, -56], [6, -77], [-1, -94], [-10, -109],
+  [-20, -121.5], [-25, -130], [-26, -137], [-22, -143.5], [-12, -147.5], [8, -149], [120, -150], [330, -150], [700, -150],
+];
+// a smooth curve through those points, as short straight pieces
+const SHORE = (() => {
+  const P = COAST, out = [];
+  const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[Math.max(i - 1, 0)], b = P[i], c = P[i + 1], d = P[Math.min(i + 2, P.length - 1)];
+    const n = Math.max(1, Math.min(8, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 5)));
+    for (let k = 0; k < n; k++) out.push([cr(a[0], b[0], c[0], d[0], k / n), cr(a[1], b[1], c[1], d[1], k / n)]);
+  }
+  out.push(P[P.length - 1]);
+  return out;
+})();
+// How far inland a point is (negative over water), from a grid worked out once.
+const SD = { x0: -480, z0: -440, cell: 2.5, nx: 0, nz: 0, data: null };
+function buildShoreGrid() {
+  const nx = SD.nx = Math.ceil(780 / SD.cell) + 1, nz = SD.nz = Math.ceil(760 / SD.cell) + 1;
+  const data = SD.data = new Float32Array(nx * nz), S = SHORE, n = S.length;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = SD.x0 + i * SD.cell, z = SD.z0 + j * SD.cell;
+    let best = Infinity, cross = 0;
+    for (let k = 0; k < n - 1; k++) {
+      const ax = S[k][0], az = S[k][1], bx = S[k + 1][0], bz = S[k + 1][1];
+      const ex = bx - ax, ez = bz - az;
+      const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
+      const dx = x - ax - ex * t, dz = z - az - ez * t, d2 = dx * dx + dz * dz;
+      if (d2 < best) best = d2;
+      // land or water: count the coast's crossings of a line running north from here
+      if ((ax > x) !== (bx > x) && az + (x - ax) / ex * ez < z) cross++;
+    }
+    data[j * nx + i] = Math.sqrt(best) * (cross % 2 ? 1 : -1);
+  }
+}
+export function inland(x, z) {
+  if (!SD.data) buildShoreGrid();
+  const fx = Math.min(SD.nx - 1.001, Math.max(0, (x - SD.x0) / SD.cell)), fz = Math.min(SD.nz - 1.001, Math.max(0, (z - SD.z0) / SD.cell));
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, d = SD.data, w = SD.nx;
+  return lerp(lerp(d[j * w + i], d[j * w + i + 1], u), lerp(d[(j + 1) * w + i], d[(j + 1) * w + i + 1], u), v);
 }
 
-// The east shore is a peninsula with open sea behind it, and it stands up as
-// cliffs. You arrive over that sea, so the cliffs hide the bay and its letters
-// until you round the tip.
+// The two headlands at the mouth stand up as cliffs, so you come in between them:
+// the west one above a beach, the east one straight out of the water.
+const CLIFFS = [
+  { x: -214, z: -112, r: 62, h: 15, foot: 8 },
+  { x: 14, z: -134, r: 54, h: 17, foot: 1.5 },
+];
+// The LANTERN BAY letters stand on a level shelf cut along the east shore: an arc
+// of radius r about x/z, from angle a0 (its north end) to a1, at height y.
+export const SIGN = { x: BAY.x, z: BAY.z, r: 118, a0: -0.25, a1: 0.41, y: 10 };
+// a low ridge behind that shore, so the letters have land at their backs
+const RIDGE = { x: 40, z: -60, rx: 26, rz: 74, h: 7 };
 function mainland(x, z) {
-  const d = Math.hypot(x, z), a = Math.atan2(x, -z), sr = shoreR(x, z);
-  let land = smoothstep(sr - 4, sr + 9, d), cliff = 0;
+  const d = inland(x, z) + 3.5 * fbm(x * 0.045, z * 0.045);
+  const land = smoothstep(-4, 9, d);
   if (land <= 0.001) return -Infinity;
-  if (a > CAPE0) {
-    const k = smoothstep(CAPE0, CAPE0 + 0.5, a), outer = sr + lerp(230, 54, k);
-    land *= (1 - smoothstep(outer - 9, outer + 3, d)) * (1 - smoothstep(CAPE1 - 0.13, CAPE1, a));
-    if (land <= 0.001) return -Infinity;
-    // a wooded slope on the bay side, a rock face on the sea side
-    cliff = 17 * smoothstep(CAPE0 + 0.08, CAPE0 + 0.55, a) * smoothstep(0, 34, d - sr) * smoothstep(1, 11, outer - d) * (0.84 + 0.32 * fbm(x * 0.03, z * 0.03));
+  const dry = Math.max(d, 0);
+  let rise = 0;
+  for (const c of CLIFFS) {
+    const m = 1 - smoothstep(0.45, 1, Math.hypot(x - c.x, z - c.z) / c.r);
+    if (m > 0) rise += c.h * m * smoothstep(c.foot, c.foot + 9, d) * (0.84 + 0.32 * fbm(x * 0.03, z * 0.03));
   }
-  const inland = Math.max(d - sr, 0);
-  const hills = 3.2 + 6 * smoothstep(5, 70, inland) + 7 * Math.max(0, fbm(x * 0.018, z * 0.018, 5)) + 1.4 * fbm(x * 0.08, z * 0.08) + cliff;
+  rise += RIDGE.h * (1 - smoothstep(0.5, 1, Math.hypot((x - RIDGE.x) / RIDGE.rx, (z - RIDGE.z) / RIDGE.rz))) * smoothstep(6, 26, d);
+  let hills = 3.2 + 6 * smoothstep(5, 70, dry) + 7 * Math.max(0, fbm(x * 0.018, z * 0.018, 5)) + 1.4 * fbm(x * 0.08, z * 0.08) + rise;
+  const sa = Math.atan2(z - SIGN.z, x - SIGN.x), sr = Math.hypot(x - SIGN.x, z - SIGN.z);
+  const off = Math.hypot(sr - SIGN.r, SIGN.r * Math.max(0, SIGN.a0 - sa, sa - SIGN.a1));
+  if (off < 20) hills = lerp(hills, SIGN.y, 1 - smoothstep(6, 20, off));
   return SEABED + (hills - SEABED) * land;
 }
 
@@ -121,12 +176,12 @@ export function buildTerrain({ segs = 440, extent = 330 } = {}) {
   const pos = new Float32Array((N + 1) * (N + 1) * 3);
   const col = new Float32Array((N + 1) * (N + 1) * 3);
   // even and fine across the bay where the islands are, sparse beyond it
-  const IN = 0.7, BAY = 135;
-  const map = u => { const a = Math.abs(u); return Math.sign(u) * (a < IN ? a / IN * BAY : BAY + Math.pow((a - IN) / (1 - IN), 1.8) * (extent - BAY)); };
+  const IN = 0.7, FINE = 140;
+  const map = u => { const a = Math.abs(u); return Math.sign(u) * (a < IN ? a / IN * FINE : FINE + Math.pow((a - IN) / (1 - IN), 1.8) * (extent - FINE)); };
   let p = 0;
   for (let j = 0; j <= N; j++) {
     for (let i = 0; i <= N; i++) {
-      const x = map(i / N * 2 - 1), z = map(j / N * 2 - 1);
+      const x = BAY.x + map(i / N * 2 - 1), z = BAY.z + map(j / N * 2 - 1);
       pos[p] = x; pos[p + 1] = height(x, z); pos[p + 2] = z;
       p += 3;
     }
@@ -191,11 +246,11 @@ export function buildTerrain({ segs = 440, extent = 330 } = {}) {
 export function heightTexture(size = 640, ext = 330) {
   const data = new Uint8Array(size * size);
   for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const x = (i / (size - 1) * 2 - 1) * ext, z = (j / (size - 1) * 2 - 1) * ext;
+    const x = BAY.x + (i / (size - 1) * 2 - 1) * ext, z = BAY.z + (j / (size - 1) * 2 - 1) * ext;
     data[j * size + i] = Math.round(clamp((height(x, z) + 4) / 8, 0, 1) * 255);
   }
   const t = new THREE.DataTexture(data, size, size, THREE.RedFormat, THREE.UnsignedByteType);
   t.magFilter = t.minFilter = THREE.LinearFilter;
   t.needsUpdate = true;
-  return { texture: t, ext };
+  return { texture: t, ext, x: BAY.x, z: BAY.z };
 }

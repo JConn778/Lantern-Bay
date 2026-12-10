@@ -1,6 +1,6 @@
-// Lantern Bay's home page. You fly in over the islands, land on top of the
-// lantern, and become its keeper: turn to look around the bay, and click an
-// island to raise the spyglass on it. The open island lives in the URL hash, so
+// Lantern Bay's home page. You come in off the sea through a mist, low and fast
+// between the islands, rise up the lantern, and become its keeper: turn to look
+// around the bay, and click an island to raise the spyglass on it. The open island lives in the URL hash, so
 // links, the back button and the Tide log all drive the same thing.
 import * as THREE from '../vendor/three.min.js';
 import { gsap } from '../vendor/motion.min.js';
@@ -72,9 +72,13 @@ async function run(bay, projects) {
   const { rig, islands, keeper } = bay;
   const canvas = $('#bay'), sign = $('#sign'), log = $('#log'), hint = $('#hint');
   const n = islands.length;
-  // the bay in polar terms: bearing 0 is north, clockwise, measured from the lantern
+  // the bay in polar terms: bearing 0 is north, clockwise, measured from the lantern.
+  // The lantern stands in the bay's south-east corner, so the keeper first faces
+  // north-west, across the islands toward the mouth of the bay.
   const P = (b, r, y, out = new THREE.Vector3()) => out.set(Math.sin(b) * r, y, -Math.cos(b) * r);
-  const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = 75 * DEG, GLASS_R = 3;
+  const MID = bay.centre; // the middle of the water
+  const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = -52 * DEG, GLASS_R = 3;
+  const CLEAR = { fogNear: 200, fogFar: 640, mist: 0, far: 2000, roll: 0 }; // the air once you have arrived
   const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 };
   const T = s => reduced ? 0 : s;
 
@@ -90,19 +94,21 @@ async function run(bay, projects) {
   function compose() {
     const g = view.g, aspect = bay.size.w / bay.size.h, wide = aspect > 1.25;
     const b = view.yaw + wrap(G.b - view.yaw) * g;
-    // through the glass the camera climbs to the island's own angle; the frame leaves room for the sign
-    const gy = G.ty + (G.r - GLASS_R) * G.tan, dist = Math.hypot(G.r - GLASS_R, gy - G.ty);
+    // through the glass the camera climbs to the island's own angle; the frame leaves room for the sign.
+    // A near island's angle would put it inside the lantern, so there it stands off beside it instead.
+    const gr = lerp(9, GLASS_R, smooth(27, 31, G.ty + (G.r - GLASS_R) * G.tan));
+    const gy = G.ty + (G.r - gr) * G.tan, dist = Math.hypot(G.r - gr, gy - G.ty);
     const span = wide ? G.span * 1.34 : Math.max(G.span * 1.05, G.span * 1.45 / aspect);
-    P(b, lerp(EYE_R, GLASS_R, g), lerp(EYE, gy, g), cam);
+    P(b, lerp(EYE_R, gr, g), lerp(EYE, gy, g), cam);
     P(b, lerp(EYE_R + FAR * Math.cos(PITCH), G.r, g), lerp(EYE - FAR * Math.sin(PITCH), G.ty, g), tgt);
     fwd.subVectors(tgt, cam).normalize(); right.crossVectors(fwd, UP).normalize(); up.crossVectors(right, fwd);
     if (wide) tgt.addScaledVector(right, -0.09 * span * aspect * g); else tgt.addScaledVector(up, -0.15 * span * g);
-    P(G.b, G.r * g, 0, sun);
-    Object.assign(rig, {
+    P(G.b, G.r, 0, sun);
+    Object.assign(rig, CLEAR, {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
       fov: Math.exp(lerp(Math.log(keeperFov()), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
       focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(1.0, 1.8, g), dusk: lerp(0.5, 0.4, g),
-      glass: g, sx: sun.x, sz: sun.z, sr: lerp(125, 15, g), cx: 0, cz: 0, cr0: 128, ck: 0.0042,
+      glass: g, sx: lerp(MID.x, sun.x, g), sz: lerp(MID.z, sun.z, g), sr: lerp(140, 15, g), cx: MID.x, cz: MID.z, cr0: 150, ck: 0.0042,
     });
   }
 
@@ -242,61 +248,72 @@ async function run(bay, projects) {
   }
 
   // ---- arrival ----
-  // High over the open sea east of the bay, heading south with nothing but water
-  // ahead. Bank right and dive to the water, then run south under the cliffs. Round
-  // their tip and the letters stand across the bay for the first time. Then one lap of the bay, drawing in from the outer islands to the inner,
-  // one more climbing round the lantern, and face to face with the keeper.
+  // Far out at sea in a mist, low on the water and fast, heading straight for the
+  // mouth of the bay. The headlands and then the islands come out of the mist either
+  // side: you run down the channel between them, swing in close under the tribal
+  // council, hook round the lower islands and turn east along the south shore. Only
+  // there does the mist lift on the lantern and the letters. Then up the lantern's
+  // side, and face to face with its keeper.
   const K = new THREE.Vector3(0, EYE - 0.55, 0); // the keeper, about chest height
-  const LETTERS = P(0, 174, 15), LAMP = new THREE.Vector3(0, 17, 0);
-  const BAY = 1, TURNS = BAY + 1, B0 = 112 * DEG, SWEEP = B0 - YAW0 + TURNS * Math.PI * 2, LAPS = SWEEP / (Math.PI * 2), NS = Math.ceil(SWEEP / (12 * DEG));
-  const entry = [[540, -250, 190], [535, -150, 184], [470, -70, 140], [360, -40, 70], [280, -22, 24], [234, 20, 9], [222, 70, 7], [203, 122, 7], [168, 150, 10], [132, 142, 15], [112, 104, 19]].map(([x, z, y]) => new THREE.Vector3(x, y, z)); // x east, z south
-  const spiral = Array.from({ length: NS + 1 }, (_, i) => {
-    const lap = i / NS * LAPS, t = clamp01((lap - BAY) / (LAPS - BAY)); // t: 0 to 1 over the lap round the lantern
-    const r = lap < BAY ? lerp(118, 80, smooth(0.35, 0.9, lap)) : 80 * Math.pow(6.8 / 80, t);
-    const y = lap < BAY ? lerp(22, 19, smooth(0.35, 0.9, lap)) : lerp(19, K.y + 1, smooth(0, 1, t));
-    return P(B0 - i / NS * SWEEP, r, y); // bearing falls: anticlockwise, the way you turn in round the cape
-  });
-  const ctrl = [...entry, ...spiral];
+  const LAMP = new THREE.Vector3(0, 19, 0);
+  const SEA = 1.25; // how high the eye rides above the water
+  const run = [[-87, -290], [-87, -230], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-85, -46.5],
+    [-93, -41.5], [-104, -38.5], [-114, -35], [-120, -27], [-120, -18.5], [-113, -13.5], [-98, -12.5], [-84, -10.5], [-72, -4], [-62, 3.5], [-48, 6.5]].map(([x, z]) => new THREE.Vector3(x, SEA, z));
+  const climb = [[-37, 6.5, 2.4], [-28.5, 5, 8], [-21.5, 2, 16.5], [-15.5, -1.5, 24.4], [-10, -3.6, 29.2]].map(([x, z, y]) => new THREE.Vector3(x, y, z));
+  const ctrl = [...run, ...climb, P(YAW0, 6.8, K.y + 1)];
   const path = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
-  path.arcLengthDivisions = 3000;
+  path.arcLengthDivisions = 2400;
   const LEN = path.getLength();
-  // where along the path each lap begins, as a fraction of its length
-  const chord = [0]; for (let i = 1; i < ctrl.length; i++) chord.push(chord[i - 1] + ctrl[i].distanceTo(ctrl[i - 1]));
-  const atLap = lap => chord[Math.round(entry.length + lap / LAPS * NS)] / chord.at(-1);
-  const atEntry = i => lerp(chord[Math.floor(i)], chord[Math.ceil(i)], i % 1) / chord.at(-1);
-  // speed depends on how far out you are: fast over open water, slower the tighter the turn
-  const SPEED = [[0, 6], [22, 38], [60, 68], [80, 80], [118, 96], [150, 62], [260, 66], [330, 100], [460, 125]];
-  const speedAt = r => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < r) k++; const [r0, v0] = SPEED[k - 1], [r1, v1] = SPEED[k]; return lerp(v0, v1, clamp01((r - r0) / (r1 - r0))); };
-  const FAST = 1.4; // overall flying speed
-  const pace = (u, r) => FAST * speedAt(r) * lerp(0.3, 1, smooth(0, 70, u * LEN)) * lerp(0.22, 1, smooth(0, 26, (1 - u) * LEN)); // eases away, and settles in front of the keeper
-  const NT = 1500, clock = new Float32Array(NT + 1);
-  for (let i = 1; i <= NT; i++) { const u = (i - 0.5) / NT; path.getPointAt(u, cam); clock[i] = clock[i - 1] + LEN / NT / pace(u, Math.hypot(cam.x, cam.z)); }
+  // how far along the path (in its own units of length) it comes nearest a point
+  const NP = 800, samples = path.getSpacedPoints(NP);
+  const nearest = (x, z) => { let best = Infinity, k = 0; samples.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < best) { best = d; k = i; } }); return k / NP * LEN; };
+  const S_UP = nearest(run.at(-1).x, run.at(-1).z); // where the run ends and the climb begins
+  const S_TURN = nearest(-113, -13.5); // the last turn, onto the leg along the south shore
+  // speed by how far along you are: flat out across open water, easing through the
+  // bay, a held breath under the tribal council, and settling in front of the keeper
+  const tribal = islands.find(isl => isl.project.island?.kind === 'tribal');
+  const S_TRIBAL = tribal ? nearest(tribal.slot.x, tribal.slot.z) : -1e3;
+  const SPEED = [[0, 88], [95, 86], [150, 64], [S_TRIBAL - 26, 55], [S_TRIBAL - 5, 31], [S_TRIBAL + 7, 32], [S_TRIBAL + 32, 55], [S_UP - 20, 55], [S_UP + 8, 42], [LEN, 32]].filter(([d]) => d >= 0).sort((a, b) => a[0] - b[0]);
+  const speedAt = d => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < d) k++; const [d0, v0] = SPEED[k - 1], [d1, v1] = SPEED[k]; return lerp(v0, v1, smooth(d0, d1, d)); };
+  const pace = d => speedAt(d) * lerp(0.3, 1, smooth(0, 18, LEN - d));
+  const NT = 1200, clock = new Float32Array(NT + 1);
+  for (let i = 1; i <= NT; i++) clock[i] = clock[i - 1] + LEN / NT / pace((i - 0.5) / NT * LEN);
   const FLY = clock[NT];
   const uAt = t => { let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clock[m] <= t) lo = m; else hi = m; } return Math.min(1, (lo + (t - clock[lo]) / (clock[hi] - clock[lo])) / NT); };
+  // The islands the eye goes to on the way in, by date-order slot, and how far it
+  // turns to each. It finds one as it comes out of the mist ahead, holds it until
+  // it is abeam, and comes back to the water in front.
+  const glances = [[1, 0.8, 52, 20], [5, 0.96, 44, 26], [9, 0.72, 34, 20]].map(([slot, turn, lead, tail]) => {
+    const isl = islands.find(k => k.slot === bay.slots[slot]);
+    return isl && { at: isl.focusPoint, turn, from: nearest(isl.slot.x, isl.slot.z) - lead, to: nearest(isl.slot.x, isl.slot.z) + tail };
+  }).filter(Boolean);
 
-  const ahead = new THREE.Vector3(), far = new THREE.Vector3();
+  const ahead = new THREE.Vector3(), far = new THREE.Vector3(), back = new THREE.Vector3();
   const flight = { t: 0, th: 0, c: 0 };
   let tl = null;
   function flightFrame() {
-    const { th, c } = flight, u = uAt(flight.t);
-    let high = 0;
-    const turnIn = smooth(atLap(0.95), atLap(1.3), u), settle = smooth(atLap(0.95), atLap(1.75), u);
-    const reveal = smooth(atEntry(6.4), atEntry(8.4), u) * (1 - smooth(atLap(0.16), atLap(0.3), u));
+    const { th, c } = flight, u = uAt(flight.t), d = u * LEN;
+    const wide = bay.size.w / bay.size.h > 1.25;
+    // the mist thins a little inside the bay, and lifts for good on the last leg
+    const lift = smooth(S_TURN - 18, S_TURN + 46, d);
+    const rise = smooth(S_UP - 12, LEN - 6, d), settle = smooth(120, 200, d);
+    let roll = 0, near = 0;
     if (th <= 0) {
       path.getPointAt(u, cam);
-      const r = Math.hypot(cam.x, cam.z);
-      high = smooth(30, 120, cam.y);
-      // look down the path, steeply from high up and nearly level when skimming
-      const look = Math.min(75, Math.max(10, pace(u, r) / FAST * 0.85));
+      // the eye rests on the water a second or so ahead
+      const look = Math.min(46, Math.max(14, pace(d) * 0.8));
       path.getPointAt(Math.min(1, u + look / LEN), ahead);
-      // up high the eye follows the flight, a little below it; skimming, it rests on the water ahead
-      tgt.set(ahead.x, lerp(ahead.y * 0.15, ahead.y - 0.45 * look, high), ahead.z);
-      // on the laps of the bay the eye leans in toward the islands
-      const lean = 1 - 0.22 * smooth(atLap(0.3), atLap(0.5), u);
-      tgt.x *= lean; tgt.z *= lean;
-      // rounding the cape, the eye goes to the letters; nearing the lantern, to it and then its keeper
-      tgt.lerp(LETTERS, 0.8 * reveal);
-      tgt.lerp(far.copy(LAMP).lerp(K, smooth(atLap(1.55), atLap(1.95), u)), turnIn);
+      tgt.set(ahead.x, lerp(cam.y - 0.035 * look, ahead.y, rise), ahead.z);
+      for (const g of glances) {
+        const w = g.turn * smooth(g.from, g.from + 20, d) * (1 - smooth(g.to - 18, g.to, d));
+        if (w > 0) { tgt.lerp(g.at, w); near = Math.max(near, w); }
+      }
+      // rising up the lantern, the eye goes to its flame and then to its keeper
+      tgt.lerp(far.copy(LAMP).lerp(K, smooth(S_UP + 16, LEN - 8, d)), smooth(S_UP - 4, S_UP + 22, d));
+      // lean into the turns, and ride a light chop
+      path.getTangentAt(Math.max(0, u - 5 / LEN), back); path.getTangentAt(Math.min(1, u + 5 / LEN), far);
+      roll = Math.max(-0.16, Math.min(0.16, (back.z * far.x - back.x * far.z) * 0.55)) * (1 - rise);
+      cam.y += (0.05 * Math.sin(flight.t * 8.3) + 0.03 * Math.sin(flight.t * 13.1 + 1)) * (1 - rise) * !reduced;
     } else {
       // circle the keeper from face to face round to over the shoulder, then step into their place
       P(YAW0 - th * Math.PI, lerp(6.8, 4.4, th), K.y + lerp(1.0, 0.8, th), cam);
@@ -305,13 +322,15 @@ async function run(bay, projects) {
     }
     keeper.raise(smooth(0.55, 1, th));
     keeper.show(c < 0.4);
+    const fogFar = lerp(lerp(92, 138, smooth(90, 170, d)), CLEAR.fogFar, lift * lift);
     Object.assign(rig, {
-      px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
-      fov: lerp(lerp(lerp(50, 42, turnIn) - 15 * reveal, 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.4, 0.44, c), blur: lerp(lerp(1.2, 2.0, th), 1.0, c),
-      shadowEvery: th > 0 ? 1 : 2,
-      dusk: lerp(0.1, 0.5, smooth(0.04, 0.8, u)), ignite: 1, glass: 0, sx: 0, sz: 0, sr: 125, lift: -1,
-      // out at sea the horizon curves round the camera, and gently (from high up, hardly at all); it tightens onto the lantern as you close in
-      cx: cam.x * (1 - settle), cz: cam.z * (1 - settle), cr0: lerp(260, 128, settle), ck: lerp(lerp(0.0012, 0.0042, settle), 0.0001, high),
+      px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, roll,
+      fov: lerp(lerp(lerp((wide ? 62 : 80) - 12 * near, wide ? 46 : 60, rise), 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.42, 0.44, c), blur: lerp(lerp(lerp(0.9, 1.2, rise), 2.0, th), 1.0, c),
+      shadowEvery: th > 0 ? 1 : 6, // on the run in the sun stands still and little moves: its shadows keep
+      dusk: lerp(0.16, 0.5, smooth(S_TURN - 60, S_UP, d)), ignite: 1, glass: 0, sx: MID.x, sz: MID.z, sr: 140, lift: -1,
+      fogNear: lerp(6, CLEAR.fogNear, lift * lift), fogFar, mist: 1 - lift, far: Math.min(CLEAR.far, fogFar * 1.04),
+      // out at sea the horizon curves round the camera; inside the bay it settles on the middle of the water
+      cx: lerp(cam.x, MID.x, settle), cz: lerp(cam.z, MID.z, settle), cr0: lerp(220, 150, settle), ck: lerp(0.0012, 0.0042, settle),
     });
   }
   function fly() {
@@ -326,8 +345,8 @@ async function run(bay, projects) {
     keeper.group.rotation.y = Math.PI - YAW0;
     tl = gsap.timeline({ onUpdate: flightFrame, onComplete: land })
       .to(flight, { t: FLY, duration: FLY, ease: 'none' })
-      .to(flight, { th: 1, duration: 3.2, ease: 'sine.inOut' }, '+=0.7')
-      .to(flight, { c: 1, duration: 1.5, ease: 'power2.inOut' });
+      .to(flight, { th: 1, duration: 2.3, ease: 'sine.inOut' }, '+=0.35')
+      .to(flight, { c: 1, duration: 1.25, ease: 'power2.inOut' });
     flightFrame();
   }
   const skip = () => tl?.progress(1);
@@ -336,7 +355,7 @@ async function run(bay, projects) {
     tl = null;
     seen.set();
     keeper.show(false);
-    rig.ignite = 1; rig.lift = -1; rig.shadowEvery = 1;
+    Object.assign(rig, CLEAR, { ignite: 1, lift: -1, shadowEvery: 1 });
     view.mode = 'keeper';
     root.classList.remove('is-flying');
     root.classList.add('is-keeper');
@@ -362,7 +381,7 @@ async function run(bay, projects) {
   bay.render(0, 0, true);
   load(1);
   gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); putAwayLamp(); if (arrive) fly(); else land(); });
-  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, flightFrame, tl: () => tl };
+  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl };
 
   let last = performance.now(), visible = true;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });

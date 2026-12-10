@@ -1,4 +1,4 @@
-// The storm lantern at the centre of the bay, also shown alone on the loading screen.
+// The storm lantern on its point in the corner of the bay, also shown alone on the loading screen.
 import * as THREE from '../vendor/three.min.js';
 import { curve as bend } from './util.js';
 import { LANTERN } from './terrain.js';
@@ -24,16 +24,16 @@ export function makeLantern({ curved = true } = {}) {
   L.add(fount, collar, cap, chimney);
 
   // glass globe: warm fresnel glow driven by the flame
-  const glassU = { uIgnite: { value: 1 }, uFlame: { value: new THREE.Vector3(0, 7.2, 0) }, uColor: { value: new THREE.Color('#ffb562') } };
+  const glassU = { uIgnite: { value: 1 }, uClear: { value: 1 }, uFlame: { value: new THREE.Vector3(0, 7.2, 0) }, uColor: { value: new THREE.Color('#ffb562') } };
   const glass = new THREE.Mesh(lathe(globePts, 64), new THREE.ShaderMaterial({
     uniforms: glassU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vL;
       void main(){ vL = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uIgnite; uniform vec3 uFlame, uColor; varying vec3 vN; varying vec3 vV; varying vec3 vL;
+    fragmentShader: `uniform float uIgnite, uClear; uniform vec3 uFlame, uColor; varying vec3 vN; varying vec3 vV; varying vec3 vL;
       void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
         float core = exp(-pow(length(vL - uFlame) / 4.2, 2.0));
         vec3 c = uColor * (0.035 + 0.32 * f + 0.6 * core) * uIgnite + vec3(0.25, 0.32, 0.45) * f * 0.25;
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * uClear, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -86,7 +86,7 @@ export function makeLantern({ curved = true } = {}) {
   const grd = hg.createRadialGradient(128, 128, 0, 128, 128, 128);
   grd.addColorStop(0, 'rgba(255,190,110,0.85)'); grd.addColorStop(0.25, 'rgba(255,160,80,0.35)'); grd.addColorStop(1, 'rgba(255,140,60,0)');
   hg.fillStyle = grd; hg.fillRect(0, 0, 256, 256);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
   halo.scale.setScalar(24); halo.position.y = 8.2;
   L.add(halo);
 

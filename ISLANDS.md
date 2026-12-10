@@ -6,7 +6,9 @@ interface. Everything is built from scene props in `js/islands/`, at the same
 scale (a person is about 0.35 units tall), and each island carries its own light
 for dusk and night.
 
-Islands are listed in the order they sit around the bay, oldest project first.
+Islands are listed oldest project first. Each takes the next place in the bay
+(`PLAN` in `js/terrain.js`): two columns either side of the channel you arrive
+along, from the mouth of the bay down to the lantern in its south-east corner.
 
 ---
 
