@@ -19,6 +19,10 @@ trap 'rm -rf "$work"' EXIT
 
 rm -rf "$dist"
 mkdir -p "$dist"
+# Server functions deployed with the site: this repo's own, plus any a project ships.
+fn="$root/dist-functions"
+rm -rf "$fn"
+cp -R functions "$fn"
 
 # 1. This repo's own committed site files.
 git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' -e '^make-kit\.sh$' \
@@ -73,6 +77,22 @@ while read -r repo ref; do
   fi
   mkdir -p "$dist/projects/$slug"
   cp -R "$src/lantern/site/." "$dist/projects/$slug/"
+  # Optional server pieces: files under lantern/functions/ (self-contained modules, no
+  # build step) answer under /projects/<slug>/ on this site, e.g. api/flight-search.js
+  # at /projects/<slug>/api/flight-search. A top-level api.js answers all of
+  # /projects/<slug>/api/*. They get nothing of their own: only the bindings and
+  # secrets set on the Pages project.
+  rm -rf "$fn/projects/$slug"
+  if [ -d "$src/lantern/functions" ]; then
+    mkdir -p "$fn/projects/$slug"
+    (cd "$src/lantern/functions" && find . -type f \( -name '*.js' -o -name '*.mjs' \) ! -name '*.test.*' -print0 \
+      | tar --null -T - -cf -) | tar -xf - -C "$fn/projects/$slug"
+    if [ -f "$fn/projects/$slug/api.js" ]; then
+      mkdir -p "$fn/projects/$slug/api"
+      mv "$fn/projects/$slug/api.js" "$fn/projects/$slug/api/[[path]].js"
+    fi
+    echo "  with server functions: $(cd "$fn/projects/$slug" && find . -type f | sed 's|^\./||' | tr '\n' ' ')"
+  fi
   rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local)"
   python3 - "$src/lantern/lantern.json" "$repo" "$rev" >> "$entries" <<'PY'
 import json, sys
@@ -94,6 +114,8 @@ for key in ("play", "short", "island"):
 if "island" in entry:  # model asset paths are relative to the project's site/
     entry["island"] = {k: (f"projects/{slug}/{v}" if isinstance(v, str) and k != "kind" else v)
                        for k, v in entry["island"].items()}
+if isinstance(meta.get("app"), str):  # where the app itself starts, relative to site/
+    entry["app"] = f"projects/{slug}/{meta['app']}"
 print(json.dumps(entry))
 PY
   echo "added $slug from $repo@$rev"
@@ -117,11 +139,18 @@ for line in open(extra):
         for key in ("short", "island"):
             if key in local and key not in src:
                 src[key] = local[key]
+        # The card's "Launch the app" link: the repo's own `app` wins; otherwise the
+        # placeholder's, which is relative to the project's site/ like the repo's.
+        if "app" in local and "app" not in src:
+            src["app"] = f"projects/{src['slug']}/{local['app']}"
         if local.get("date"):  # the bay orders islands by first-commit date; keep it
             src["date"] = local["date"]
         local.clear(); local.update(src)
     else:
         items.append(src)
+for p in items:  # no page yet (not sourced, no local page): nothing to launch
+    if not p.get("href"):
+        p.pop("app", None)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(path, "w"), indent=2)
 print(f"{len(items)} projects in the gallery")
@@ -135,6 +164,9 @@ scan() { # prints each file under dist/ holding a blocked word, relative to dist
   while IFS= read -r word; do
     word="$(echo "$word" | xargs)"; [ -z "$word" ] && continue
     grep -rIli -F -- "$word" "$dist" | sed "s|^$dist/||" || true
+    # server functions: a project's own counts against that project, the rest are fatal
+    grep -rIli -F -- "$word" "$fn" | sed "s|^$fn/||" \
+      | sed -e 's|^\(projects/[^/]*\)/.*|\1/(server function)|' -e t -e 's|^|functions/|' || true
     # Downloads: check the file names and text inside every zip too.
     while IFS= read -r -d '' z; do
       if unzip -Z1 "$z" | grep -qi -F -- "$word" \
@@ -160,7 +192,7 @@ if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
     [ "$fatal" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
     for slug in $(sort -u "$work/drop"); do
       echo "::warning::$slug: a blocked word appears in the page from its repo, so the page is left out of this build"
-      rm -rf "$dist/projects/$slug"
+      rm -rf "$dist/projects/$slug" "$fn/projects/$slug"
       # put back the page committed here, if there is one
       if [ -n "$(git ls-files "projects/$slug")" ]; then
         git ls-files -z "projects/$slug" | tar --null -T - -cf - | tar -xf - -C "$dist"
@@ -171,6 +203,9 @@ local = {p["slug"]: p for p in json.load(open(sys.argv[1]))}
 items = [p for p in json.load(open(sys.argv[2])) if p["slug"] != sys.argv[3]]
 if sys.argv[3] in local:
     items.append(local[sys.argv[3]])
+for p in items:  # no page yet (not sourced, no local page): nothing to launch
+    if not p.get("href"):
+        p.pop("app", None)
 items.sort(key=lambda p: p.get("date", ""), reverse=True)
 json.dump(items, open(sys.argv[2], "w"), indent=2)
 PY

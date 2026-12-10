@@ -12,7 +12,8 @@
     "short": "Benito Bowl",
     "island": {
       "kind": "halftime"
-    }
+    },
+    "app": "demo/index.html"
   },
   {
     "slug": "home-harmony-hub",
@@ -27,7 +28,8 @@
     "short": "Home Harmony Hub",
     "island": {
       "kind": "househalf"
-    }
+    },
+    "app": "demo/"
   },
   {
     "slug": "wanderlust-weaver",
@@ -42,7 +44,8 @@
     "short": "Wanderlust Weaver",
     "island": {
       "kind": "dartmap"
-    }
+    },
+    "app": "demo/index.html"
   },
   {
     "slug": "trivi-ya",
@@ -57,7 +60,8 @@
     "short": "Trivi-YA!",
     "island": {
       "kind": "trivianight"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "scout",
@@ -106,11 +110,12 @@
     "short": "Mutha Flippin",
     "island": {
       "kind": "flipyard"
-    }
+    },
+    "app": "dashboard.html"
   },
   {
     "slug": "comic-escape",
-    "title": "Comic Create",
+    "title": "Inkscape",
     "blurb": "A drawing game for phones. One player draws a comic strip that lands a character in a trap and leaves the last panels blank. Friends each draw their own way out, so one trap grows many escapes.",
     "tags": [
       "drawing game",
@@ -118,10 +123,11 @@
       "phone app"
     ],
     "date": "2026-08-17",
-    "short": "Comic Create",
+    "short": "Inkscape",
     "island": {
       "kind": "comic"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "stoic-bot",
@@ -166,7 +172,8 @@
     "short": "Fauxcus",
     "island": {
       "kind": "focus"
-    }
+    },
+    "app": ""
   },
   {
     "slug": "friendbets",

@@ -8,6 +8,6 @@ bash build.sh
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 cp -R dist "$stage/site"
-cp -R functions "$stage/functions"
+cp -R dist-functions "$stage/functions"
 cd "$stage"
 npx --yes wrangler@4 pages deploy site --project-name lanternbay --branch main --commit-dirty=true
