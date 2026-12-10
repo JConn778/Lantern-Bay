@@ -1,4 +1,4 @@
-// Benito Bowl: the halftime party. A night beach in purple, orange and gold: an
+// Kickoff Picks: the halftime party. A night beach in purple, orange and gold: an
 // empty stage arch between speaker stacks with two sweeping spotlights, a giant
 // betting slip of pick pills, three group tables under their own pennants, and a
 // leaderboard tower whose bars keep reshuffling.

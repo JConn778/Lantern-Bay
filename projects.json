@@ -1,19 +1,19 @@
 [
   {
     "slug": "benito-bowl",
-    "title": "Benito Bowl",
-    "blurb": "A prop-bet game for a big-game watch party. Everyone makes 25 picks on their phone, friends and family play in their own groups, and the leaderboard updates live as each answer is called.",
+    "title": "Kickoff Picks",
+    "blurb": "A prop-bet game for a game-day watch party. Everyone makes 25 picks on their phone, friends and family play in their own groups, and the leaderboard updates live as each answer is called.",
     "tags": [
       "party game",
       "live leaderboard",
       "phone app"
     ],
     "date": "2026-01-08",
-    "short": "Benito Bowl",
+    "short": "Kickoff Picks",
     "island": {
       "kind": "halftime"
     },
-    "app": "demo/index.html"
+    "app": ""
   },
   {
     "slug": "home-harmony-hub",

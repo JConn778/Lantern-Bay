@@ -236,7 +236,7 @@ playoff bracket on a billboard by the beach. Autumn trees around it, a pier.
 
 ---
 
-## 11. Benito Bowl: The Halftime Party
+## 11. Kickoff Picks: The Halftime Party
 
 **The project.** A phone-first prop-bet game for a big-game watch party: 25
 picks per player, groups of friends and family, and a live leaderboard graded
