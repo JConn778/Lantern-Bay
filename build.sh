@@ -19,6 +19,10 @@ trap 'rm -rf "$work"' EXIT
 
 rm -rf "$dist"
 mkdir -p "$dist"
+# Server functions deployed with the site: this repo's own, plus any a project ships.
+fn="$root/dist-functions"
+rm -rf "$fn"
+cp -R functions "$fn"
 
 # 1. This repo's own committed site files.
 git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' -e '^make-kit\.sh$' \
@@ -73,6 +77,15 @@ while read -r repo ref; do
   fi
   mkdir -p "$dist/projects/$slug"
   cp -R "$src/lantern/site/." "$dist/projects/$slug/"
+  # Optional server piece: lantern/functions/api.js (one self-contained module exporting
+  # onRequest) answers /projects/<slug>/api/* on this site. It gets no secrets of its own;
+  # it can use only the bindings set on the Pages project.
+  rm -rf "$fn/projects/$slug"
+  if [ -f "$src/lantern/functions/api.js" ]; then
+    mkdir -p "$fn/projects/$slug/api"
+    cp "$src/lantern/functions/api.js" "$fn/projects/$slug/api/[[path]].js"
+    echo "  with a server function at /projects/$slug/api/"
+  fi
   rev="$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local)"
   python3 - "$src/lantern/lantern.json" "$repo" "$rev" >> "$entries" <<'PY'
 import json, sys
@@ -144,6 +157,9 @@ scan() { # prints each file under dist/ holding a blocked word, relative to dist
   while IFS= read -r word; do
     word="$(echo "$word" | xargs)"; [ -z "$word" ] && continue
     grep -rIli -F -- "$word" "$dist" | sed "s|^$dist/||" || true
+    # server functions: a project's own counts against that project, the rest are fatal
+    grep -rIli -F -- "$word" "$fn" | sed "s|^$fn/||" \
+      | sed -e 's|^\(projects/[^/]*\)/api/.*|\1/api (server function)|' -e t -e 's|^|functions/|' || true
     # Downloads: check the file names and text inside every zip too.
     while IFS= read -r -d '' z; do
       if unzip -Z1 "$z" | grep -qi -F -- "$word" \
@@ -169,7 +185,7 @@ if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
     [ "$fatal" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
     for slug in $(sort -u "$work/drop"); do
       echo "::warning::$slug: a blocked word appears in the page from its repo, so the page is left out of this build"
-      rm -rf "$dist/projects/$slug"
+      rm -rf "$dist/projects/$slug" "$fn/projects/$slug"
       # put back the page committed here, if there is one
       if [ -n "$(git ls-files "projects/$slug")" ]; then
         git ls-files -z "projects/$slug" | tar --null -T - -cf - | tar -xf - -C "$dist"
