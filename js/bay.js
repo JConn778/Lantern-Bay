@@ -1,7 +1,7 @@
 // Lantern Bay: a miniature bay at blue hour, lit by one enormous storm lantern.
 import * as THREE from '../vendor/three.min.js';
 import { rng, fbm, noise2, smoothstep, lerp, curve, CURVE, GLSL_CURVE } from './util.js';
-import { buildTerrain, heightTexture, height, slope, SLOTS, LANTERN, shoreR } from './terrain.js';
+import { buildTerrain, heightTexture, height, slope, inland, SLOTS, LANTERN, BAY, SIGN } from './terrain.js';
 import { buildIsland } from './islands.js';
 import { setNight, drawnTextures } from './islands/kit.js';
 import { makeKeeper } from './keeper.js';
@@ -25,13 +25,13 @@ function makeSky() {
   const uniforms = {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uBelt: { value: new THREE.Color() },
     uGlow: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uSun: { value: SUN_DIR },
-    uStars: { value: 0.4 }, uTime: { value: 0 },
+    uStars: { value: 0.4 }, uTime: { value: 0 }, uMist: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
-      uniform vec3 uZenith, uMid, uBelt, uGlow, uFog, uSun; uniform float uStars, uTime; varying vec3 vDir;
+      uniform vec3 uZenith, uMid, uBelt, uGlow, uFog, uSun; uniform float uStars, uTime, uMist; varying vec3 vDir;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       void main(){
         vec3 d = normalize(vDir); float y0 = d.y; float y = (y0 + 0.22) * 1.9;
@@ -41,11 +41,13 @@ function makeSky() {
         col = mix(col, uGlow, pow(sun, 4.0) * (1.0 - smoothstep(-0.03, 0.12, y)));
         col += uGlow * pow(sun, 60.0) * (1.0 - smoothstep(-0.02, 0.06, y)) * 0.6;
         col = mix(col, uFog, smoothstep(0.0, -0.1, y));
+        // sea mist: the horizon is lost in it and the sky shows through thinly overhead
+        col = mix(col, uFog, uMist * (1.0 - 0.72 * smoothstep(0.03, 0.6, y0)));
         vec2 uv = vec2(atan(d.z, d.x) * 120.0, asin(clamp(y0, -1.0, 1.0)) * 120.0);
         vec2 cell = floor(uv); vec2 f = fract(uv) - 0.5;
         float h = hash(cell);
         float star = step(0.986, h) * smoothstep(0.32, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * (1.0 + h * 3.0) + h * 40.0));
-        col += vec3(0.9, 0.93, 1.0) * star * uStars * smoothstep(0.18, 0.7, y);
+        col += vec3(0.9, 0.93, 1.0) * star * uStars * smoothstep(0.18, 0.7, y) * (1.0 - uMist);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -61,7 +63,7 @@ function makeSky() {
 function makeWater(hmap, lanternPos) {
   const uniforms = {
     ...CURVE,
-    uTime: { value: 0 }, uHeight: { value: hmap.texture }, uHExt: { value: hmap.ext },
+    uTime: { value: 0 }, uHeight: { value: hmap.texture }, uHExt: { value: hmap.ext }, uHC: { value: new THREE.Vector2(hmap.x, hmap.z) },
     uDeep: { value: new THREE.Color() }, uShallow: { value: new THREE.Color() },
     uZenith: { value: new THREE.Color() }, uBelt: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
     uFog: { value: new THREE.Color() }, uFogNear: { value: 200 }, uFogFar: { value: 640 },
@@ -83,7 +85,7 @@ function makeWater(hmap, lanternPos) {
       }`,
     fragmentShader: `
       uniform float uTime, uHExt, uLanternI, uSunI, uFogNear, uFogFar;
-      uniform sampler2D uHeight;
+      uniform sampler2D uHeight; uniform vec2 uHC;
       uniform vec3 uDeep, uShallow, uZenith, uBelt, uGlow, uFog, uLantern, uLanternColor, uSun;
       varying vec3 vW; varying float vDepthCam;
       vec2 wave(vec2 p, vec2 dir, float f, float a, float s){ float ph = dot(dir, p) * f + uTime * s; return dir * f * a * cos(ph); }
@@ -106,7 +108,7 @@ function makeWater(hmap, lanternPos) {
         g += vec2(nx, nz) * 0.5;
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
 
-        vec2 huv = vW.xz / uHExt * 0.5 + 0.5;
+        vec2 huv = (vW.xz - uHC) / uHExt * 0.5 + 0.5;
         float h = texture2D(uHeight, huv).r * 8.0 - 4.0;
         if (max(abs(huv.x - 0.5), abs(huv.y - 0.5)) > 0.497) h = -4.0; // open sea beyond the map
         float depth = max(-h, 0.0);
@@ -164,7 +166,8 @@ async function makeLetters(quality) {
   const size = 13, word = 'LANTERN BAY';
   const adv = ch => (ch === ' ' ? 520 : json.glyphs[ch].ha) / json.resolution * size;
   const total = [...word].reduce((s, ch) => s + adv(ch), 0) + (word.length - 1) * 0.5;
-  const R = 174, cx = LANTERN.x, cz = LANTERN.z, mid = -Math.PI / 2;
+  // along the east shore on their shelf, facing the water: read from the bay, they run north to south
+  const R = SIGN.r, cx = SIGN.x, cz = SIGN.z, mid = (SIGN.a0 + SIGN.a1) / 2;
   const letters = [];
   let run = -total / 2;
   for (const ch of word) {
@@ -215,10 +218,10 @@ function makeTrees(count, clear, seed = 21) {
     conifer.copy(THREE.mergeGeometries([a.toNonIndexed(), b.toNonIndexed()]));
     conifer.computeVertexNormals();
   }
-  const blob = new THREE.IcosahedronGeometry(0.58, 3); blob.scale(1, 0.9, 1); blob.translate(0, 0.95, 0);
-  lumpy(blob, seed);
+  // island trees are seen close through the spyglass; the mainland's never are, and get a plainer canopy
+  const canopy = detail => { const b = new THREE.IcosahedronGeometry(0.58, detail); b.scale(1, 0.9, 1); b.translate(0, 0.95, 0); lumpy(b, seed); shadeBase(b, 0.45, 1.5); return b; };
+  const blob = canopy(3), blobFar = canopy(2);
   shadeBase(conifer, 0.15, 1.75);
-  shadeBase(blob, 0.45, 1.5);
   const trunk = new THREE.CylinderGeometry(0.07, 0.09, 0.55, 5); trunk.translate(0, 0.27, 0);
 
   const mat = curve(new THREE.MeshStandardMaterial({ roughness: 0.92, vertexColors: true }));
@@ -229,15 +232,17 @@ function makeTrees(count, clear, seed = 21) {
   const pines = [C('#2f5d34'), C('#2a5230'), C('#3b6b3a')];
   const pick = () => { let x = r(), i = 0; while (x > fallW[i] && i < fall.length - 1) { x -= fallW[i]; i++; } return fall[i]; };
 
-  const pineM = [], decidM = [], pineC = [], decidC = [];
+  // trees are drawn in batches: one for the islands, and one per patch of mainland, so patches out of view or lost in the haze cost nothing
+  const CELL = 120, batches = new Map();
+  let placed = 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   let tries = 0;
-  while (pineM.length + decidM.length < count && tries < count * 9) {
+  while (placed < count && tries < count * 9) {
     tries++;
     const ang = r() * Math.PI * 2;
-    let x, z;
+    let x, z, key = 'isl';
     if (r() < 0.3) { const sl = SLOTS[Math.floor(r() * SLOTS.length)], rr = sl.r * (0.78 + 0.45 * r()); x = sl.x + Math.cos(ang) * rr; z = sl.z + Math.sin(ang) * rr; }
-    else { const rad = Math.pow(r(), 0.6) * 250; x = Math.cos(ang) * rad; z = Math.sin(ang) * rad; }
+    else { const rad = 86 + Math.pow(r(), 1.5) * 250; x = BAY.x + Math.cos(ang) * rad; z = BAY.z + Math.sin(ang) * rad; key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL); }
     const h = height(x, z);
     if (h < 0.6 || h > 40) continue;
     if (fbm(x * 0.05 + 3, z * 0.05) < -0.18 && r() < 0.85) continue;
@@ -249,26 +254,30 @@ function makeTrees(count, clear, seed = 21) {
     s.set(sc * (0.9 + r() * 0.2), sc * (0.85 + r() * 0.4), sc * (0.9 + r() * 0.2));
     m4.compose(p, q, s);
     const pineZone = h > 5 || fbm(x * 0.04, z * 0.04 + 7) > 0.12;
+    if (!batches.has(key)) batches.set(key, { pineM: [], decidM: [], pineC: [], decidC: [] });
+    const { pineM, decidM, pineC, decidC } = batches.get(key);
     if (pineZone && r() < 0.75) { pineM.push(m4.clone()); pineC.push(pines[Math.floor(r() * pines.length)].clone().offsetHSL(0, 0, (r() - 0.5) * 0.04)); }
     else { decidM.push(m4.clone()); decidC.push(pick().clone().offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.06)); }
+    placed++;
   }
   const build = (geo, mats, cols, material) => {
+    if (!mats.length) return null;
     const im = new THREE.InstancedMesh(geo, material, mats.length);
     mats.forEach((m, i) => { im.setMatrixAt(i, m); if (cols) im.setColorAt(i, cols[i]); });
     im.castShadow = true; im.receiveShadow = true;
     im.computeBoundingSphere();
     return im;
   };
-  return [build(conifer, pineM, pineC, mat), build(blob, decidM, decidC, mat), build(trunk, decidM, null, trunkMat)];
+  return [...batches].flatMap(([key, b]) => [build(conifer, b.pineM, b.pineC, mat), build(key === 'isl' ? blob : blobFar, b.decidM, b.decidC, mat), build(trunk, b.decidM, null, trunkMat)]).filter(Boolean);
 }
 
-// ---------- town at the lantern's foot ----------
+// ---------- town along the shore by the lantern ----------
 function makeTown(seed = 4) {
   const r = rng(seed);
   const spots = [];
   for (let i = 0; i < 1600 && spots.length < 70; i++) {
-    const b = 0.32 + r() * 0.62, x0 = Math.sin(b), z0 = -Math.cos(b);
-    const d = shoreR(x0, z0) + 2 + r() * 22, x = x0 * d, z = z0 * d;
+    const x = -86 + r() * 100, z = 4 + r() * 50, d = inland(x, z);
+    if (d < 2.5 || d > 6 + r() * 22 || Math.hypot(x - LANTERN.x, z - LANTERN.z) < 15) continue;
     const h = height(x, z);
     if (h < 0.7 || h > 9 || slope(x, z) > 0.55) continue;
     if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 2.2)) continue;
@@ -317,12 +326,14 @@ function makeBoats() {
   const wakeTex = new THREE.CanvasTexture(wc);
   // closed lanes through open water between the islands
   const lane = pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
-  const ring = (rad, n, wob, seed) => lane(Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, k = rad + wob * Math.sin(a * 3 + seed); return [Math.sin(a) * k, -Math.cos(a) * k]; }));
+  const east = lane([[-48, -128], [-62, -131], [-78, -126], [-80, -100], [-77, -75], [-62, -72.5], [-48, -75], [-46, -100]]); // round the two islands east of the channel
+  const west = lane([[-140, -80], [-160, -84], [-174, -74], [-177, -52], [-174, -30], [-160, -22], [-140, -27], [-136, -52]]); // round the two under the west shore
+  const sea = lane([[-6, -64], [-18, -86], [-33, -108], [-39, -136], [-36, -168], [-8, -186], [60, -178], [120, -186], [60, -198], [-10, -202], [-50, -188], [-30, -140], [-24, -112], [-9, -90], [1, -66]]); // out past the east headland and back
   const routes = [
-    { path: ring(30, 10, 3, 0), speed: 2.4, phase: 0, color: '#f2efe8' },
-    { path: ring(80, 16, 4, 1), speed: -2.8, phase: 0.3, color: '#c9433a' },
-    { path: ring(80, 16, 4, 1), speed: -2.8, phase: 0.8, color: '#f2efe8' },
-    { path: ring(124, 20, 5, 2), speed: 3.2, phase: 0.55, color: '#e0b13e' },
+    { path: east, speed: 2.4, phase: 0.1, color: '#f2efe8' },
+    { path: east, speed: 2.4, phase: 0.62, color: '#c9433a' },
+    { path: west, speed: -2.8, phase: 0.3, color: '#e0b13e' },
+    { path: sea, speed: 3.4, phase: 0.2, color: '#f2efe8' },
   ];
   routes.forEach(rt => { rt.len = rt.path.getLength(); });
   return routes.map(rt => {
@@ -379,7 +390,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 2000);
-  const fog = new THREE.Fog('#7d8fc0', 200, 640);
+  const fog = new THREE.Fog('#7d8fc0', 200, 640); // render() sets its reach from the rig
   scene.fog = fog;
 
   const sky = makeSky();
@@ -389,10 +400,10 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffb48c', 1.6);
   sun.position.set(-70, 46, -110);
-  sun.target.position.set(0, 0, 0);
+  sun.target.position.set(BAY.x, 0, BAY.z);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(hi ? 4096 : 2048);
-  Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 125, bottom: -125, near: 10, far: 420 });
+  Object.assign(sun.shadow.camera, { left: -140, right: 140, top: 140, bottom: -140, near: 10, far: 420 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
   const moon = new THREE.DirectionalLight('#9fb8ff', 0.35);
@@ -462,8 +473,8 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   const poolLights = [0, 1].map(() => { const l = new THREE.PointLight('#ffffff', 0, 10, 1.5); scene.add(l); return l; });
   // keep the letters' feet clear of trees
   letters.forEach(l => {
-    const dx = l.position.x - LANTERN.x, dz = l.position.z - LANTERN.z, len = Math.hypot(dx, dz);
-    for (const step of [-6, -2, 2, 6, 10]) clear.push({ x: l.position.x + dx / len * step, z: l.position.z + dz / len * step, r: 6 });
+    const dx = l.position.x - SIGN.x, dz = l.position.z - SIGN.z, len = Math.hypot(dx, dz);
+    for (const step of [-17, -12, -7, -2, 3]) clear.push({ x: l.position.x + dx / len * step, z: l.position.z + dz / len * step, r: 6 });
   });
 
   await step(0.8);
@@ -506,8 +517,13 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
 
   // ---------- rig ----------
   // sx/sz/sr: where the sun's shadows are sharp (centre and half-width); the main
-  // script points them at whatever the camera is looking at
-  const rig = { shadowEvery: 1, px: 0, py: 40, pz: 70, tx: 0, ty: 2, tz: -12, fov: 34, focus: 0.5, range: 0.3, blur: 3, dusk: 0, ignite: 1, lift: -1, sx: 0, sz: 0, sr: 125, glass: 0, cx: 0, cz: 0, cr0: 128, ck: 0.0042 };
+  // script points them at whatever the camera is looking at. fogNear/fogFar: where
+  // the haze starts and where it has swallowed everything; mist (0 to 1) carries it
+  // up into the sky. roll banks the camera. far: nothing beyond it is drawn.
+  const rig = {
+    shadowEvery: 1, px: 0, py: 40, pz: 70, tx: 0, ty: 2, tz: -12, roll: 0, fov: 34, far: 2000, focus: 0.5, range: 0.3, blur: 3, dusk: 0, ignite: 1, lift: -1,
+    sx: BAY.x, sz: BAY.z, sr: 140, glass: 0, cx: BAY.x, cz: BAY.z, cr0: 150, ck: 0.0042, fogNear: 200, fogFar: 640, mist: 0,
+  };
   const SUN_OFF = new THREE.Vector3(-70, 46, -110);
   const look = new THREE.Vector3();
   const c1 = new THREE.Color(), c2 = new THREE.Color();
@@ -516,15 +532,19 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     camera.position.set(rig.px, rig.py, rig.pz);
     look.set(rig.tx, rig.ty, rig.tz);
     camera.lookAt(look);
-    if (camera.fov !== rig.fov) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
+    if (rig.roll) camera.rotateZ(rig.roll);
+    if (camera.fov !== rig.fov || camera.far !== rig.far) { camera.fov = rig.fov; camera.far = rig.far; camera.updateProjectionMatrix(); }
     const d = rig.dusk;
     const su = sky.uniforms;
     mixHex(PALETTE.zenith, d, su.uZenith.value); mixHex(PALETTE.mid, d, su.uMid.value);
     mixHex(PALETTE.belt, d, su.uBelt.value); mixHex(PALETTE.glow, d, su.uGlow.value); mixHex(PALETTE.fog, d, su.uFog.value);
+    su.uFog.value.lerp(su.uBelt.value, 0.45 * rig.mist); // mist is paler than clear-air haze
+    su.uMist.value = rig.mist;
     su.uStars.value = 0.25 + d * 0.9;
     const wu = water.uniforms;
     wu.uZenith.value.copy(su.uZenith.value); wu.uBelt.value.copy(su.uBelt.value); wu.uGlow.value.copy(su.uGlow.value);
     wu.uFog.value.copy(su.uFog.value);
+    wu.uFogNear.value = fog.near = rig.fogNear; wu.uFogFar.value = fog.far = rig.fogFar;
     mixHex(PALETTE.deep, d, wu.uDeep.value); mixHex(PALETTE.shallow, d, wu.uShallow.value);
     wu.uSunI.value = 1 - d * 0.8;
     fog.color.copy(su.uFog.value);
@@ -536,7 +556,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     tiltH.uniforms.focus.value = tiltV.uniforms.focus.value = rig.focus;
     tiltH.uniforms.range.value = tiltV.uniforms.range.value = rig.range;
     tiltH.uniforms.amount.value = tiltV.uniforms.amount.value = rig.blur;
-    // the curved horizon: centred on the lantern, or riding with the camera on the way in
+    // the curved horizon: centred on the bay, or riding with the camera on the way in
     CURVE.uCurveC.value[0] = rig.cx; CURVE.uCurveC.value[1] = rig.cz;
     CURVE.uCurveR0.value = rig.cr0; CURVE.uCurveK.value = rig.ck;
     sun.target.position.set(rig.sx, 0, rig.sz);
@@ -556,9 +576,12 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     lantern.spill.intensity = 20 * k * (1 + rig.dusk * 0.6);
     lantern.flameMat.color.set('#ffc66e').multiplyScalar(0.3 + 5 * k);
     lantern.flame.scale.set(1, 0.92 + 0.12 * (flick - 0.9) / 0.15, 1).multiplyScalar(0.25 + 0.75 * ig);
-    lantern.halo.material.opacity = 0.32 * k;
+    // the glass and its halo glow by adding light, so haze has to dim them by hand
+    const thru = 1 - smoothstep(fog.near, fog.far, camera.position.distanceTo(flameWorld));
+    lantern.halo.material.opacity = 0.32 * k * thru;
     lantern.glassU.uIgnite.value = k;
-    water.uniforms.uLanternI.value = k;
+    lantern.glassU.uClear.value = thru;
+    water.uniforms.uLanternI.value = k * thru; // no glint on the water from a lantern the haze hides
     water.uniforms.uTime.value = still ? 4 : t;
     sky.uniforms.uTime.value = t;
 
@@ -608,8 +631,8 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     sky.mesh.position.copy(camera.position);
   }
 
-  // shadowEvery: redraw the sun's shadows every n frames. In flight the sun stands
-  // still and only small things move, so every other frame is plenty and halves the work.
+  // shadowEvery: redraw the sun's shadows every n frames. On the way in the sun stands
+  // still and only small things move, so their shadows can keep for a few frames.
   let frameNo = 0;
   function render(t, dt, still = false) {
     applyRig();
@@ -644,16 +667,17 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     renderer.setRenderTarget(prev);
     onProgress?.(0.6);
     await frame();
-    // one frame with nothing culled uploads every model and texture and compiles the shadow shaders
-    const culled = [];
-    scene.traverse(o => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    // one frame with nothing culled or hidden uploads every model and texture and compiles the shadow shaders
+    const culled = [], hidden = [];
+    scene.traverse(o => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } if (!o.visible) { hidden.push(o); o.visible = true; } });
     frameNo = 0;
     render(0, 0, true);
     culled.forEach(o => { o.frustumCulled = true; });
+    hidden.forEach(o => { o.visible = false; });
     drawnTextures.forEach(t => renderer.initTexture(t));
     onProgress?.(1);
     await frame();
   }
 
-  return { renderer, scene, camera, rig, islands, letters, lantern, keeper, render, resize, project, pick, size, warm };
+  return { renderer, scene, camera, rig, islands, letters, lantern, keeper, render, resize, project, pick, size, warm, centre: BAY, slots: SLOTS };
 }
