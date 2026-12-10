@@ -102,7 +102,7 @@ these repository secrets (Settings → Secrets and variables → Actions):
 | `CLOUDFLARE_API_TOKEN` | Cloudflare token with *Cloudflare Pages: Edit* |
 | `CLOUDFLARE_ACCOUNT_ID` | your Cloudflare account ID |
 | `SOURCES_TOKEN` | fine-grained GitHub token, *Contents: read* on the source repos (they're private) |
-| `LANTERN_BLOCKLIST` | one word per line that must never be published (names, employer, etc.); the build refuses to publish if any appears. Kept secret because this repo is public. |
+| `LANTERN_BLOCKLIST` | one word per line that must never be published (names, employer, etc.); the build refuses to publish if any appears. An entry matches inside longer words too; write `word:Name` to match only the whole word. Kept secret because this repo is public. |
 
 Each source repo needs `LANTERN_DISPATCH_TOKEN`: a fine-grained token with
 *Contents: read and write* on this repo only (what `repository_dispatch` requires).
