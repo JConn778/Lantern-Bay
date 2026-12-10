@@ -115,7 +115,7 @@
   },
   {
     "slug": "comic-escape",
-    "title": "Comic Create",
+    "title": "Inkscape",
     "blurb": "A drawing game for phones. One player draws a comic strip that lands a character in a trap and leaves the last panels blank. Friends each draw their own way out, so one trap grows many escapes.",
     "tags": [
       "drawing game",
@@ -123,7 +123,7 @@
       "phone app"
     ],
     "date": "2026-08-17",
-    "short": "Comic Create",
+    "short": "Inkscape",
     "island": {
       "kind": "comic"
     },
