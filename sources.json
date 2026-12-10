@@ -1,10 +1,50 @@
 [
-  { "repo": "JConn778/mutha-flippin", "ref": "main" },
-  { "repo": "JConn778/fauxcus", "ref": "main" },
-  { "repo": "JConn778/ink-scape-comic", "ref": "main" },
-  { "repo": "JConn778/stoic-bot", "ref": "main" },
-  { "repo": "JConn778/home-harmony-hub", "ref": "main" },
-  { "repo": "JConn778/wanderlust-weaver", "ref": "main" },
-  { "repo": "JConn778/trivi-ya", "ref": "main" },
-  { "repo": "JConn778/benito-bowl-2026", "ref": "main" }
+  {
+    "repo": "JConn778/mutha-flippin",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/fauxcus",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/ink-scape-comic",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/stoic-bot",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/home-harmony-hub",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/wanderlust-weaver",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/trivi-ya",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/benito-bowl-2026",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/fantasy-survivor",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/faves-n-saves",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/friendbets",
+    "ref": "main"
+  },
+  {
+    "repo": "JConn778/scout",
+    "ref": "main"
+  }
 ]

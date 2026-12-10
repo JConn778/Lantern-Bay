@@ -161,16 +161,20 @@ PY
 # (its island keeps the entry committed here) and the rest still publish. A hit
 # anywhere else, or one that is still there afterwards, stops the build.
 scan() { # prints each file under dist/ holding a blocked word, relative to dist/
+  # An entry matches anywhere, even inside a longer word. Written as "word:Name" it
+  # matches only as a whole word, so a short name doesn't trip on a longer one.
   while IFS= read -r word; do
     word="$(echo "$word" | xargs)"; [ -z "$word" ] && continue
-    grep -rIli -F -- "$word" "$dist" | sed "s|^$dist/||" || true
+    w=""
+    case "$word" in word:*) word="${word#word:}"; word="$(echo "$word" | xargs)"; w="-w"; [ -z "$word" ] && continue;; esac
+    grep -rIli $w -F -- "$word" "$dist" | sed "s|^$dist/||" || true
     # server functions: a project's own counts against that project, the rest are fatal
-    grep -rIli -F -- "$word" "$fn" | sed "s|^$fn/||" \
+    grep -rIli $w -F -- "$word" "$fn" | sed "s|^$fn/||" \
       | sed -e 's|^\(projects/[^/]*\)/.*|\1/(server function)|' -e t -e 's|^|functions/|' || true
     # Downloads: check the file names and text inside every zip too.
     while IFS= read -r -d '' z; do
-      if unzip -Z1 "$z" | grep -qi -F -- "$word" \
-         || unzip -p "$z" 2>/dev/null | grep -aqi -F -- "$word"; then
+      if unzip -Z1 "$z" | grep -qi $w -F -- "$word" \
+         || unzip -p "$z" 2>/dev/null | grep -aqi $w -F -- "$word"; then
         echo "${z#$dist/}"
       fi
     done < <(find "$dist" -name '*.zip' -print0)
