@@ -127,25 +127,60 @@ json.dump(items, open(path, "w"), indent=2)
 print(f"{len(items)} projects in the gallery")
 PY
 
-# 4. Anonymity check: refuse to publish if any blocked word appears anywhere.
-if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
-  hits=0
+# 4. Anonymity check: nothing with a blocked word in it is ever published.
+# A hit inside a page pulled from a source repo leaves that one project's page out
+# (its island keeps the entry committed here) and the rest still publish. A hit
+# anywhere else, or one that is still there afterwards, stops the build.
+scan() { # prints each file under dist/ holding a blocked word, relative to dist/
   while IFS= read -r word; do
     word="$(echo "$word" | xargs)"; [ -z "$word" ] && continue
-    if grep -rIli -F -- "$word" "$dist" >/dev/null; then
-      echo "::error::a blocked word appears in: $(grep -rIli -F -- "$word" "$dist" | sed "s|$dist/||" | tr '\n' ' ')"
-      hits=1
-    fi
+    grep -rIli -F -- "$word" "$dist" | sed "s|^$dist/||" || true
     # Downloads: check the file names and text inside every zip too.
     while IFS= read -r -d '' z; do
       if unzip -Z1 "$z" | grep -qi -F -- "$word" \
          || unzip -p "$z" 2>/dev/null | grep -aqi -F -- "$word"; then
-        echo "::error::a blocked word appears inside download: ${z#$dist/}"
-        hits=1
+        echo "${z#$dist/}"
       fi
     done < <(find "$dist" -name '*.zip' -print0)
-  done <<< "$LANTERN_BLOCKLIST"
-  [ "$hits" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
+  done <<< "$LANTERN_BLOCKLIST" | sort -u
+}
+if [ -n "${LANTERN_BLOCKLIST:-}" ]; then
+  hits="$(scan)"
+  if [ -n "$hits" ]; then
+    : > "$work/drop"
+    fatal=0
+    while IFS= read -r f; do
+      slug="$(echo "$f" | sed -n 's|^projects/\([^/]*\)/.*|\1|p')"
+      if [ -n "$slug" ] && grep -qxF "$slug" "$work/seen" 2>/dev/null; then
+        echo "$slug" >> "$work/drop"
+      elif [ "$f" != projects.json ]; then # projects.json is rechecked once the pages are out
+        echo "::error::a blocked word appears in: $f"; fatal=1
+      fi
+    done <<< "$hits"
+    [ "$fatal" = 0 ] || { echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1; }
+    for slug in $(sort -u "$work/drop"); do
+      echo "::warning::$slug: a blocked word appears in the page from its repo, so the page is left out of this build"
+      rm -rf "$dist/projects/$slug"
+      # put back the page committed here, if there is one
+      if [ -n "$(git ls-files "projects/$slug")" ]; then
+        git ls-files -z "projects/$slug" | tar --null -T - -cf - | tar -xf - -C "$dist"
+      fi
+      python3 - "$root/projects.json" "$dist/projects.json" "$slug" <<'PY'
+import json, sys
+local = {p["slug"]: p for p in json.load(open(sys.argv[1]))}
+items = [p for p in json.load(open(sys.argv[2])) if p["slug"] != sys.argv[3]]
+if sys.argv[3] in local:
+    items.append(local[sys.argv[3]])
+items.sort(key=lambda p: p.get("date", ""), reverse=True)
+json.dump(items, open(sys.argv[2], "w"), indent=2)
+PY
+    done
+    left="$(scan)"
+    if [ -n "$left" ]; then
+      echo "::error::a blocked word appears in: $(echo "$left" | tr '\n' ' ')"
+      echo "Not publishing: blocked words found (the words themselves are not printed)."; exit 1
+    fi
+  fi
   echo "anonymity check passed"
 else
   echo "::warning::LANTERN_BLOCKLIST not set, anonymity check skipped"
