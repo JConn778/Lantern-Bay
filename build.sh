@@ -27,7 +27,7 @@ cp -R functions "$fn"
 # 1. This repo's own committed site files.
 git ls-files -z | grep -zv -e '^functions/' -e '^\.github/' -e '^build\.sh$' -e '^deploy\.sh$' -e '^make-kit\.sh$' \
   -e '^sources\.json$' -e '^\.gitignore$' -e '^README\.md$' \
-  -e '^PRODUCT\.md$' -e '^DESIGN\.md$' -e '^\.impeccable/' -e '^ISLANDS\.md$' \
+  -e '^PRODUCT\.md$' -e '^DESIGN\.md$' -e '^\.impeccable/' -e '^ISLANDS\.md$' -e '^tools/' \
   | tar --null -T - -cf - | tar -xf - -C "$dist"
 
 # Downloadable kits zipped from committed files.

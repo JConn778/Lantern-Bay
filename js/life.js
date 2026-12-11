@@ -313,11 +313,50 @@ function reeds(r, keepOff) {
 }
 
 // spots: the town's houses ({ x, z, h }); flame: where the lantern's flame is
+// ---------- the tall ship ----------
+// A three-master riding at anchor in the roads beyond the islands, under the moon. The
+// model was generated as a textured mesh and converted by tools/glb-to-facets.py to the
+// bay's own form: one flat colour to a face. It arrives after the bay is up.
+const SHIP = { x: -128, z: -172, turn: 0.66, size: 8.6, draught: 0.92 };
+function tallShip() {
+  const group = new THREE.Group();
+  group.position.set(SHIP.x, 0, SHIP.z);
+  group.rotation.y = SHIP.turn;
+  const hull = new THREE.Group();
+  group.add(hull);
+  fetch('assets/models/ship.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(buf => {
+    const head = new DataView(buf), n = head.getUint32(4, true), k = head.getFloat32(8, true) / 32767 * SHIP.size;
+    const q = new Int16Array(buf, 12, n * 9), tint = new Uint8Array(buf, 12 + n * 18, n * 4), c = new THREE.Color();
+    const parts = [[], []], colours = [];
+    for (let i = 0; i < n; i++) {
+      const lit = tint[i * 4 + 3] > 0;
+      for (let j = 0; j < 9; j++) parts[lit ? 1 : 0].push(q[i * 9 + j] * k);
+      if (!lit) { c.setRGB(tint[i * 4] / 255, tint[i * 4 + 1] / 255, tint[i * 4 + 2] / 255, THREE.SRGBColorSpace); for (let j = 0; j < 3; j++) colours.push(c.r, c.g, c.b); }
+    }
+    const body = new THREE.BufferGeometry();
+    body.setAttribute('position', new THREE.Float32BufferAttribute(parts[0], 3));
+    body.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    body.computeVertexNormals();
+    const lamps = new THREE.BufferGeometry();
+    lamps.setAttribute('position', new THREE.Float32BufferAttribute(parts[1], 3));
+    const timber = new THREE.Mesh(body, curve(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })));
+    timber.castShadow = true;
+    hull.add(timber, new THREE.Mesh(lamps, curve(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb45e').multiplyScalar(2.6), side: THREE.DoubleSide }))));
+    hull.position.y = -SHIP.draught;
+  }).catch(() => {}); // the bay is whole without her
+  function update(t) {
+    hull.rotation.z = 0.02 * Math.sin(t * 0.55);
+    hull.rotation.x = 0.012 * Math.sin(t * 0.41 + 1);
+    group.position.y = 0.06 * Math.sin(t * 0.7);
+  }
+  return { group, update, x: SHIP.x, z: SHIP.z };
+}
+
 export function makeLife({ spots, flame }) {
   const r = rng(77);
-  const mist = mistBanks(r), birds = gulls(r), chimneys = smoke(spots, r), glow = sparks(r, flame), marks = buoys(r), pier = jetty(r);
+  const mist = mistBanks(r), birds = gulls(r), chimneys = smoke(spots, r), glow = sparks(r, flame), marks = buoys(r), pier = jetty(r), ship = tallShip();
   const keepOff = (x, z) => Math.abs(x - pier.x) < 3 && z > pier.z1 - 2 && z < pier.z0 + 1;
-  const objects = [...mist.banks, birds.mesh, chimneys.points, glow.points, ...marks.meshes, ...pier.meshes, rocks(r, keepOff), reeds(r, keepOff)];
+  const objects = [...mist.banks, birds.mesh, chimneys.points, glow.points, ...marks.meshes, ...pier.meshes, rocks(r, keepOff), reeds(r, keepOff), ship.group];
   const tint = new THREE.Color();
   // air: { fog, dusk, glass, scale } — the scene's haze, how far into dusk it is, how far the
   // spyglass is raised, and how many pixels one unit covers at one unit's distance
@@ -326,7 +365,7 @@ export function makeLife({ spots, flame }) {
     mist.material.color.copy(fog.color).lerp(tint.set('#ffffff'), 0.3);
     mist.material.opacity = 0.42 * (1 - glass); // the spyglass looks through clear air
     mist.banks.forEach(s => { s.position.x = s.x0 + 5 * Math.sin(t * 0.03 + s.ph); s.position.z = s.z0 + 3 * Math.cos(t * 0.021 + s.ph); });
-    birds.update(t); marks.update(t); pier.update(t);
+    birds.update(t); marks.update(t); pier.update(t); ship.update(t);
     for (const u of [chimneys.uniforms, glow.uniforms]) {
       u.uTime.value = t; u.uScale.value = scale;
       u.uFogNear.value = fog.near; u.uFogFar.value = fog.far; u.uFogColor.value.copy(fog.color);
@@ -334,5 +373,5 @@ export function makeLife({ spots, flame }) {
     chimneys.uniforms.uColor.value.set('#c3c8d6').multiplyScalar(1 - 0.5 * dusk);
     glow.uniforms.uNight.value = Math.min(1, Math.max(0, (dusk - 0.2) / 0.25)); // fireflies come out as the light goes
   }
-  return { objects, update, clear: pier.clear };
+  return { objects, update, clear: pier.clear, ship };
 }
