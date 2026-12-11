@@ -48,7 +48,7 @@ export const LANTERN = { x: 0, z: 0, top: 5 };
 // two columns of islands, in close under the tribal council, round the lower
 // islands and east along the south shore to the foot of the lantern. Whatever
 // floats in the bay keeps clear of it.
-export const APPROACH = [[-87, -290], [-87, -230], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-85, -46.5],
+export const APPROACH = [[-87, -252], [-87, -218], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-85, -46.5],
   [-93, -41.5], [-104, -38.5], [-114, -35], [-120, -27], [-120, -18.5], [-113, -13.5], [-98, -12.5], [-84, -10.5], [-72, -4], [-62, 3.5], [-48, 6.5]];
 
 function islandHeight(x, z, s) {
