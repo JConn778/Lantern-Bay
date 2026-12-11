@@ -4,6 +4,7 @@
 // links, the back button and the Tide log all drive the same thing.
 import * as THREE from '../vendor/three.min.js';
 import { gsap } from '../vendor/motion.min.js';
+import { APPROACH } from './terrain.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -78,7 +79,7 @@ async function run(bay, projects) {
   const P = (b, r, y, out = new THREE.Vector3()) => out.set(Math.sin(b) * r, y, -Math.cos(b) * r);
   const MID = bay.centre; // the middle of the water
   const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = -52 * DEG, GLASS_R = 3;
-  const CLEAR = { fogNear: 200, fogFar: 640, mist: 0, far: 2000, roll: 0 }; // the air once you have arrived
+  const CLEAR = { fogNear: 70, fogFar: 560, mist: 0, far: 2000, roll: 0 }; // the air once you have arrived: a thin evening haze that greys the far shore
   const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 };
   const T = s => reduced ? 0 : s;
 
@@ -108,6 +109,7 @@ async function run(bay, projects) {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
       fov: Math.exp(lerp(Math.log(keeperFov()), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
       focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(1.0, 1.8, g), dusk: lerp(0.5, 0.4, g),
+      fogNear: lerp(CLEAR.fogNear, 200, g), fogFar: lerp(CLEAR.fogFar, 640, g), // the spyglass sees through the haze
       glass: g, sx: lerp(MID.x, sun.x, g), sz: lerp(MID.z, sun.z, g), sr: lerp(140, 15, g), cx: MID.x, cz: MID.z, cr0: 150, ck: 0.0042,
     });
   }
@@ -257,8 +259,7 @@ async function run(bay, projects) {
   const K = new THREE.Vector3(0, EYE - 0.55, 0); // the keeper, about chest height
   const LAMP = new THREE.Vector3(0, 19, 0);
   const SEA = 1.25; // how high the eye rides above the water
-  const run = [[-87, -290], [-87, -230], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-85, -46.5],
-    [-93, -41.5], [-104, -38.5], [-114, -35], [-120, -27], [-120, -18.5], [-113, -13.5], [-98, -12.5], [-84, -10.5], [-72, -4], [-62, 3.5], [-48, 6.5]].map(([x, z]) => new THREE.Vector3(x, SEA, z));
+  const run = APPROACH.map(([x, z]) => new THREE.Vector3(x, SEA, z));
   const climb = [[-37, 6.5, 2.4], [-28.5, 5, 8], [-21.5, 2, 16.5], [-15.5, -1.5, 24.4], [-10, -3.6, 29.2]].map(([x, z, y]) => new THREE.Vector3(x, y, z));
   const ctrl = [...run, ...climb, P(YAW0, 6.8, K.y + 1)];
   const path = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
@@ -349,8 +350,7 @@ async function run(bay, projects) {
       .to(flight, { c: 1, duration: 1.25, ease: 'power2.inOut' });
     flightFrame();
   }
-  const skip = () => tl?.progress(1);
-  $('#skip').addEventListener('click', skip);
+  const skip = () => tl?.progress(1); // Escape
   function land() {
     tl = null;
     seen.set();
