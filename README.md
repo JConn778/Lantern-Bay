@@ -15,7 +15,7 @@ index.html          the bay (reads projects.json)
 css/site.css        page styles: signs, name boards, the tide log chart
 js/main.js          scroll, intro, name boards, hover, reduced-motion and phone paths
 js/bay.js           the Three.js scene: sky, water, lantern, letters, trees, town, boats, post
-js/life.js          what makes the bay look lived in: mist, gulls, smoke, buoys, the jetty, rocks, reeds, fireflies
+js/life.js          what makes the bay look lived in: mist, gulls, smoke, buoys, the jetty, rocks, reeds, fireflies, the tall ship at anchor
 js/chart.js         the Tide log: the keeper's chart, drawn from the same terrain and island positions as the bay
 js/islands.js       island models, one per project kind
 js/terrain.js       the plan of the bay: the land's height function, island slots and the way in
@@ -23,7 +23,11 @@ js/util.js          noise, seeded random, curved-horizon shader patch
 vendor/             Three.js 0.187, GSAP 3.15 (+ScrollTrigger), Lenis 1.3, bundled and minified
 assets/fonts/       Big Shoulders and Public Sans (SIL OFL, licences beside them)
 assets/data/        letter outlines for the 3D "LANTERN BAY"
+assets/sky/         the night sky: star field, moon and cloud bank (generated images, drawn by the sky shader)
+assets/models/      the tall ship, as flat-coloured triangles (see tools/glb-to-facets.py)
+assets/paper.webp   paper grain laid over the chart
 assets/bay-poster.jpg  still render: no-WebGL fallback and link preview image
+tools/              not published: glb-to-facets.py turns a textured GLB into the small faceted format the bay loads
 projects.json       one entry per project
 projects/<slug>/    each project's files, with its own index.html
 functions/          Cloudflare Pages functions (video byte ranges for Safari)

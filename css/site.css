@@ -125,7 +125,7 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 .chart-sheet { position: absolute; inset: 0; overflow: hidden; color: var(--navy); background: var(--paper); border-radius: 2px; }
 .chart-land, .chart-ink, .chart-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* a sheet that lives rolled up: the light falls away toward each curl */
-.chart-sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: linear-gradient(90deg, rgba(96, 74, 30, 0.34), rgba(96, 74, 30, 0) 6%, rgba(96, 74, 30, 0) 94%, rgba(96, 74, 30, 0.34)); }
+.chart-sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: linear-gradient(90deg, rgba(96, 74, 30, 0.34), rgba(96, 74, 30, 0) 6%, rgba(96, 74, 30, 0) 94%, rgba(96, 74, 30, 0.34)), url(../assets/paper.webp) center / cover; }
 .chart-roll { position: absolute; top: -6px; bottom: -6px; width: 18px; border-radius: 9px; background: linear-gradient(90deg, #7f7048, #ece2c0 36%, #cfc195 60%, #74663f); }
 .chart-roll:first-of-type { left: -9px; }
 .chart-roll:last-of-type { right: -9px; }

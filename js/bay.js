@@ -9,6 +9,8 @@ import { makeLantern } from './lantern.js';
 import { makeLife, hullGeometry, ferryBody } from './life.js';
 
 const SUN_DIR = new THREE.Vector3(-0.55, 0.035, -0.84).normalize();
+// the moon rides over the open sea, where the sun went down, so its path lies along the last of the glow
+const MOON_AZ = Math.atan2(-0.84, -0.55), MOON_DIR = new THREE.Vector3(Math.cos(MOON_AZ), 0, Math.sin(MOON_AZ));
 
 const PALETTE = {
   zenith: ['#14295c', '#081335'],
@@ -27,12 +29,15 @@ function makeSky() {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uBelt: { value: new THREE.Color() },
     uGlow: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uSun: { value: SUN_DIR },
     uStars: { value: 0.4 }, uTime: { value: 0 }, uMist: { value: 0 },
+    // painted layers, each drawn only once its picture has arrived
+    uStarTex: { value: null }, uStarK: { value: 0 }, uMoonTex: { value: null }, uMoonK: { value: 0 }, uMoon: { value: MOON_DIR.clone() },
+    uCloudTex: { value: null }, uCloudK: { value: 0 }, uHorizon: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
     fragmentShader: `
-      uniform vec3 uZenith, uMid, uBelt, uGlow, uFog, uSun; uniform float uStars, uTime, uMist; varying vec3 vDir;
+      uniform vec3 uZenith, uMid, uBelt, uGlow, uFog, uSun, uMoon; uniform float uStars, uTime, uMist, uStarK, uMoonK, uCloudK, uHorizon; uniform sampler2D uStarTex, uMoonTex, uCloudTex; varying vec3 vDir;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       void main(){
         vec3 d = normalize(vDir); float y0 = d.y; float y = (y0 + 0.22) * 1.9;
@@ -49,6 +54,35 @@ function makeSky() {
         float h = hash(cell);
         float star = step(0.986, h) * smoothstep(0.32, 0.0, length(f)) * (0.6 + 0.4 * sin(uTime * (1.0 + h * 3.0) + h * 40.0));
         col += vec3(0.9, 0.93, 1.0) * star * uStars * smoothstep(0.18, 0.7, y) * (1.0 - uMist);
+        float az = atan(d.z, d.x), el = asin(clamp(y0, -1.0, 1.0));
+        float clear = (1.0 - uMist) * smoothstep(-0.2, 0.02, y0);
+        // The painted star field. Its Milky Way is tilted so that it climbs out of the open
+        // sea on the moon's side, where the keeper looks, and stands high over the land behind.
+        if (uStarK > 0.0) {
+          float lift = 0.2 * cos(az - atan(uMoon.z, uMoon.x) + 0.6);
+          vec2 suv = vec2(az / 1.5707963, (el + 0.27 + lift) / 0.675);
+          vec3 st = max(texture2D(uStarTex, suv).rgb - 0.04, 0.0) * (1.0 - smoothstep(0.88, 1.0, suv.y));
+          col += st * uStarK * uStars * 0.75 * clear;
+        }
+        // the moon, low over the sea, with a soft halo
+        float md = dot(d, uMoon);
+        if (uMoonK > 0.0 && md > 0.9) {
+          vec3 mr = normalize(cross(vec3(0.0, 1.0, 0.0), uMoon)), mu = cross(uMoon, mr);
+          vec2 mp = vec2(dot(d, mr), dot(d, mu)) / 0.036;
+          float seen = uMoonK * (1.0 - uMist);
+          col += vec3(0.62, 0.7, 0.95) * (pow(md, 900.0) * 0.3 + pow(md, 90.0) * 0.1) * seen;
+          if (max(abs(mp.x), abs(mp.y)) < 1.0) { vec4 m = texture2D(uMoonTex, mp * 0.5 + 0.5); col = mix(col, m.rgb * 1.5, m.a * seen); }
+        }
+        // A few faceted clouds standing on the sea's horizon, drifting slowly. They take the
+        // colour of the sky behind them, catch the last of the glow at dusk and the moon at night.
+        if (uCloudK > 0.0) {
+          vec2 cuv = vec2((az + uTime * 0.0012) / 1.5707963, (el - uHorizon - 0.008) / 0.13);
+          if (cuv.y > 0.0 && cuv.y < 1.0) {
+            float lum = texture2D(uCloudTex, cuv).r;
+            vec3 cc = mix(uMid * 0.75, uBelt * 1.1, lum) + uGlow * pow(sun, 3.0) * lum * 0.55 + vec3(0.5, 0.58, 0.8) * pow(max(md, 0.0), 24.0) * lum * 0.5 * uMoonK;
+            col = mix(col, cc, smoothstep(0.05, 0.2, lum) * 0.92 * uCloudK * (1.0 - uMist));
+          }
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -61,6 +95,7 @@ function makeSky() {
 }
 
 // ---------- water ----------
+const ISLES = 16; // how many islands can throw their lights on the water
 function makeWater(hmap, lanternPos) {
   const uniforms = {
     ...CURVE,
@@ -70,6 +105,8 @@ function makeWater(hmap, lanternPos) {
     uFog: { value: new THREE.Color() }, uFogNear: { value: 200 }, uFogFar: { value: 640 },
     uLantern: { value: lanternPos }, uLanternColor: { value: new THREE.Color('#ffb15a') }, uLanternI: { value: 1 },
     uSun: { value: SUN_DIR }, uSunI: { value: 1 },
+    uMoon: { value: MOON_DIR.clone() }, uMoonI: { value: 0 },
+    uIsles: { value: Array.from({ length: ISLES }, () => new THREE.Vector4()) }, uIsleI: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: false,
@@ -85,7 +122,8 @@ function makeWater(hmap, lanternPos) {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
-      uniform float uTime, uHExt, uLanternI, uSunI, uFogNear, uFogFar;
+      uniform float uTime, uHExt, uLanternI, uSunI, uFogNear, uFogFar, uMoonI, uIsleI;
+      uniform vec3 uMoon; uniform vec4 uIsles[${ISLES}];
       uniform sampler2D uHeight; uniform vec2 uHC;
       uniform vec3 uDeep, uShallow, uZenith, uBelt, uGlow, uFog, uLantern, uLanternColor, uSun;
       varying vec3 vW; varying float vDepthCam;
@@ -130,6 +168,26 @@ function makeWater(hmap, lanternPos) {
         col += uLanternColor * uLanternI * (spec * 1.3 / (1.0 + dist * 0.025) + pool * 0.035);
         vec3 Hs = normalize(uSun + V);
         col += uGlow * uSunI * pow(max(dot(n, Hs), 0.0), 420.0) * 2.5;
+        // the moon's path: a long broken run of silver toward the viewer
+        float mh = max(dot(n, normalize(uMoon + V)), 0.0);
+        col += vec3(0.8, 0.88, 1.0) * uMoonI * (pow(mh, 420.0) * 4.5 + pow(mh, 60.0) * 0.16);
+        // Each island's lamps and windows, drawn out on the water on the viewer's side of it
+        // and broken up by the ripples.
+        if (uIsleI > 0.0) {
+          float warm = 0.0;
+          for (int i = 0; i < ${ISLES}; i++) {
+            vec4 isl = uIsles[i];
+            if (isl.w <= 0.0) continue;
+            vec2 rel = p - isl.xy; float r = isl.z;
+            if (dot(rel, rel) > r * r * 20.0) continue;
+            vec2 toCam = normalize(cameraPosition.xz - isl.xy);
+            float along = dot(rel, toCam), side = dot(rel, vec2(-toCam.y, toCam.x));
+            float cols = pow(0.5 + 0.5 * cos(side * 15.0 / r + isl.x), 4.0);
+            float dash = smoothstep(0.34, 0.6, n2(vec2(side * 0.8, along * 2.4 - uTime * 0.45) + isl.xy));
+            warm += isl.w * smoothstep(r * 0.72, r * 1.02, along) * exp(-(along - r) / (r * 0.85)) * exp(-side * side / (r * r * 0.15)) * (0.12 + 0.88 * cols) * (0.15 + 0.85 * dash);
+          }
+          col += vec3(1.0, 0.5, 0.17) * warm * uIsleI * 0.65;
+        }
 
         // from high above, the sea reads by its swell and a few whitecaps
         float high = smoothstep(40.0, 140.0, cameraPosition.y);
@@ -455,6 +513,16 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   lantern.light.getWorldPosition(flameWorld);
 
   const water = makeWater(heightTexture(), flameWorld);
+  // the painted sky: each layer shows once its picture is in, and the sky is whole without them
+  const layers = { stars: 0, moon: 0, clouds: 0 };
+  const paint = (url, key, uniform, mirror) => new THREE.TextureLoader().load(url, tex => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    if (mirror) tex.wrapS = THREE.MirroredRepeatWrapping;
+    sky.uniforms[uniform].value = tex; layers[key] = 1;
+  });
+  paint('assets/sky/stars.webp', 'stars', 'uStarTex', true);
+  paint('assets/sky/moon.webp', 'moon', 'uMoonTex', false);
+  paint('assets/sky/clouds.webp', 'clouds', 'uCloudTex', true);
   scene.add(water.mesh);
 
   await step(0.38);
@@ -476,6 +544,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     hit.userData.index = i;
     scene.add(hit);
     islands.push({ ...isl, slot, project, hit, lift: 0 });
+    if (islands.length <= ISLES) water.uniforms.uIsles.value[islands.length - 1].set(slot.x, slot.z, slot.r, 1);
     await step(0.44 + 0.36 * (i + 1) / SLOTS.length);
   }
   // one warm light answers the pointer: hovering an island turns the lantern's attention to it
@@ -497,6 +566,8 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   // gulls, chimney smoke, buoys, the jetty and the rest of what makes the bay look lived in
   const life = makeLife({ spots: town.spots, flame: flameWorld });
   life.objects.forEach(o => scene.add(o));
+  // the tall ship at anchor throws its lamps on the water like an island does
+  water.uniforms.uIsles.value[ISLES - 1].set(life.ship.x, life.ship.z, 5.5, 0.7);
   clear.push(...life.clear);
 
   makeTrees(hi ? 7600 : 3600, clear).forEach(t => scene.add(t));
@@ -561,12 +632,22 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     // it. The headlands should; the letters are kept back for the end of the run in.
     if (letters[0].visible !== rig.mist < 0.999) letters.forEach(l => { l.visible = rig.mist < 0.999; });
     su.uStars.value = 0.25 + d * 0.9;
+    // The moon comes out with the night. Seen from the lantern the curved sea's horizon sits
+    // low, so the moon sits lower with it; from the water it rides a little above the sea.
+    const high = smoothstep(2, 30, rig.py);
+    MOON_DIR.y = lerp(0.075, -0.03, high);
+    su.uHorizon.value = lerp(-0.012, -0.112, high);
+    su.uMoon.value.copy(MOON_DIR).normalize();
+    su.uMoonK.value = layers.moon * smoothstep(0.35, 0.9, d);
+    su.uStarK.value = layers.stars; su.uCloudK.value = layers.clouds;
     const wu = water.uniforms;
     wu.uZenith.value.copy(su.uZenith.value); wu.uBelt.value.copy(su.uBelt.value); wu.uGlow.value.copy(su.uGlow.value);
     wu.uFog.value.copy(su.uFog.value);
     wu.uFogNear.value = fog.near = rig.fogNear; wu.uFogFar.value = fog.far = rig.fogFar;
     mixHex(PALETTE.deep, d, wu.uDeep.value); mixHex(PALETTE.shallow, d, wu.uShallow.value);
-    wu.uSunI.value = 1 - d * 0.8;
+    wu.uSunI.value = 1 - d * 0.94;
+    wu.uMoon.value.copy(su.uMoon.value); wu.uMoonI.value = su.uMoonK.value * (1 - rig.mist);
+    wu.uIsleI.value = lerp(0.55, 1, d) * (1 - 0.6 * rig.mist);
     fog.color.copy(su.uFog.value);
     hemi.intensity = lerp(1.0, 0.42, d);
     hemi.color.copy(c1.set('#87a2d8').lerp(c2.set('#40569a'), d));
