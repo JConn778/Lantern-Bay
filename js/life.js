@@ -191,7 +191,7 @@ function sparks(r, flame) {
 }
 
 // ---------- channel buoys: red to one side of the way in, green to the other ----------
-const BUOYS = [
+export const BUOYS = [
   [-99, -200, 0], [-75, -200, 1], [-102, -162, 0], [-80, -162, 1], [-106, -129, 0], [-84, -129, 1],
   [-109, -68, 0], [-83, -76, 1], [-129, -22, 0], [-58, 13, 0], [-29, -6, 1],
 ];
@@ -222,8 +222,9 @@ function buoys(r) {
 }
 
 // ---------- the town's jetty, and the boats moored off it ----------
+export const JETTY_X = -41;
 function jetty(r) {
-  const JX = -41;
+  const JX = JETTY_X;
   let shore = 32; while (shore > 5 && height(JX, shore) > 0.05) shore -= 0.25; // where the south shore meets the water here
   const z0 = shore + 1.6, z1 = shore - 9, wood = std('#7a5c3e'), dark = std('#4a3424');
   const parts = [new THREE.BoxGeometry(1.05, 0.08, z0 - z1)];

@@ -5,6 +5,7 @@
 import * as THREE from '../vendor/three.min.js';
 import { gsap } from '../vendor/motion.min.js';
 import { APPROACH } from './terrain.js';
+import { makeChart } from './chart.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -52,6 +53,7 @@ async function main() {
     root.classList.remove('is-loading');
     putAwayLamp();
     $('#log').inert = false;
+    $('.log-inner').prepend($('#log-title')); // the chart needs the bay: the dated list takes its place
     document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) { a.href = p.app ?? p.href; a.target = '_blank'; a.rel = 'noopener'; } else a.replaceWith(a.textContent); });
     return;
   }
@@ -169,16 +171,39 @@ async function run(bay, projects) {
     if (!reduced) gsap.fromTo(sign.children, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05, delay: 0.25 });
   }
 
-  // ---- the Tide log: every island by date, for anyone who would rather read than look ----
-  const logToggle = $('#log-toggle');
+  // ---- the Tide log: the keeper's chart of the bay, for anyone who would rather read a map than look for an island ----
+  const logToggle = $('#log-toggle'), chartEl = $('#chart'), logInner = $('.log-inner');
+  const chart = makeChart(chartEl, {
+    isles: islands.map(isl => ({ slug: isl.project.slug, name: isl.project.short || isl.project.title, date: isl.project.date, note: isl.project.note, x: isl.slot.x, z: isl.slot.z, r: isl.slot.r })),
+    spare: bay.slots.filter(s => !islands.some(isl => isl.slot === s)),
+    houses: bay.houses,
+    // the lantern's light on the chart lies where the keeper is looking
+    heading: () => ({ yaw: view.g > 0.5 ? G.b : view.yaw, half: Math.atan(halfTan() / view.zoom * bay.size.w / bay.size.h) }),
+  });
   function toggleLog(on = !root.classList.contains('is-log')) {
     if (on === root.classList.contains('is-log')) return;
     root.classList.toggle('is-log', on);
     log.inert = !on;
     logToggle.setAttribute('aria-expanded', on);
-    if (on) $('#log-title').closest('.log-inner').scrollTop = 0;
+    if (!on) return;
+    chart.open();
+    // on a small screen the chart is wider than the window: start over the islands and the lantern
+    logInner.scrollTop = 0; logInner.scrollLeft = (logInner.scrollWidth - logInner.clientWidth) * 0.7;
+    if (reduced) return;
+    // it unrolls from the middle, its two rolls running out to the edges
+    const half = chartEl.offsetWidth / 2, rolls = chartEl.querySelectorAll('.chart-roll'), unroll = { duration: 0.85, ease: 'expo.out' };
+    gsap.fromTo(chartEl.querySelector('.chart-sheet'), { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', clearProps: 'clipPath', ...unroll });
+    gsap.fromTo(rolls[0], { x: half }, { x: 0, ...unroll });
+    gsap.fromTo(rolls[1], { x: -half }, { x: 0, ...unroll });
   }
   logToggle.addEventListener('click', () => toggleLog());
+  $('#log-close').addEventListener('click', () => { toggleLog(false); logToggle.focus(); });
+  log.addEventListener('click', e => {
+    const isle = e.target.closest('.isle');
+    if (isle) { e.preventDefault(); toggleLog(false); go(indexOf(isle.dataset.slug)); }
+    else if (e.target === log || e.target === logInner) toggleLog(false); // a click on the bay behind rolls it up
+  });
+  new ResizeObserver(() => { if (root.classList.contains('is-log')) chart.open(); }).observe(chartEl);
   $('#replay').addEventListener('click', () => { toggleLog(false); fly(); });
 
   // ---- looking around ----
@@ -410,6 +435,7 @@ async function run(bay, projects) {
     root.classList.add('is-keeper');
     hint.textContent = coarse ? 'You keep the lantern. Drag to look around the bay, and tap an island to raise your spyglass.' : 'You keep the lantern. Move the pointer to look around the bay, and click an island to raise your spyglass.';
     pointer.travel = 0;
+    chart.prepare();
     if (!acted) hintTimer = setTimeout(() => root.classList.add('is-idle'), 10000);
     sync();
   }

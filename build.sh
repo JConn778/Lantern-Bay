@@ -133,10 +133,10 @@ for line in open(extra):
     src = json.loads(line)
     if src["slug"] in by_slug:
         # A placeholder island for this project already exists: the project's repo
-        # supplies the page, cover and text; the placeholder keeps its island model
-        # and board name unless the repo sets its own.
+        # supplies the page, cover and text; the placeholder keeps its island model,
+        # board name and the keeper's note on the chart unless the repo sets its own.
         local = by_slug[src["slug"]]
-        for key in ("short", "island"):
+        for key in ("short", "island", "note"):
             if key in local and key not in src:
                 src[key] = local[key]
         # The card's "Launch the app" link: the repo's own `app` wins; otherwise the
