@@ -17,6 +17,7 @@ import { househalf } from './islands/househalf.js';
 import { dartmap } from './islands/dartmap.js';
 import { trivianight } from './islands/trivianight.js';
 import { chessgarden } from './islands/chessgarden.js';
+import { mansion } from './islands/mansion.js';
 
 function islet(slot) {
   const g = new THREE.Group();
@@ -35,7 +36,7 @@ function islet(slot) {
   });
 }
 
-const KINDS = { stadium, lookout, tribal, flipyard, comic, stoa, sorting, focus, boardwalk, chessgarden, halftime, househalf, dartmap, trivianight };
+const KINDS = { stadium, lookout, tribal, flipyard, comic, stoa, sorting, focus, boardwalk, chessgarden, halftime, househalf, dartmap, trivianight, mansion };
 
 // Models are built in their own frame (the terrain under their slot unturned), then
 // the whole island, with its lights, clearings and camera angle, turns by slot.rot

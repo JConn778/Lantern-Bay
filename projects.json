@@ -228,5 +228,21 @@
     "island": {
       "kind": "stadium"
     }
+  },
+  {
+    "slug": "mark-tank",
+    "title": "Mark Tank",
+    "blurb": "A pitch game. Pitch a business to five AI investors, haggle against the clock, then take a deal or walk away, and see where the company stands five years on. In Spot the Fraud, an AI founder does the pitching and the players decide whether to invest.",
+    "tags": [
+      "pitch game",
+      "negotiation",
+      "AI investors"
+    ],
+    "date": "2026-12-10",
+    "short": "Mark Tank",
+    "note": "pitch, haggle, see year five",
+    "island": {
+      "kind": "mansion"
+    }
   }
 ]

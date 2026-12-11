@@ -34,7 +34,7 @@ const PLAN = [
   { x: -60, z: -17, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 },             // FriendBets
   { x: -148, z: -13, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                          // Chess Coach
   { x: -23, z: -67, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                           // the stadium
-  { x: -98, z: 2, r: 7, top: 1.4, plat: 0.5, seed: 53 },                                                 // wooded, waiting for a project
+  { x: -98, z: 2, r: 7, top: 1.4, plat: 0.58, seed: 53 },                                                // Mark Tank, the mansion in the woods
 ];
 // bearing 0 is north (-z), increasing clockwise seen from above
 // Every model was composed to be seen from about 0.55 rad round from +z (its

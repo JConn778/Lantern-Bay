@@ -95,7 +95,7 @@ function makeSky() {
 }
 
 // ---------- water ----------
-const ISLES = 16; // how many islands can throw their lights on the water
+const ISLES = 17; // the islands' lights on the water, then the ramp's lamps and the tall ship's (the last two)
 function makeWater(hmap, lanternPos) {
   const uniforms = {
     ...CURVE,
