@@ -81,6 +81,7 @@ async function run(bay, projects) {
   const P = (b, r, y, out = new THREE.Vector3()) => out.set(Math.sin(b) * r, y, -Math.cos(b) * r);
   const MID = bay.centre; // the middle of the water
   const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = -52 * DEG, GLASS_R = 3;
+  const NIGHT = 0.82; // how far into the night the keeper keeps watch: moonlit, the islands lit
   const CLEAR = { fogNear: 70, fogFar: 560, mist: 0, far: 2000, roll: 0 }; // the air once you have arrived: a thin evening haze that greys the far shore
   const ZOOM_MAX = 3; // how far the scroll wheel brings the far islands in
   const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1, zoom: 1, zoomTo: 1, pitch: PITCH, pvel: 0, ax: 0, ay: 0 };
@@ -112,7 +113,7 @@ async function run(bay, projects) {
     Object.assign(rig, CLEAR, {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
       fov: Math.exp(lerp(Math.log(2 * Math.atan(halfTan() / view.zoom) / DEG), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
-      focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(lerp(1.0, 0.5, smooth(1, ZOOM_MAX, view.zoom)), 1.8, g), dusk: lerp(0.5, 0.4, g),
+      focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(lerp(1.0, 0.5, smooth(1, ZOOM_MAX, view.zoom)), 1.8, g), dusk: lerp(NIGHT, NIGHT - 0.15, g),
       fogNear: lerp(CLEAR.fogNear, 200, g), fogFar: lerp(CLEAR.fogFar, 640, g), // the spyglass sees through the haze
       glass: g, sx: lerp(MID.x, sun.x, g), sz: lerp(MID.z, sun.z, g), sr: lerp(140, 15, g), cx: MID.x, cz: MID.z, cr0: 150, ck: 0.0042,
     });
@@ -399,7 +400,7 @@ async function run(bay, projects) {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, roll,
       fov: lerp(lerp(lerp((wide ? 62 : 80) - 12 * near, wide ? 46 : 60, rise), 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.42, 0.44, c), blur: lerp(lerp(lerp(0.9, 1.2, rise), 2.0, th), 1.0, c),
       shadowEvery: th > 0 ? 1 : 6, // on the run in the sun stands still and little moves: its shadows keep
-      dusk: lerp(0.16, 0.5, smooth(S_TURN - 60, S_UP, d)), ignite: 1, glass: 0, sx: MID.x, sz: MID.z, sr: 140, lift: -1,
+      dusk: lerp(0.16, NIGHT, smooth(S_TURN - 60, S_UP, d)), ignite: 1, glass: 0, sx: MID.x, sz: MID.z, sr: 140, lift: -1,
       fogNear: lerp(6, CLEAR.fogNear, lift * lift), fogFar, mist: 1 - lift, far: Math.min(CLEAR.far, fogFar * 1.04),
       // out at sea the horizon curves round the camera; inside the bay it settles on the middle of the water
       cx: lerp(cam.x, MID.x, settle), cz: lerp(cam.z, MID.z, settle), cr0: lerp(220, 150, settle), ck: lerp(0.0012, 0.0042, settle),

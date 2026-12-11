@@ -16,7 +16,7 @@ const PALETTE = {
   zenith: ['#14295c', '#081335'],
   mid: ['#4069b0', '#1a2f66'],
   belt: ['#a7a8d2', '#4d4f86'],
-  glow: ['#f6a35e', '#3c3f7c'],
+  glow: ['#f6a35e', '#2e4f7e'], // at night, the moon's cool light low over the sea
   fog: ['#7d8fc0', '#27325e'],
   deep: ['#11405c', '#0a2238'],
   shallow: ['#2f7480', '#1b4d5e'],
@@ -70,17 +70,17 @@ function makeSky() {
           vec3 mr = normalize(cross(vec3(0.0, 1.0, 0.0), uMoon)), mu = cross(uMoon, mr);
           vec2 mp = vec2(dot(d, mr), dot(d, mu)) / 0.036;
           float seen = uMoonK * (1.0 - uMist);
-          col += vec3(0.62, 0.7, 0.95) * (pow(md, 900.0) * 0.3 + pow(md, 90.0) * 0.1) * seen;
-          if (max(abs(mp.x), abs(mp.y)) < 1.0) { vec4 m = texture2D(uMoonTex, mp * 0.5 + 0.5); col = mix(col, m.rgb * 1.5, m.a * seen); }
+          col += vec3(0.62, 0.7, 0.95) * (pow(md, 900.0) * 0.3 + pow(md, 90.0) * 0.12 + pow(md, 16.0) * 0.05) * seen;
+          if (max(abs(mp.x), abs(mp.y)) < 1.0) { vec4 m = texture2D(uMoonTex, mp * 0.5 + 0.5); col = mix(col, (0.3 + 0.7 * m.rgb) * vec3(1.3, 1.28, 1.2), m.a * seen); }
         }
         // A few faceted clouds standing on the sea's horizon, drifting slowly. They take the
         // colour of the sky behind them, catch the last of the glow at dusk and the moon at night.
         if (uCloudK > 0.0) {
-          vec2 cuv = vec2((az + uTime * 0.0012) / 1.5707963, (el - uHorizon - 0.008) / 0.13);
+          vec2 cuv = vec2((az + uTime * 0.0012) / 1.5707963, (el - uHorizon - 0.006) / 0.085);
           if (cuv.y > 0.0 && cuv.y < 1.0) {
             float lum = texture2D(uCloudTex, cuv).r;
-            vec3 cc = mix(uMid * 0.75, uBelt * 1.1, lum) + uGlow * pow(sun, 3.0) * lum * 0.55 + vec3(0.5, 0.58, 0.8) * pow(max(md, 0.0), 24.0) * lum * 0.5 * uMoonK;
-            col = mix(col, cc, smoothstep(0.05, 0.2, lum) * 0.92 * uCloudK * (1.0 - uMist));
+            vec3 cc = mix(uZenith * 0.9, mix(uMid, uBelt, 0.35) * 0.95, lum) + uGlow * pow(sun, 3.0) * lum * 0.55 + vec3(0.55, 0.62, 0.85) * pow(max(md, 0.0), 14.0) * lum * 0.75 * uMoonK;
+            col = mix(col, cc, smoothstep(0.05, 0.2, lum) * 0.88 * uCloudK * (1.0 - uMist));
           }
         }
         gl_FragColor = vec4(col, 1.0);
@@ -157,7 +157,8 @@ function makeWater(hmap, lanternPos) {
         float fres = 0.03 + 0.6 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
         vec3 R = reflect(-V, n);
         vec2 hz = normalize(R.xz + 1e-5); float sunAz = max(dot(hz, normalize(uSun.xz)), 0.0);
-        vec3 sky = mix(uBelt, uZenith, smoothstep(0.0, 0.6, R.y));
+        vec3 belt = mix(mix(uBelt, uZenith * 1.5, 0.6), uBelt, clamp(uSunI, 0.0, 1.0));
+        vec3 sky = mix(belt, uZenith, smoothstep(0.0, 0.6, R.y));
         sky = mix(sky, uGlow, pow(sunAz, 5.0) * (1.0 - smoothstep(0.0, 0.3, R.y)));
         vec3 col = mix(base, sky, fres);
 
@@ -170,7 +171,7 @@ function makeWater(hmap, lanternPos) {
         col += uGlow * uSunI * pow(max(dot(n, Hs), 0.0), 420.0) * 2.5;
         // the moon's path: a long broken run of silver toward the viewer
         float mh = max(dot(n, normalize(uMoon + V)), 0.0);
-        col += vec3(0.8, 0.88, 1.0) * uMoonI * (pow(mh, 420.0) * 4.5 + pow(mh, 60.0) * 0.16);
+        col += vec3(0.8, 0.88, 1.0) * uMoonI * (pow(mh, 420.0) * 5.0 + pow(mh, 110.0) * 0.9 + pow(mh, 24.0) * 0.07);
         // Each island's lamps and windows, drawn out on the water on the viewer's side of it
         // and broken up by the ripples.
         if (uIsleI > 0.0) {
@@ -638,7 +639,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     MOON_DIR.y = lerp(0.075, -0.03, high);
     su.uHorizon.value = lerp(-0.012, -0.112, high);
     su.uMoon.value.copy(MOON_DIR).normalize();
-    su.uMoonK.value = layers.moon * smoothstep(0.35, 0.9, d);
+    su.uMoonK.value = layers.moon * smoothstep(0.35, 0.78, d);
     su.uStarK.value = layers.stars; su.uCloudK.value = layers.clouds;
     const wu = water.uniforms;
     wu.uZenith.value.copy(su.uZenith.value); wu.uBelt.value.copy(su.uBelt.value); wu.uGlow.value.copy(su.uGlow.value);
