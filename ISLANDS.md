@@ -336,3 +336,27 @@ lamp by the couch.
 turns over.
 
 *Built.*
+
+---
+
+## 15. Mark Tank: The Mansion in the Woods
+
+**The project.** A pitch game: pitch a business to five AI investors, haggle
+against the clock, then take a deal or walk away, and see where the company
+stands five years on. In Spot the Fraud, an AI founder does the pitching and
+the players decide whether to invest. Started 2026-12-10.
+
+**The idea.** The investors' house, where the pitch is made.
+
+**The scene.** A modern mansion of stone, glass and dark timber among the trees,
+with a pool and a helicopter on the lawn. On the terrace, five empty leather
+chairs in an arc face one brass mark, a briefcase left on it, and an easel
+holds a chart that climbs. A speedboat at the dock. No people, no faces and no
+show branding: the investors are only their empty chairs.
+
+**At night.** The glass front and the upper windows glow, a spotlight on a stand
+lights the mark, the pool and the helipad lights shine.
+
+**Motion.** A fin circles the island; the speedboat rocks at the dock.
+
+*Built: `mansion.js`.*
