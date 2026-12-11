@@ -293,7 +293,7 @@ async function run(bay, projects) {
   }).filter(Boolean);
 
   const ahead = new THREE.Vector3(), far = new THREE.Vector3(), back = new THREE.Vector3();
-  const flight = { t: 0, th: 0, c: 0 };
+  const flight = { t: 0, th: 0, c: 0, r: 0 };
   let tl = null;
   function flightFrame() {
     const { th, c } = flight, u = uAt(flight.t), d = u * LEN;
@@ -324,7 +324,7 @@ async function run(bay, projects) {
       cam.lerp(P(YAW0, EYE_R, EYE, far), c);
       tgt.copy(K).lerp(P(YAW0, EYE_R + FAR * Math.cos(PITCH), EYE - FAR * Math.sin(PITCH), far), c);
     }
-    keeper.raise(smooth(0.55, 1, th));
+    keeper.raise(flight.r);
     keeper.show(c < 0.4);
     const fogFar = lerp(lerp(92, 138, smooth(48, 128, d)), CLEAR.fogFar, lift * lift);
     Object.assign(rig, {
@@ -342,14 +342,16 @@ async function run(bay, projects) {
     gsap.killTweensOf(view); gsap.killTweensOf(G);
     if (view.open >= 0) { islands[view.open].focus(false); history.replaceState('', '', location.pathname + location.search); }
     Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 });
-    Object.assign(flight, { t: 0, th: 0, c: 0 });
+    Object.assign(flight, { t: 0, th: 0, c: 0, r: 0 });
     sign.inert = true;
     root.classList.remove('is-glass', 'is-keeper');
     root.classList.add('is-flying');
     keeper.group.rotation.y = Math.PI - YAW0;
     tl = gsap.timeline({ onUpdate: flightFrame, onComplete: land })
       .to(flight, { t: FLY, duration: FLY, ease: 'none' })
-      .to(flight, { th: 1, duration: 2.3, ease: 'sine.inOut' }, '+=0.35')
+      // face to face, the keeper reaches for the spyglass on their belt; it comes up to their eye as the view circles behind
+      .to(flight, { r: 1, duration: 2.5, ease: 'none' }, '+=0.15')
+      .to(flight, { th: 1, duration: 2.7, ease: 'sine.inOut' }, '<0.35')
       .to(flight, { c: 1, duration: 1.25, ease: 'power2.inOut' });
     flightFrame();
   }
