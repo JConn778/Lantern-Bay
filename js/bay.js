@@ -557,6 +557,9 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     mixHex(PALETTE.belt, d, su.uBelt.value); mixHex(PALETTE.glow, d, su.uGlow.value); mixHex(PALETTE.fog, d, su.uFog.value);
     su.uFog.value.lerp(su.uBelt.value, 0.45 * rig.mist); // mist is paler than clear-air haze
     su.uMist.value = rig.mist;
+    // In full mist a far thing still shows, as a pale shape against the darker sky above
+    // it. The headlands should; the letters are kept back for the end of the run in.
+    if (letters[0].visible !== rig.mist < 0.999) letters.forEach(l => { l.visible = rig.mist < 0.999; });
     su.uStars.value = 0.25 + d * 0.9;
     const wu = water.uniforms;
     wu.uZenith.value.copy(su.uZenith.value); wu.uBelt.value.copy(su.uBelt.value); wu.uGlow.value.copy(su.uGlow.value);

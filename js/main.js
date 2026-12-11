@@ -270,11 +270,13 @@ async function run(bay, projects) {
   const nearest = (x, z) => { let best = Infinity, k = 0; samples.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < best) { best = d; k = i; } }); return k / NP * LEN; };
   const S_UP = nearest(run.at(-1).x, run.at(-1).z); // where the run ends and the climb begins
   const S_TURN = nearest(-113, -13.5); // the last turn, onto the leg along the south shore
-  // speed by how far along you are: flat out across open water, easing through the
-  // bay, a held breath under the tribal council, and settling in front of the keeper
+  // Speed by how far along you are, in units a second. The eye rides 1.25 above the
+  // water, so a unit reads as about a metre and these are a jet ski's speeds: near
+  // 90 km/h across open water, 65 through the bay, 35 under the tribal council.
+  // Only the rise up the lantern, which is no longer a ride, goes quicker.
   const tribal = islands.find(isl => isl.project.island?.kind === 'tribal');
   const S_TRIBAL = tribal ? nearest(tribal.slot.x, tribal.slot.z) : -1e3;
-  const SPEED = [[0, 88], [95, 86], [150, 64], [S_TRIBAL - 26, 55], [S_TRIBAL - 5, 31], [S_TRIBAL + 7, 32], [S_TRIBAL + 32, 55], [S_UP - 20, 55], [S_UP + 8, 42], [LEN, 32]].filter(([d]) => d >= 0).sort((a, b) => a[0] - b[0]);
+  const SPEED = [[0, 25], [50, 24], [95, 19], [S_TRIBAL - 30, 18], [S_TRIBAL - 8, 9.5], [S_TRIBAL + 6, 10], [S_TRIBAL + 30, 18], [S_UP - 24, 18], [S_UP + 6, 24], [LEN, 22]].filter(([d]) => d >= 0).sort((a, b) => a[0] - b[0]);
   const speedAt = d => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < d) k++; const [d0, v0] = SPEED[k - 1], [d1, v1] = SPEED[k]; return lerp(v0, v1, smooth(d0, d1, d)); };
   const pace = d => speedAt(d) * lerp(0.3, 1, smooth(0, 18, LEN - d));
   const NT = 1200, clock = new Float32Array(NT + 1);
@@ -283,26 +285,27 @@ async function run(bay, projects) {
   const uAt = t => { let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clock[m] <= t) lo = m; else hi = m; } return Math.min(1, (lo + (t - clock[lo]) / (clock[hi] - clock[lo])) / NT); };
   // The islands the eye goes to on the way in, by date-order slot, and how far it
   // turns to each. It finds one as it comes out of the mist ahead, holds it until
-  // it is abeam, and comes back to the water in front.
-  const glances = [[1, 0.8, 52, 20], [5, 0.96, 44, 26], [9, 0.72, 34, 20]].map(([slot, turn, lead, tail]) => {
+  // it is abeam, and comes back to the water in front. The last is off the outside
+  // of the final turn, so the eye swings from it straight onto the lantern.
+  const glances = [[1, 0.8, 40, 14], [5, 0.96, 40, 24], [9, 0.74, 26, 18], [12, 0.6, 25, 9]].map(([slot, turn, lead, tail]) => {
     const isl = islands.find(k => k.slot === bay.slots[slot]);
     return isl && { at: isl.focusPoint, turn, from: nearest(isl.slot.x, isl.slot.z) - lead, to: nearest(isl.slot.x, isl.slot.z) + tail };
   }).filter(Boolean);
 
   const ahead = new THREE.Vector3(), far = new THREE.Vector3(), back = new THREE.Vector3();
-  const flight = { t: 0, th: 0, c: 0 };
+  const flight = { t: 0, th: 0, c: 0, r: 0 };
   let tl = null;
   function flightFrame() {
     const { th, c } = flight, u = uAt(flight.t), d = u * LEN;
     const wide = bay.size.w / bay.size.h > 1.25;
     // the mist thins a little inside the bay, and lifts for good on the last leg
     const lift = smooth(S_TURN - 18, S_TURN + 46, d);
-    const rise = smooth(S_UP - 12, LEN - 6, d), settle = smooth(120, 200, d);
+    const rise = smooth(S_UP - 12, LEN - 6, d), settle = smooth(78, 158, d);
     let roll = 0, near = 0;
     if (th <= 0) {
       path.getPointAt(u, cam);
       // the eye rests on the water a second or so ahead
-      const look = Math.min(46, Math.max(14, pace(d) * 0.8));
+      const look = Math.min(46, Math.max(16, pace(d) * 1.1));
       path.getPointAt(Math.min(1, u + look / LEN), ahead);
       tgt.set(ahead.x, lerp(cam.y - 0.035 * look, ahead.y, rise), ahead.z);
       for (const g of glances) {
@@ -313,7 +316,7 @@ async function run(bay, projects) {
       tgt.lerp(far.copy(LAMP).lerp(K, smooth(S_UP + 16, LEN - 8, d)), smooth(S_UP - 4, S_UP + 22, d));
       // lean into the turns, and ride a light chop
       path.getTangentAt(Math.max(0, u - 5 / LEN), back); path.getTangentAt(Math.min(1, u + 5 / LEN), far);
-      roll = Math.max(-0.16, Math.min(0.16, (back.z * far.x - back.x * far.z) * 0.55)) * (1 - rise);
+      roll = Math.max(-0.085, Math.min(0.085, (back.z * far.x - back.x * far.z) * 0.3)) * (1 - rise);
       cam.y += (0.05 * Math.sin(flight.t * 8.3) + 0.03 * Math.sin(flight.t * 13.1 + 1)) * (1 - rise) * !reduced;
     } else {
       // circle the keeper from face to face round to over the shoulder, then step into their place
@@ -321,9 +324,9 @@ async function run(bay, projects) {
       cam.lerp(P(YAW0, EYE_R, EYE, far), c);
       tgt.copy(K).lerp(P(YAW0, EYE_R + FAR * Math.cos(PITCH), EYE - FAR * Math.sin(PITCH), far), c);
     }
-    keeper.raise(smooth(0.55, 1, th));
+    keeper.raise(flight.r);
     keeper.show(c < 0.4);
-    const fogFar = lerp(lerp(92, 138, smooth(90, 170, d)), CLEAR.fogFar, lift * lift);
+    const fogFar = lerp(lerp(92, 138, smooth(48, 128, d)), CLEAR.fogFar, lift * lift);
     Object.assign(rig, {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z, roll,
       fov: lerp(lerp(lerp((wide ? 62 : 80) - 12 * near, wide ? 46 : 60, rise), 38, th), keeperFov(), c), focus: lerp(0.5, 0.44, c), range: lerp(0.42, 0.44, c), blur: lerp(lerp(lerp(0.9, 1.2, rise), 2.0, th), 1.0, c),
@@ -339,14 +342,16 @@ async function run(bay, projects) {
     gsap.killTweensOf(view); gsap.killTweensOf(G);
     if (view.open >= 0) { islands[view.open].focus(false); history.replaceState('', '', location.pathname + location.search); }
     Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 });
-    Object.assign(flight, { t: 0, th: 0, c: 0 });
+    Object.assign(flight, { t: 0, th: 0, c: 0, r: 0 });
     sign.inert = true;
     root.classList.remove('is-glass', 'is-keeper');
     root.classList.add('is-flying');
     keeper.group.rotation.y = Math.PI - YAW0;
     tl = gsap.timeline({ onUpdate: flightFrame, onComplete: land })
       .to(flight, { t: FLY, duration: FLY, ease: 'none' })
-      .to(flight, { th: 1, duration: 2.3, ease: 'sine.inOut' }, '+=0.35')
+      // face to face, the keeper reaches for the spyglass on their belt; it comes up to their eye as the view circles behind
+      .to(flight, { r: 1, duration: 2.5, ease: 'none' }, '+=0.15')
+      .to(flight, { th: 1, duration: 2.7, ease: 'sine.inOut' }, '<0.35')
       .to(flight, { c: 1, duration: 1.25, ease: 'power2.inOut' });
     flightFrame();
   }

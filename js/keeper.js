@@ -9,7 +9,7 @@
 //   keeper.update(t)   idle: breathing, a slow look about, the lamp's flicker
 //   keeper.headYaw     turn of the head in radians, for tracking
 //   keeper.setLight(k) strength of the staff's lamp, 1 is normal
-//   keeper.raise(k)    0 to 1: brings the spyglass from his belt up to his eye
+//   keeper.raise(k)    0 to 1: his left hand goes down to the spyglass on his belt, draws it, and carries it up to his eye
 //   keeper.show(on)    hides him without taking his lamp out of the scene's light count
 
 import { THREE, mat, glow, beam } from './islands/kit.js';
@@ -134,17 +134,14 @@ export function makeKeeper({ light = 1 } = {}) {
   for (const s of [-1, 1]) put(wrench, box(0.022, 0.04, 0.014), steel, s * 0.027, -0.13, 0);
   put(wrench, box(0.05, 0.05, 0.02), leather, 0, 0.1, -0.005);
 
-  // left hip: spyglass, keys and pouch
-  const spyglass = parent => {
-    const s = pivot(parent);
-    put(s, cyl(0.034, 0.034, 0.12, 7), leather);
-    for (const y of [-0.07, 0.07]) put(s, cyl(0.04, 0.04, 0.035, 7), brass, 0, y, 0);
-    put(s, cyl(0.028, 0.028, 0.06, 7), brass, 0, 0.115, 0);
-    return s;
-  };
-  const beltGlass = spyglass(torso);
-  beltGlass.position.set(0.13, 0.84 - 0.62, 0.31);
-  put(beltGlass, box(0.09, 0.04, 0.02), leather, 0, 0.02, -0.03);
+  // left hip: spyglass, keys and pouch. There is one spyglass: it hangs in a loop on
+  // his belt until his hand carries it to his eye, its draw tube sliding out on the way.
+  const BELT = new THREE.Vector3(0.13, 0.84 - 0.62, 0.31);
+  const spyglass = pivot(torso, BELT.x, BELT.y, BELT.z);
+  put(spyglass, cyl(0.034, 0.034, 0.12, 7), leather);
+  for (const y of [-0.07, 0.07]) put(spyglass, cyl(0.04, 0.04, 0.035, 7), brass, 0, y, 0);
+  const tube = put(spyglass, cyl(0.028, 0.028, 0.09, 7), brass, 0, 0.1, 0);
+  put(torso, box(0.09, 0.04, 0.02), leather, BELT.x, BELT.y + 0.02, BELT.z - 0.03);
   const keys = pivot(torso, 0.21, 0.74 - 0.62, 0.3);
   put(keys, box(0.025, 0.13, 0.012), leather, 0, 0.1, -0.01);
   put(keys, new THREE.TorusGeometry(0.035, 0.008, 4, 8), keyIron);
@@ -171,7 +168,7 @@ export function makeKeeper({ light = 1 } = {}) {
     return { arm: a, fore, hand: pivot(fore, 0, -0.32, 0) };
   };
   const L = arm(1), R = arm(-1);
-  const REST = { a: [0, 0, 0.3], f: [-0.3, 0, -0.12] }, UP = { a: [-1.75, 0, -0.5], f: [-1.25, 0, 0] }; // left arm: at his side, and spyglass to the eye
+  const REST = { a: [0, 0, 0.3], f: [-0.3, 0, -0.12] }; // left arm at his side
   R.arm.rotation.set(-0.55, 0, -0.2);
   R.fore.rotation.x = -1.6; // hand at chest height, so the lamp stands clear above his head
 
@@ -201,12 +198,8 @@ export function makeKeeper({ light = 1 } = {}) {
     H(cyl(0.044, 0.044, 0.062), glass, s * 0.078, 1.865, 0.215, [Math.PI / 2 - 0.2, 0, 0]);
     H(box(0.02, 0.05, 0.04), brass, s * 0.228, 1.86, 0.02);
   }
-  // the spyglass at his eye, shown once the arm is up
-  const eyeGlass = spyglass(head);
-  eyeGlass.position.set(0.075, 1.695 - 1.45, 0.3);
-  eyeGlass.rotation.x = Math.PI / 2;
-  eyeGlass.scale.setScalar(1.25);
-  eyeGlass.visible = false;
+  // where the spyglass sits at his left eye, in the head's own space
+  const EYE = new THREE.Vector3(0.075, 1.695 - 1.45, 0.3), LEVEL = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 
   // backpack with a rolled chart across the top
   const backpack = pivot(torso, 0, 1.3 - 0.62, -0.27);
@@ -238,16 +231,52 @@ export function makeKeeper({ light = 1 } = {}) {
   lit(group);
 
   const base = staff.light.intensity;
-  let level = light, shown = true;
-  const pose = (o, a, b, k) => o.rotation.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+  let level = light, shown = true, lift = 0;
+
+  // Reaching for the spyglass. The left arm is two bones, shoulder to elbow to hand:
+  // reach() turns them so the hand comes to a point in the torso's space, the elbow
+  // kept out and down.
+  const SHOULDER = L.arm.position.clone(), UPPER = L.fore.position.length(), LOWER = L.hand.position.length();
+  const DOWN = new THREE.Vector3(0, -1, 0), POLE = new THREE.Vector3(0.8, -0.5, -0.35);
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion();
+  function reach(target, qa, qf) {
+    const d = v1.copy(target).sub(SHOULDER), dist = Math.min(d.length(), UPPER + LOWER - 0.004);
+    d.normalize();
+    const cos = (UPPER * UPPER + dist * dist - LOWER * LOWER) / (2 * UPPER * dist), sin = Math.sqrt(Math.max(0, 1 - cos * cos));
+    const out = v2.copy(POLE).addScaledVector(d, -POLE.dot(d)).normalize();
+    const elbow = v3.copy(d).multiplyScalar(UPPER * cos).addScaledVector(out, UPPER * sin);
+    const fore = v2.copy(d).multiplyScalar(dist).sub(elbow).normalize();
+    qa.setFromUnitVectors(DOWN, v1.copy(elbow).normalize());
+    qf.setFromUnitVectors(DOWN, fore.applyQuaternion(q1.copy(qa).invert()));
+  }
+  const restA = new THREE.Quaternion().setFromEuler(new THREE.Euler(...REST.a)), restF = new THREE.Quaternion().setFromEuler(new THREE.Euler(...REST.f));
+  const qa = new THREE.Quaternion(), qf = new THREE.Quaternion(), eyeQ = new THREE.Quaternion(), eyeP = new THREE.Vector3(), at2 = new THREE.Vector3(), grip = new THREE.Vector3();
+  const HOLD_BELT = new THREE.Vector3(0.035, 0.07, 0.06), HOLD_EYE = new THREE.Vector3(0.07, -0.06, 0.02); // the hand, measured from the spyglass
+  const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // three beats: the hand goes to the belt, draws the spyglass up out of its loop, and carries it to his eye
+  const GRASP = 0.3, DRAWN = 0.42;
+  function carry() {
+    const drawn = ease(GRASP, DRAWN, lift), up = ease(DRAWN, 1, lift), arc = Math.sin(Math.PI * up);
+    // the eye end of the carry follows his head, wherever it is turned
+    eyeP.copy(EYE).applyQuaternion(head.quaternion).add(head.position);
+    eyeQ.copy(head.quaternion).multiply(LEVEL);
+    spyglass.position.copy(BELT);
+    spyglass.position.y += 0.07 * drawn;
+    spyglass.position.lerp(eyeP, up);
+    spyglass.position.x += 0.05 * arc; spyglass.position.z += 0.14 * arc; // out round his chest
+    spyglass.quaternion.identity().slerp(eyeQ, up);
+    spyglass.scale.setScalar(1 + 0.25 * up);
+    tube.position.y = 0.1 + 0.065 * ease(0.45, 1, up);
+    reach(at2.copy(spyglass.position).add(grip.copy(HOLD_BELT).lerp(HOLD_EYE, up)), qa, qf);
+    const k = ease(0, GRASP, lift);
+    L.arm.quaternion.copy(restA).slerp(qa, k);
+    L.fore.quaternion.copy(restF).slerp(qf, k);
+  }
   const keeper = {
     group, staff, eye: 1.72, headYaw: 0,
     parts: { head, torso, backpack, leftLeg, rightLeg, leftArm: L.arm, rightArm: R.arm, leftForearm: L.fore, rightForearm: R.fore, leftHand: L.hand, rightHand: R.hand },
     setLight(k) { level = k; },
-    raise(k) {
-      pose(L.arm, REST.a, UP.a, k); pose(L.fore, REST.f, UP.f, k);
-      eyeGlass.visible = k > 0.6; beltGlass.visible = !eyeGlass.visible;
-    },
+    raise(k) { lift = k; carry(); },
     show(on) {
       if (on === shown) return;
       shown = on;
@@ -258,7 +287,10 @@ export function makeKeeper({ light = 1 } = {}) {
       if (!shown) return;
       const b = Math.sin(t * 1.5);
       torso.scale.set(1 + 0.008 * b, 1 + 0.01 * b, 1 + 0.02 * b);
-      head.rotation.set(0.02 * b, keeper.headYaw + 0.1 * Math.sin(t * 0.37), 0);
+      // he looks down to his hip as he reaches, and up again as the spyglass comes away
+      const glance = Math.sin(Math.PI * Math.min(1, lift / 0.5));
+      head.rotation.set(0.02 * b + 0.36 * glance, keeper.headYaw + 0.1 * Math.sin(t * 0.37) * (1 - glance) + 0.28 * glance, 0);
+      if (lift > 0) carry();
       staff.light.intensity = base * level * (1 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 2.1));
     },
   };
