@@ -569,6 +569,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   life.objects.forEach(o => scene.add(o));
   // the tall ship at anchor throws its lamps on the water like an island does
   water.uniforms.uIsles.value[ISLES - 1].set(life.ship.x, life.ship.z, 5.5, 0.7);
+  water.uniforms.uIsles.value[ISLES - 2].set(life.ramp.lip.x, life.ramp.lip.z, 3.2, 0.55); // the ramp's two lamps
   clear.push(...life.clear);
 
   makeTrees(hi ? 7600 : 3600, clear).forEach(t => scene.add(t));

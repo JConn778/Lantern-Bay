@@ -5,7 +5,7 @@
 // each and none of it sits on an island or in the way of the arrival.
 import * as THREE from '../vendor/three.min.js';
 import { rng, curve } from './util.js';
-import { height, slope, inland, LANTERN, SLOTS, APPROACH } from './terrain.js';
+import { height, slope, inland, LANTERN, SLOTS, APPROACH, RAMP } from './terrain.js';
 
 const std = (color, o = {}) => curve(new THREE.MeshStandardMaterial({ color, roughness: 0.82, flatShading: true, ...o }));
 const offIslands = (x, z, gap) => SLOTS.every(s => Math.hypot(x - s.x, z - s.z) > s.r + gap);
@@ -193,7 +193,7 @@ function sparks(r, flame) {
 // ---------- channel buoys: red to one side of the way in, green to the other ----------
 export const BUOYS = [
   [-99, -200, 0], [-75, -200, 1], [-102, -162, 0], [-80, -162, 1], [-106, -129, 0], [-84, -129, 1],
-  [-109, -68, 0], [-83, -76, 1], [-129, -22, 0], [-58, 13, 0], [-29, -6, 1],
+  [-109, -68, 0], [-83, -76, 1], [-57.3, -37.2, 0], [-49.9, -46.6, 1], [-47.8, -29.8, 0], [-40.4, -39.2, 1],
 ];
 function buoys(r) {
   const parts = [new THREE.CylinderGeometry(0.3, 0.36, 0.34, 8), new THREE.CylinderGeometry(0.05, 0.05, 0.7, 5), new THREE.ConeGeometry(0.17, 0.3, 6)];
@@ -219,6 +219,53 @@ function buoys(r) {
     lamps.instanceColor.needsUpdate = true;
   }
   return { meshes: [body, lamps], update };
+}
+
+// ---------- the jump ramp at the end of the way in ----------
+// A timber ski-jump on pilings, square to the lantern on the keeper's line of sight. The
+// run in goes up it and off the lip, and the jump is what carries you up to the keeper.
+// Its deck curves up from the water and is steepest at the lip, which is painted in the
+// buoys' red and white and lit by a lamp either side.
+export function rampProfile(u) { return RAMP.h * u * u; } // height of the deck at u, 0 at the foot to 1 at the lip
+function jumpRamp() {
+  const L = RAMP.r0 - RAMP.r1, W = RAMP.w, N = 10, DIP = 0.45, SEABED = -3.6;
+  const parts = [];
+  const box = (sx, sy, sz, x, y, z, rz, color, ry = 0) => {
+    const g = new THREE.BoxGeometry(sx, sy, sz);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz)), new THREE.Vector3(1, 1, 1)));
+    const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    parts.push(g.index ? g.toNonIndexed() : g);
+  };
+  const yAt = x => rampProfile(x / L) - DIP * (1 - x / L);
+  for (let i = 0; i < N; i++) {
+    const x0 = L * i / N, x1 = L * (i + 1) / N, y0 = yAt(x0), y1 = yAt(x1), len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    box(len + 0.04, 0.24, W, mx, my - 0.12, 0, a, i % 2 ? '#9b6b3e' : '#8a5d35'); // deck planks
+    for (const z of [-W / 2, W / 2]) box(len + 0.04, 0.3, 0.22, mx, my + 0.2, z, a, '#5e3e24'); // side rails
+    // pilings and the bracing between them, wherever the deck stands clear of the water
+    if (y1 > 0.2) for (const z of [-W / 2 + 0.25, W / 2 - 0.25]) {
+      const h = y1 - SEABED; box(0.32, h, 0.32, x1, SEABED + h / 2, z, 0, '#4a3220');
+      if (i > 0 && yAt(x0) > 0.2) { const b = Math.hypot(x1 - x0, y1 - 0.4); box(b, 0.14, 0.16, mx, (y1 - 0.2) / 2 + 0.1, z, Math.atan2(y1 - 0.4, x1 - x0), '#4a3220'); }
+    }
+  }
+  // the lip, in red and white
+  const yl = yAt(L), al = Math.atan2(yAt(L) - yAt(L - 0.2), 0.2);
+  for (let k = 0; k < 6; k++) box(0.34, 0.36, W / 6, L - 0.1, yl - 0.05, -W / 2 + W / 12 + k * W / 6, al, k % 2 ? '#f2efe8' : '#c4372b');
+  // a lamp post either side of the lip
+  for (const z of [-W / 2 - 0.7, W / 2 + 0.7]) { box(0.16, yl + 0.95 - SEABED, 0.16, L - 1.2, (yl + 0.95 + SEABED) / 2, z, 0, '#2d2a28'); box(0.42, 0.1, 0.42, L - 1.2, yl + 0.97, z, 0, '#2d2a28'); }
+  const body = new THREE.Mesh(THREE.mergeGeometries(parts), std('#ffffff', { vertexColors: true }));
+  body.castShadow = true; body.receiveShadow = true;
+  const lampGeo = THREE.mergeGeometries([-1, 1].map(sg => { const g = new THREE.BoxGeometry(0.3, 0.36, 0.3); g.translate(L - 1.2, yl + 0.75, sg * (W / 2 + 0.7)); return g; }));
+  const lamps = new THREE.Mesh(lampGeo, curve(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb45e').multiplyScalar(1.7) })));
+  const group = new THREE.Group(); group.add(body, lamps);
+  // stand it at its foot, pointing at the lantern
+  const fx = Math.sin(RAMP.a) * RAMP.r0, fz = -Math.cos(RAMP.a) * RAMP.r0;
+  group.position.set(fx, 0, fz);
+  group.rotation.y = Math.atan2(-Math.cos(RAMP.a), -Math.sin(RAMP.a));
+  const lip = { x: Math.sin(RAMP.a) * RAMP.r1, z: -Math.cos(RAMP.a) * RAMP.r1 };
+  return { group, lip };
 }
 
 // ---------- the town's jetty, and the boats moored off it ----------
@@ -354,9 +401,9 @@ function tallShip() {
 
 export function makeLife({ spots, flame }) {
   const r = rng(77);
-  const mist = mistBanks(r), birds = gulls(r), chimneys = smoke(spots, r), glow = sparks(r, flame), marks = buoys(r), pier = jetty(r), ship = tallShip();
+  const mist = mistBanks(r), birds = gulls(r), chimneys = smoke(spots, r), glow = sparks(r, flame), marks = buoys(r), pier = jetty(r), ship = tallShip(), ramp = jumpRamp();
   const keepOff = (x, z) => Math.abs(x - pier.x) < 3 && z > pier.z1 - 2 && z < pier.z0 + 1;
-  const objects = [...mist.banks, birds.mesh, chimneys.points, glow.points, ...marks.meshes, ...pier.meshes, rocks(r, keepOff), reeds(r, keepOff), ship.group];
+  const objects = [...mist.banks, birds.mesh, chimneys.points, glow.points, ...marks.meshes, ...pier.meshes, rocks(r, keepOff), reeds(r, keepOff), ship.group, ramp.group];
   const tint = new THREE.Color();
   // air: { fog, dusk, glass, scale } — the scene's haze, how far into dusk it is, how far the
   // spyglass is raised, and how many pixels one unit covers at one unit's distance
@@ -373,5 +420,5 @@ export function makeLife({ spots, flame }) {
     chimneys.uniforms.uColor.value.set('#c3c8d6').multiplyScalar(1 - 0.5 * dusk);
     glow.uniforms.uNight.value = Math.min(1, Math.max(0, (dusk - 0.2) / 0.25)); // fireflies come out as the light goes
   }
-  return { objects, update, clear: pier.clear, ship };
+  return { objects, update, clear: pier.clear, ship, ramp };
 }

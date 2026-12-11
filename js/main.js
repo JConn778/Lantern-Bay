@@ -4,7 +4,8 @@
 // links, the back button and the Tide log all drive the same thing.
 import * as THREE from '../vendor/three.min.js';
 import { gsap } from '../vendor/motion.min.js';
-import { APPROACH } from './terrain.js';
+import { APPROACH, RAMP } from './terrain.js';
+import { rampProfile } from './life.js';
 import { makeChart } from './chart.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -321,24 +322,29 @@ async function run(bay, projects) {
   // ---- arrival ----
   // Far out at sea in a mist, low on the water and fast, heading straight for the
   // mouth of the bay. The headlands and then the islands come out of the mist either
-  // side: you run down the channel between them, swing in close under the tribal
-  // council, hook round the lower islands and turn east along the south shore. Only
-  // there does the mist lift on the lantern and the letters. Then up the lantern's
-  // side, and face to face with its keeper.
+  // side: you run down the channel between them and swing in close under the tribal
+  // council, then turn southeast between the lower islands. Only there does the mist
+  // lift, on the lantern, the letters and the ramp dead ahead. Up the ramp, off its
+  // lip, and the jump carries you up to the top of the lantern, face to face with its
+  // keeper.
   const K = new THREE.Vector3(0, EYE - 0.55, 0); // the keeper, about chest height
   const LAMP = new THREE.Vector3(0, 19, 0);
   const SEA = 1.25; // how high the eye rides above the water
   const run = APPROACH.map(([x, z]) => new THREE.Vector3(x, SEA, z));
-  const climb = [[-37, 6.5, 2.4], [-28.5, 5, 8], [-21.5, 2, 16.5], [-15.5, -1.5, 24.4], [-10, -3.6, 29.2]].map(([x, z, y]) => new THREE.Vector3(x, y, z));
-  const ctrl = [...run, ...climb, P(YAW0, 6.8, K.y + 1)];
+  // up the deck, which lies on the keeper's line of sight (RAMP.a is YAW0)
+  const deck = [0.45, 0.78, 1].map(u => P(RAMP.a, RAMP.r0 - (RAMP.r0 - RAMP.r1) * u, SEA + rampProfile(u) - 0.45 * (1 - u)));
+  // and off the lip, in an arc that tops out face to face with the keeper
+  const FACE = P(YAW0, 6.8, K.y + 1), lipY = SEA + RAMP.h;
+  const air = [31, 24.5, 18, 12].map(r => P(YAW0, r, FACE.y - (FACE.y - lipY) * ((r - 6.8) / (RAMP.r1 - 6.8)) ** 2));
+  const ctrl = [...run, ...deck, ...air, FACE];
   const path = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
   path.arcLengthDivisions = 2400;
   const LEN = path.getLength();
   // how far along the path (in its own units of length) it comes nearest a point
   const NP = 800, samples = path.getSpacedPoints(NP);
   const nearest = (x, z) => { let best = Infinity, k = 0; samples.forEach((q, i) => { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < best) { best = d; k = i; } }); return k / NP * LEN; };
-  const S_UP = nearest(run.at(-1).x, run.at(-1).z); // where the run ends and the climb begins
-  const S_TURN = nearest(-113, -13.5); // the last turn, onto the leg along the south shore
+  const S_UP = nearest(run.at(-1).x, run.at(-1).z); // the foot of the ramp: the run ends and the climb begins
+  const S_TURN = nearest(-68, -43); // the last turn, onto the leg down to the ramp
   // Speed by how far along you are, in units a second. The eye rides 1.25 above the
   // water, so a unit reads as about a metre and these are a jet ski's speeds: near
   // 90 km/h across open water, 65 through the bay, 35 under the tribal council.
@@ -354,9 +360,9 @@ async function run(bay, projects) {
   const uAt = t => { let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (clock[m] <= t) lo = m; else hi = m; } return Math.min(1, (lo + (t - clock[lo]) / (clock[hi] - clock[lo])) / NT); };
   // The islands the eye goes to on the way in, by date-order slot, and how far it
   // turns to each. It finds one as it comes out of the mist ahead, holds it until
-  // it is abeam, and comes back to the water in front. The last is off the outside
-  // of the final turn, so the eye swings from it straight onto the lantern.
-  const glances = [[1, 0.8, 40, 14], [5, 0.96, 40, 24], [9, 0.74, 26, 18], [12, 0.6, 25, 9]].map(([slot, turn, lead, tail]) => {
+  // it is abeam, and comes back to the water in front. The last is passed in the
+  // final turn, so the eye comes off it onto the lantern and the ramp ahead.
+  const glances = [[1, 0.8, 40, 14], [5, 0.96, 40, 24], [9, 0.74, 26, 14]].map(([slot, turn, lead, tail]) => {
     const isl = islands.find(k => k.slot === bay.slots[slot]);
     return isl && { at: isl.focusPoint, turn, from: nearest(isl.slot.x, isl.slot.z) - lead, to: nearest(isl.slot.x, isl.slot.z) + tail };
   }).filter(Boolean);
@@ -381,7 +387,7 @@ async function run(bay, projects) {
         const w = g.turn * smooth(g.from, g.from + 20, d) * (1 - smooth(g.to - 18, g.to, d));
         if (w > 0) { tgt.lerp(g.at, w); near = Math.max(near, w); }
       }
-      // rising up the lantern, the eye goes to its flame and then to its keeper
+      // up the ramp and into the air, the eye goes to the lantern's flame and then to its keeper
       tgt.lerp(far.copy(LAMP).lerp(K, smooth(S_UP + 16, LEN - 8, d)), smooth(S_UP - 4, S_UP + 22, d));
       // lean into the turns, and ride a light chop
       path.getTangentAt(Math.max(0, u - 5 / LEN), back); path.getTangentAt(Math.min(1, u + 5 / LEN), far);

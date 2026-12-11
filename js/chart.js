@@ -7,7 +7,7 @@
 //   const chart = makeChart(el, { isles, spare, houses, heading });
 //   chart.prepare()   samples the height field a little at a time, ahead of need
 //   chart.open()      draws it for the size it has now; call again after a resize
-import { height, LANTERN, SIGN, APPROACH } from './terrain.js';
+import { height, LANTERN, SIGN, APPROACH, RAMP } from './terrain.js';
 import { BUOYS, JETTY_X } from './life.js';
 
 const X0 = -222, Z0 = -222, SPAN = 272; // the square of the world the chart shows: the bay and its mouth
@@ -103,6 +103,10 @@ export function makeChart(el, { isles, spare = [], houses = [], heading }) {
     for (const [x, z, side] of BUOYS) svg('circle', { cx: X(x), cy: Y(z), r: 2.4 * size / 752, class: side ? 'chart-buoy is-green' : 'chart-buoy' });
     let shore = 32; while (shore > 5 && height(JETTY_X, shore) > 0.05) shore -= 0.25;
     svg('line', { x1: X(JETTY_X), y1: Y(shore + 1.6), x2: X(JETTY_X), y2: Y(shore - 9), class: 'chart-jetty' });
+    // the jump ramp at the end of the way in
+    const rx = r => X(Math.sin(RAMP.a) * r), ry = r => Y(-Math.cos(RAMP.a) * r);
+    svg('line', { x1: rx(RAMP.r0), y1: ry(RAMP.r0), x2: rx(RAMP.r1), y2: ry(RAMP.r1), class: 'chart-jetty chart-ramp' });
+    for (let j = 0; j <= 6; j++) { const r = RAMP.r0 + (RAMP.r1 - RAMP.r0) * j / 6; taken.push(boxOf(rx(r) - 9, ry(r) - 9, 18, 18)); }
     const hs = Math.max(1.6, 0.9 * s);
     for (const h of houses) svg('rect', { x: X(h.x) - hs / 2, y: Y(h.z) - hs / 2, width: hs, height: hs, class: 'chart-house' });
 

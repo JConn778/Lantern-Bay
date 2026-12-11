@@ -45,11 +45,14 @@ export const SLOTS = PLAN.map(s => ({ ...s, rot: Math.atan2(-s.x, -s.z) - FRONT 
 export const LANTERN = { x: 0, z: 0, top: 5 };
 
 // The way in off the sea, at water level: straight down the channel between the
-// two columns of islands, in close under the tribal council, round the lower
-// islands and east along the south shore to the foot of the lantern. Whatever
-// floats in the bay keeps clear of it.
-export const APPROACH = [[-87, -252], [-87, -218], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-85, -46.5],
-  [-93, -41.5], [-104, -38.5], [-114, -35], [-120, -27], [-120, -18.5], [-113, -13.5], [-98, -12.5], [-84, -10.5], [-72, -4], [-62, 3.5], [-48, 6.5]];
+// two columns of islands and in close under the tribal council, then southeast
+// between Inkscape and Faves n' Saves and straight down the keeper's line of sight
+// to the foot of the jump ramp. Whatever floats in the bay keeps clear of it.
+export const APPROACH = [[-87, -252], [-87, -218], [-88, -185], [-91, -160], [-94, -140], [-95, -118], [-99, -104], [-105.5, -93], [-106, -84], [-99, -74], [-91, -64], [-84.5, -54], [-80, -46.5],
+  [-68, -43], [-52.0, -40.6], [-47.3, -36.9], [-41.8, -32.6]];
+// The jump ramp, on that same line, the bearing the keeper looks out along: its foot in
+// the water at r0 from the lantern, its lip at r1 and h above the water.
+export const RAMP = { a: -52 * Math.PI / 180, r0: 53, r1: 37, h: 4.6, w: 5.2 };
 
 function islandHeight(x, z, s) {
   let dx = x - s.x, dz = z - s.z;
