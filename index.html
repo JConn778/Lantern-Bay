@@ -41,7 +41,19 @@
 
   <nav class="log" id="log" aria-labelledby="log-title" inert>
     <div class="log-inner">
-      <h2 id="log-title">Tide log</h2>
+      <div class="chart" id="chart">
+        <div class="chart-sheet">
+          <canvas class="chart-land" aria-hidden="true"></canvas>
+          <svg class="chart-ink" aria-hidden="true"></svg>
+          <div class="chart-title">
+            <h2 id="log-title">Tide log</h2>
+            <p>The bay as its keeper has charted it. Pick an island to raise the spyglass on it.</p>
+          </div>
+          <div class="chart-marks"></div>
+          <button type="button" class="chart-close" id="log-close" aria-label="Roll up the chart"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+        </div>
+        <span class="chart-roll" aria-hidden="true"></span><span class="chart-roll" aria-hidden="true"></span>
+      </div>
       <ol id="log-list" class="log-list">
         <noscript>
           <li><time datetime="2026-12-08">December 8, 2026</time><a href="projects/playoff-by-committee/">Fantasy Football Playoff By Committee</a></li>

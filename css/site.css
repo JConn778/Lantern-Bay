@@ -1,5 +1,6 @@
 @font-face { font-family: "Big Shoulders"; src: url("../assets/fonts/big-shoulders.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Public Sans"; src: url("../assets/fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mynerve"; src: url("../assets/fonts/mynerve.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Public Sans"; src: url("../assets/fonts/public-sans-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 
 :root {
@@ -114,17 +115,69 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 .sign :focus-visible { outline-color: var(--buoy); }
 
 /* ---------- the Tide log: every island by date ---------- */
-.log { position: fixed; z-index: 8; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: linear-gradient(90deg, rgba(8, 15, 38, 0), rgba(8, 15, 38, 0.93) 22%); opacity: 0; visibility: hidden; transform: translateX(24px); transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s; }
-.is-log .log { opacity: 1; visibility: visible; transform: none; transition: opacity 0.5s var(--ease-out), transform 0.7s var(--ease-out); }
-.log-inner { height: 100%; overflow: auto; overscroll-behavior: contain; padding: 88px clamp(20px, 3.4vw, 48px) 40px clamp(96px, 9vw, 140px); }
-.log h2 { font-size: clamp(48px, 5vw, 72px); text-transform: uppercase; letter-spacing: 0.01em; margin-bottom: 20px; }
-.log-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(201, 211, 234, 0.35); }
+/* The Tide log: the keeper's chart, unrolled over the bay. Printed lettering is the
+   signage face in navy ink; what the keeper has pencilled on it is in their own hand. */
+.log { position: fixed; z-index: 8; inset: 0; background: rgba(6, 12, 32, 0.76); opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0s 0.35s; }
+.is-log .log { opacity: 1; visibility: visible; transition: opacity 0.4s ease; }
+.log-inner { height: 100%; overflow: auto; overscroll-behavior: contain; display: grid; justify-content: safe center; justify-items: center; align-content: start; gap: 12px; padding: 74px 24px 18px; }
+/* --u scales every mark with the sheet, so the chart reads the same at any size */
+.chart { --paper: #ded2ac; --pencil: #3a3d52; --size: max(600px, min(100vw - 48px, 100dvh - 148px, 980px)); --u: calc(var(--size) / 752); position: relative; width: var(--size); height: var(--size); filter: drop-shadow(0 26px 28px rgba(2, 6, 20, 0.62)); }
+.chart-sheet { position: absolute; inset: 0; overflow: hidden; color: var(--navy); background: var(--paper); border-radius: 2px; }
+.chart-land, .chart-ink, .chart-marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* a sheet that lives rolled up: the light falls away toward each curl */
+.chart-sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: linear-gradient(90deg, rgba(96, 74, 30, 0.34), rgba(96, 74, 30, 0) 6%, rgba(96, 74, 30, 0) 94%, rgba(96, 74, 30, 0.34)); }
+.chart-roll { position: absolute; top: -6px; bottom: -6px; width: 18px; border-radius: 9px; background: linear-gradient(90deg, #7f7048, #ece2c0 36%, #cfc195 60%, #74663f); }
+.chart-roll:first-of-type { left: -9px; }
+.chart-roll:last-of-type { right: -9px; }
+.chart-title { position: absolute; left: calc(34 * var(--u)); top: calc(24 * var(--u)); max-width: calc(280 * var(--u)); }
+.chart-title h2 { font-size: calc(56 * var(--u)); text-transform: uppercase; }
+.chart-title p { margin: calc(9 * var(--u)) 0 0; font: 400 max(12px, calc(14 * var(--u)))/1.42 var(--text); color: var(--navy-2); }
+.chart-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: rgba(38, 50, 90, 0.55); transition: color 0.25s ease, background-color 0.25s ease; }
+.chart-close svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.chart-close:hover { color: var(--navy); background: rgba(20, 35, 74, 0.09); }
+.chart :focus-visible { outline-color: var(--buoy); }
+
+.isle { position: absolute; width: 0; height: 0; color: var(--navy); text-decoration: none; }
+.isle-spot { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; transition: box-shadow 0.2s ease, background-color 0.2s ease; }
+.isle-tag { position: absolute; display: grid; justify-items: center; width: max-content; max-width: calc(152 * var(--u)); text-align: center; text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper); }
+.isle[data-side="right"] .isle-tag { justify-items: start; text-align: left; }
+.isle[data-side="left"] .isle-tag { justify-items: end; text-align: right; }
+.isle-tag b { font: 800 calc(14 * var(--u))/1 var(--display); letter-spacing: 0.05em; text-transform: uppercase; text-wrap: balance; transition: color 0.2s ease; }
+/* the day it was charted shows when you point at it, so the sheet stays clear */
+.isle-tag time { position: absolute; top: calc(100% + 2px); padding: 2px 5px; white-space: nowrap; font: 500 11px/1.1 var(--text); color: var(--navy-2); font-variant-numeric: tabular-nums; text-shadow: none; background: var(--paper); border-radius: 2px; opacity: 0; transition: opacity 0.2s ease; }
+.isle:hover time, .isle:focus-visible time { opacity: 1; }
+.isle:hover, .isle:focus-visible { z-index: 2; }
+.isle-tag.is-wide { max-width: calc(214 * var(--u)); }
+.isle-tag.is-wide .isle-note { max-width: calc(210 * var(--u)); }
+.isle-note { margin-top: calc(3 * var(--u)); max-width: calc(120 * var(--u)); font: 400 calc(16 * var(--u))/1.04 "Mynerve", "Segoe Print", "Bradley Hand", cursive; color: var(--pencil); text-wrap: balance; }
+.isle:hover .isle-spot, .isle:focus-visible .isle-spot { background: rgba(255, 181, 98, 0.34); box-shadow: 0 0 0 2px var(--buoy); }
+.isle:hover b, .isle:focus-visible b { color: var(--buoy); }
+.isle:focus-visible { outline: none; }
+.chart-note { position: absolute; margin: 0; width: max-content; max-width: calc(150 * var(--u)); font: 400 calc(19 * var(--u))/1.02 "Mynerve", "Segoe Print", "Bradley Hand", cursive; color: var(--pencil); text-wrap: balance; pointer-events: none; text-shadow: 0 0 3px var(--paper), 0 0 5px var(--paper); }
+
+.chart-way { fill: none; stroke: var(--buoy); stroke-width: 1.2; stroke-dasharray: 5 5; opacity: 0.62; }
+.chart-buoy { fill: var(--buoy); }
+.chart-buoy.is-green { fill: #2c6a4e; }
+.chart-jetty { stroke: var(--navy); stroke-width: 1.7; }
+.chart-house { fill: var(--navy); opacity: 0.72; }
+.chart-sign { font-family: var(--display); font-weight: 800; fill: var(--buoy); }
+.chart-rose circle { fill: none; stroke: var(--navy); stroke-width: 1; opacity: 0.55; }
+.chart-rose-needle { fill: var(--paper); stroke: var(--navy); stroke-width: 1; stroke-linejoin: round; }
+.chart-rose-north { fill: var(--navy); }
+.chart-rose text { font-family: var(--display); font-weight: 800; fill: var(--navy); }
+.chart-lantern { fill: var(--buoy); stroke: var(--paper); stroke-width: 1.5; }
+.chart-flame { fill: var(--flame); }
+.chart-tie { fill: none; stroke: var(--pencil); stroke-width: 1.1; stroke-linecap: round; opacity: 0.78; }
+
+/* the dated list stands in for the chart only where there is no bay to chart */
+.log-list, .log-note { display: none; }
+.no-webgl .log-list { display: block; list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(201, 211, 234, 0.35); }
 .log-list li { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 16px 0; border-bottom: 1px solid rgba(201, 211, 234, 0.35); }
 .log-list time { font: 500 13px/1.3 var(--text); color: var(--mist); font-variant-numeric: tabular-nums; }
 .log-list a, .log-list div { font: 700 24px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none; }
 .log-list a:hover { color: var(--flame); }
 .log-list p { margin: 8px 0 0; max-width: 52ch; font: 400 14px/1.5 var(--text); text-transform: none; letter-spacing: 0; color: var(--mist); }
-.log-note { margin: 18px 0 20px; color: var(--mist); font-style: italic; }
+.no-webgl .log-note { display: block; margin: 18px 0 20px; color: var(--mist); font-style: italic; }
 .replay { font: 500 14px/1 var(--text); color: var(--mist); padding: 10px 0; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 .replay:hover { color: var(--enamel); }
 
@@ -136,15 +189,16 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
   .sign-blurb { font-size: 15px; margin-bottom: 12px; }
   .sign-tags { margin-bottom: 16px; }
   .sign-nav { margin-top: 16px; padding-top: 10px; }
-  .log { background: rgba(8, 15, 38, 0.95); }
-  .log-inner { padding-left: clamp(20px, 3.4vw, 48px); }
+  .log-inner { padding: 66px 14px 14px; }
   .mark { font-size: 19px; }
 }
 
 .no-webgl .boards, .no-webgl .loader, .no-webgl .glass, .no-webgl .sign, .no-webgl .hint, .no-webgl #log-toggle, .no-webgl .replay { display: none; }
 .no-webgl, .no-webgl body { overflow: auto; height: auto; }
-.no-webgl .log { position: relative; width: auto; opacity: 1; visibility: visible; transform: none; background: linear-gradient(rgba(8, 15, 38, 0.2), rgba(8, 15, 38, 0.92) 40vh); }
-.no-webgl .log-inner { height: auto; overflow: visible; max-width: 720px; padding: 40vh clamp(20px, 3.4vw, 48px) 60px; }
+.no-webgl .log { position: relative; inset: auto; opacity: 1; visibility: visible; background: linear-gradient(rgba(8, 15, 38, 0.2), rgba(8, 15, 38, 0.92) 40vh); }
+.no-webgl .log-inner { display: block; height: auto; overflow: visible; max-width: 720px; padding: 40vh clamp(20px, 3.4vw, 48px) 60px; }
+.no-webgl .chart { display: none; }
+.no-webgl .log-inner > h2 { font-size: clamp(48px, 5vw, 72px); text-transform: uppercase; margin-bottom: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
   .board span, .go svg, .sign, .log, .glass, .hint { transition: none; }

@@ -12,7 +12,7 @@ Scrolling sails the camera from island to island.
 
 ```
 index.html          the bay (reads projects.json)
-css/site.css        page styles: signs, name boards, tide log
+css/site.css        page styles: signs, name boards, the tide log chart
 js/main.js          scroll, intro, name boards, hover, reduced-motion and phone paths
 js/bay.js           the Three.js scene: sky, water, lantern, letters, trees, town, boats, post
 js/life.js          what makes the bay look lived in: mist, gulls, smoke, buoys, the jetty, rocks, reeds, fireflies
