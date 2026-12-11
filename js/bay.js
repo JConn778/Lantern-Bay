@@ -334,7 +334,7 @@ function makeBoats() {
   const lane = pts => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
   const east = lane([[-48, -128], [-62, -131], [-78, -126], [-80, -100], [-77, -75], [-62, -72.5], [-48, -75], [-46, -100]]); // round the two islands east of the channel
   const west = lane([[-140, -80], [-160, -84], [-174, -74], [-177, -52], [-174, -30], [-160, -22], [-140, -27], [-136, -52]]); // round the two under the west shore
-  const sea = lane([[-6, -64], [-18, -86], [-33, -108], [-39, -136], [-36, -168], [-8, -186], [60, -178], [120, -186], [60, -198], [-10, -202], [-50, -188], [-30, -140], [-24, -112], [-9, -90], [1, -66]]); // out past the east headland and back
+  const sea = lane([[-9, -82], [-20, -90], [-33, -108], [-39, -136], [-36, -168], [-8, -186], [60, -178], [120, -186], [60, -198], [-10, -202], [-50, -188], [-30, -140], [-24, -112], [-10, -96], [-2, -84]]); // out past the east headland and back
   const routes = [
     { path: east, speed: 2.4, phase: 0.1, color: '#f2efe8' },
     { path: east, speed: 2.4, phase: 0.62, color: '#c9433a' },

@@ -27,13 +27,13 @@ const PLAN = [
   { x: -62, z: -87, r: 7.5, top: 2.4, plat: 0.36, seed: 3, ox: -46, oz: -22 },                           // Scout
   { x: -117, z: -88, r: 8, top: 1.1, plat: 0.6, seed: 11, ground: 'sand', ox: -42, oz: 6 },              // Survivor
   { x: -115, z: -57, r: 7.5, top: 1.4, plat: 0.6, seed: 5, ground: 'paving', ox: -26, oz: 26 },          // Mutha Flippin
-  { x: -49, z: -59, r: 7.5, top: 1.5, plat: 0.55, seed: 9, ox: -6, oz: 30 },                             // Comic Create
+  { x: -53, z: -60, r: 7.5, top: 1.5, plat: 0.55, seed: 9, ox: -6, oz: 30 },                             // Comic Create
   { x: -159, z: -66, r: 7.5, top: 3.6, plat: 0.4, seed: 13, ox: 20, oz: 24 },                            // Stoic Bot
   { x: -80, z: -31, r: 7, top: 1.6, plat: 0.5, seed: 17, ox: 38, oz: 10 },                               // Faves n' Saves
   { x: -159, z: -39, r: 7.5, top: 1.5, plat: 0.55, seed: 19, ox: 48, oz: -12 },                          // Fauxcus
-  { x: -43, z: -12, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 },             // FriendBets
+  { x: -60, z: -17, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 },             // FriendBets
   { x: -148, z: -13, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                          // Chess Coach
-  { x: -17, z: -42, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                           // the stadium
+  { x: -23, z: -67, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                           // the stadium
   { x: -98, z: 2, r: 7, top: 1.4, plat: 0.5, seed: 53 },                                                 // wooded, waiting for a project
 ];
 // bearing 0 is north (-z), increasing clockwise seen from above

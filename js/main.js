@@ -80,7 +80,8 @@ async function run(bay, projects) {
   const MID = bay.centre; // the middle of the water
   const EYE = keeper.eyeY, EYE_R = 2.4, PITCH = 0.3, FAR = 100, YAW0 = -52 * DEG, GLASS_R = 3;
   const CLEAR = { fogNear: 70, fogFar: 560, mist: 0, far: 2000, roll: 0 }; // the air once you have arrived: a thin evening haze that greys the far shore
-  const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 };
+  const ZOOM_MAX = 3; // how far the scroll wheel brings the far islands in
+  const view = { mode: 'load', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1, zoom: 1, zoomTo: 1, pitch: PITCH, pvel: 0, ax: 0, ay: 0 };
   const T = s => reduced ? 0 : s;
 
   // ---- how the spyglass frames each island: along the angle its model was composed for ----
@@ -92,6 +93,7 @@ async function run(bay, projects) {
 
   const cam = new THREE.Vector3(), tgt = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), sun = new THREE.Vector3();
   const keeperFov = () => bay.size.w / bay.size.h > 1.25 ? 40 : 62;
+  const halfTan = () => Math.tan(keeperFov() * DEG / 2);
   function compose() {
     const g = view.g, aspect = bay.size.w / bay.size.h, wide = aspect > 1.25;
     const b = view.yaw + wrap(G.b - view.yaw) * g;
@@ -101,14 +103,14 @@ async function run(bay, projects) {
     const gy = G.ty + (G.r - gr) * G.tan, dist = Math.hypot(G.r - gr, gy - G.ty);
     const span = wide ? G.span * 1.34 : Math.max(G.span * 1.05, G.span * 1.45 / aspect);
     P(b, lerp(EYE_R, gr, g), lerp(EYE, gy, g), cam);
-    P(b, lerp(EYE_R + FAR * Math.cos(PITCH), G.r, g), lerp(EYE - FAR * Math.sin(PITCH), G.ty, g), tgt);
+    P(b, lerp(EYE_R + FAR * Math.cos(view.pitch), G.r, g), lerp(EYE - FAR * Math.sin(view.pitch), G.ty, g), tgt);
     fwd.subVectors(tgt, cam).normalize(); right.crossVectors(fwd, UP).normalize(); up.crossVectors(right, fwd);
     if (wide) tgt.addScaledVector(right, -0.09 * span * aspect * g); else tgt.addScaledVector(up, -0.15 * span * g);
     P(G.b, G.r, 0, sun);
     Object.assign(rig, CLEAR, {
       px: cam.x, py: cam.y, pz: cam.z, tx: tgt.x, ty: tgt.y, tz: tgt.z,
-      fov: Math.exp(lerp(Math.log(keeperFov()), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
-      focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(1.0, 1.8, g), dusk: lerp(0.5, 0.4, g),
+      fov: Math.exp(lerp(Math.log(2 * Math.atan(halfTan() / view.zoom) / DEG), Math.log(2 * Math.atan(span / 2 / dist) / DEG), g)),
+      focus: lerp(0.44, wide ? 0.5 : 0.65, g), range: lerp(0.44, 0.34, g), blur: lerp(lerp(1.0, 0.5, smooth(1, ZOOM_MAX, view.zoom)), 1.8, g), dusk: lerp(0.5, 0.4, g),
       fogNear: lerp(CLEAR.fogNear, 200, g), fogFar: lerp(CLEAR.fogFar, 640, g), // the spyglass sees through the haze
       glass: g, sx: lerp(MID.x, sun.x, g), sz: lerp(MID.z, sun.z, g), sr: lerp(140, 15, g), cx: MID.x, cz: MID.z, cr0: 150, ck: 0.0042,
     });
@@ -182,11 +184,21 @@ async function run(bay, projects) {
   // ---- looking around ----
   // The view turns toward the pointer: whatever it rests on drifts to the middle
   // of the screen. Dragging turns it by hand, which is also how touch works.
-  const pointer = { x: 0, y: 0, inside: false, mouse: false, down: false, moved: 0, lx: 0 };
+  const pointer = { x: 0, y: 0, inside: false, mouse: false, down: false, moved: 0, lx: 0, travel: 0 };
+  // The hint is for someone who has done nothing for ten seconds. Anyone who moves has
+  // worked it out, and is never shown it; if it is already up, it stays a few seconds more.
+  let acted = false, hintTimer = 0;
+  function act() {
+    if (acted || view.mode !== 'keeper') return;
+    acted = true;
+    clearTimeout(hintTimer);
+    if (root.classList.contains('is-idle')) setTimeout(() => root.classList.remove('is-idle'), 6000);
+  }
   const free = () => view.mode === 'keeper' && view.open < 0 && !root.classList.contains('is-log');
   const overCanvas = () => document.elementFromPoint(pointer.x, pointer.y) === canvas;
-  canvas.addEventListener('pointerdown', e => { pointer.down = true; pointer.moved = 0; pointer.lx = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', e => { act(); pointer.down = true; pointer.moved = 0; pointer.lx = e.clientX; canvas.setPointerCapture(e.pointerId); });
   addEventListener('pointermove', e => {
+    if (pointer.inside && (pointer.travel += Math.abs(e.clientX - pointer.x) + Math.abs(e.clientY - pointer.y)) > 8) act();
     Object.assign(pointer, { x: e.clientX, y: e.clientY, inside: true, mouse: e.pointerType === 'mouse' });
     view.key = -1;
     if (!pointer.down) return;
@@ -203,14 +215,43 @@ async function run(bay, projects) {
     if (i >= 0) go(i);
   });
   canvas.addEventListener('pointercancel', () => { pointer.down = false; });
+  // The scroll wheel zooms, toward whatever the pointer is on, to bring the far islands
+  // in. A trackpad pinch arrives as a wheel with ctrlKey, and zooms the same way.
+  const zoomBy = (factor, x = bay.size.w / 2, y = bay.size.h / 2) => {
+    view.zoomTo = Math.min(ZOOM_MAX, Math.max(1, view.zoomTo * factor));
+    view.ax = x / bay.size.w * 2 - 1; view.ay = y / bay.size.h * 2 - 1;
+  };
+  canvas.addEventListener('wheel', e => {
+    if (!free()) return;
+    e.preventDefault();
+    act();
+    zoomBy(Math.exp(-(e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY) * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY);
+  }, { passive: false });
+  function zoom(dt) {
+    const z0 = view.zoom;
+    if (z0 !== view.zoomTo) {
+      view.zoom = reduced || Math.abs(view.zoomTo - z0) < 0.002 ? view.zoomTo : z0 + (view.zoomTo - z0) * Math.min(1, dt * 9);
+      // what the pointer is on stays under the pointer
+      const t0 = halfTan() / z0, t1 = halfTan() / view.zoom, aspect = bay.size.w / bay.size.h;
+      if (!gsap.isTweening(view)) view.yaw += Math.atan(view.ax * aspect * t0) - Math.atan(view.ax * aspect * t1);
+      view.pitch += Math.atan(view.ay * t0) - Math.atan(view.ay * t1);
+    }
+    // zoomed in, the view tips up and down too, but never past the top or bottom of the whole view
+    const room = keeperFov() * DEG / 2 - Math.atan(halfTan() / view.zoom);
+    view.pitch = Math.min(PITCH + room, Math.max(PITCH - room, view.pitch));
+  }
   function turn(dt) {
-    let want = 0;
+    let want = 0, tip = 0;
     if (free() && pointer.inside && pointer.mouse && !pointer.down && !reduced && overCanvas()) {
-      const nx = pointer.x / bay.size.w * 2 - 1, dead = 0.14, k = Math.max(0, Math.abs(nx) - dead) / (1 - dead);
-      want = Math.sign(nx) * Math.pow(k, 1.7) * 1.05;
+      const dead = 0.14, pull = v => Math.sign(v) * Math.pow(Math.max(0, Math.abs(v) - dead) / (1 - dead), 1.7);
+      want = pull(pointer.x / bay.size.w * 2 - 1) * 1.05 / view.zoom;
+      tip = pull(pointer.y / bay.size.h * 2 - 1) * 0.5 / view.zoom;
     }
     view.vel += (want - view.vel) * Math.min(1, dt * 5);
+    view.pvel += (tip - view.pvel) * Math.min(1, dt * 5);
     if (Math.abs(view.vel) > 0.0005 && !gsap.isTweening(view)) view.yaw += view.vel * dt;
+    view.pitch += view.pvel * dt;
+    zoom(dt);
   }
   function hover() {
     if (!free()) return -1;
@@ -221,6 +262,7 @@ async function run(bay, projects) {
 
   // keyboard: arrows step round the islands in date order, Enter raises the glass, Escape lowers it
   addEventListener('keydown', e => {
+    act();
     if (e.key === 'Escape') { if (root.classList.contains('is-log')) { toggleLog(false); logToggle.focus(); } else if (view.mode === 'fly') skip(); else if (view.open >= 0) go(-1); return; }
     if (view.mode !== 'keeper' || root.classList.contains('is-log') || e.metaKey || e.ctrlKey || e.altKey) return;
     const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -233,6 +275,7 @@ async function run(bay, projects) {
       view.key = i;
       gsap.to(view, { yaw: view.yaw + wrap(frames[i].b - view.yaw), duration: T(0.7), ease: 'power2.out', overwrite: 'auto' });
     } else if ((e.key === 'Enter' || e.key === ' ') && view.open < 0 && view.key >= 0 && !e.target.closest('a, button')) { e.preventDefault(); go(view.key); }
+    else if ((e.key === '+' || e.key === '=' || e.key === '-') && free()) zoomBy(e.key === '-' ? 1 / 1.35 : 1.35);
   });
 
   // ---- name boards: the hovered island's on a pointer, every island in view on touch ----
@@ -341,7 +384,8 @@ async function run(bay, projects) {
     tl?.kill();
     gsap.killTweensOf(view); gsap.killTweensOf(G);
     if (view.open >= 0) { islands[view.open].focus(false); history.replaceState('', '', location.pathname + location.search); }
-    Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1 });
+    Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1, zoom: 1, zoomTo: 1, pitch: PITCH, pvel: 0 });
+    clearTimeout(hintTimer); root.classList.remove('is-idle');
     Object.assign(flight, { t: 0, th: 0, c: 0, r: 0 });
     sign.inert = true;
     root.classList.remove('is-glass', 'is-keeper');
@@ -365,6 +409,8 @@ async function run(bay, projects) {
     root.classList.remove('is-flying');
     root.classList.add('is-keeper');
     hint.textContent = coarse ? 'You keep the lantern. Drag to look around the bay, and tap an island to raise your spyglass.' : 'You keep the lantern. Move the pointer to look around the bay, and click an island to raise your spyglass.';
+    pointer.travel = 0;
+    if (!acted) hintTimer = setTimeout(() => root.classList.add('is-idle'), 10000);
     sync();
   }
 
