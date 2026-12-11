@@ -15,8 +15,9 @@ index.html          the bay (reads projects.json)
 css/site.css        page styles: signs, name boards, tide log
 js/main.js          scroll, intro, name boards, hover, reduced-motion and phone paths
 js/bay.js           the Three.js scene: sky, water, lantern, letters, trees, town, boats, post
+js/life.js          what makes the bay look lived in: mist, gulls, smoke, buoys, the jetty, rocks, reeds, fireflies
 js/islands.js       island models, one per project kind
-js/terrain.js       the land's height function and island slots
+js/terrain.js       the plan of the bay: the land's height function, island slots and the way in
 js/util.js          noise, seeded random, curved-horizon shader patch
 vendor/             Three.js 0.187, GSAP 3.15 (+ScrollTrigger), Lenis 1.3, bundled and minified
 assets/fonts/       Big Shoulders and Public Sans (SIL OFL, licences beside them)

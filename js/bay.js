@@ -6,6 +6,7 @@ import { buildIsland } from './islands.js';
 import { setNight, drawnTextures } from './islands/kit.js';
 import { makeKeeper } from './keeper.js';
 import { makeLantern } from './lantern.js';
+import { makeLife, hullGeometry, ferryBody } from './life.js';
 
 const SUN_DIR = new THREE.Vector3(-0.55, 0.035, -0.84).normalize();
 
@@ -141,6 +142,9 @@ function makeWater(hmap, lanternPos) {
 
         float foam = smoothstep(0.32, 0.0, depth) * (0.55 + 0.45 * sin(uTime * 1.3 - depth * 26.0 + n2(p * 3.0) * 4.0));
         col = mix(col, vec3(0.9, 0.93, 0.96), clamp(foam, 0.0, 1.0) * 0.38);
+        // and further out, the thin edge of each wave as it runs up the beach and drains back
+        float swash = smoothstep(1.0, 0.35, depth) * smoothstep(0.02, 0.3, depth) * smoothstep(0.62, 0.97, sin(uTime * 0.8 - depth * 6.5 + n2(p * 0.5) * 6.0));
+        col = mix(col, vec3(0.9, 0.93, 0.96), swash * 0.2);
 
         float fogF = smoothstep(uFogNear, uFogFar, vDepthCam);
         col = mix(col, uFog, fogF);
@@ -275,13 +279,18 @@ function makeTrees(count, clear, seed = 21) {
 function makeTown(seed = 4) {
   const r = rng(seed);
   const spots = [];
-  for (let i = 0; i < 1600 && spots.length < 70; i++) {
-    const x = -86 + r() * 100, z = 4 + r() * 50, d = inland(x, z);
-    if (d < 2.5 || d > 6 + r() * 22 || Math.hypot(x - LANTERN.x, z - LANTERN.z) < 15) continue;
-    const h = height(x, z);
-    if (h < 0.7 || h > 9 || slope(x, z) > 0.55) continue;
-    if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 2.2)) continue;
-    spots.push({ x, z, h });
+  // the town on the south shore under the lantern, a hamlet across the water on the
+  // west shore, and a few farms on their own along the coast between
+  for (const [x0, x1, z0, z1, n, gap] of [[-86, 14, 4, 54, 70, 2.2], [-232, -186, -62, -2, 13, 2.6], [-190, -80, 16, 60, 6, 16]]) {
+    const want = spots.length + n;
+    for (let i = 0; i < 1600 && spots.length < want; i++) {
+      const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), d = inland(x, z);
+      if (d < 2.5 || d > 6 + r() * 22 || Math.hypot(x - LANTERN.x, z - LANTERN.z) < 15) continue;
+      const h = height(x, z);
+      if (h < 0.7 || h > 9 || slope(x, z) > 0.55) continue;
+      if (spots.some(s => Math.hypot(s.x - x, s.z - z) < gap)) continue;
+      spots.push({ x, z, h });
+    }
   }
   const wc = document.createElement('canvas'); wc.width = 64; wc.height = 64;
   const w = wc.getContext('2d');
@@ -307,15 +316,12 @@ function makeTown(seed = 4) {
     rm.setColorAt(i, roofCols[Math.floor(r() * roofCols.length)]);
   });
   for (const m of [wm, rm]) { m.castShadow = true; m.receiveShadow = true; }
-  return { meshes: [wm, rm], clear: spots.map(s => ({ x: s.x, z: s.z, r: 1.5 })) };
+  return { meshes: [wm, rm], spots, clear: spots.map(s => ({ x: s.x, z: s.z, r: 1.5 })) };
 }
 
 // ---------- boats ----------
 function makeBoats() {
-  const hullShape = new THREE.Shape();
-  hullShape.moveTo(0, 0.55); hullShape.quadraticCurveTo(0.26, 0.2, 0.24, -0.45); hullShape.lineTo(-0.24, -0.45); hullShape.quadraticCurveTo(-0.26, 0.2, 0, 0.55);
-  const hull = new THREE.ExtrudeGeometry(hullShape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 });
-  hull.rotateX(Math.PI / 2); hull.translate(0, 0.16, 0);
+  const hull = hullGeometry();
   const wc = document.createElement('canvas'); wc.width = 64; wc.height = 256;
   const g = wc.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, 256);
@@ -333,11 +339,18 @@ function makeBoats() {
     { path: east, speed: 2.4, phase: 0.1, color: '#f2efe8' },
     { path: east, speed: 2.4, phase: 0.62, color: '#c9433a' },
     { path: west, speed: -2.8, phase: 0.3, color: '#e0b13e' },
-    { path: sea, speed: 3.4, phase: 0.2, color: '#f2efe8' },
+    { path: sea, speed: 3.0, phase: 0.2, ferry: true },
   ];
   routes.forEach(rt => { rt.len = rt.path.getLength(); });
   return routes.map(rt => {
     const b = new THREE.Group();
+    if (rt.ferry) {
+      const wake = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 8.4), new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+      wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.03, -5.4);
+      b.add(...ferryBody(), wake);
+      b.scale.setScalar(1.25);
+      return { group: b, route: rt };
+    }
     const h = new THREE.Mesh(hull, curve(new THREE.MeshStandardMaterial({ color: rt.color, roughness: 0.5 })));
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.24), curve(new THREE.MeshStandardMaterial({ color: '#e9e4d8', roughness: 0.6 }))); cabin.position.set(0, 0.24, -0.02);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd28a').multiplyScalar(6) })); lamp.position.set(0, 0.36, -0.05);
@@ -481,6 +494,10 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
   const town = makeTown();
   town.meshes.forEach(m => scene.add(m));
   clear.push(...town.clear);
+  // gulls, chimney smoke, buoys, the jetty and the rest of what makes the bay look lived in
+  const life = makeLife({ spots: town.spots, flame: flameWorld });
+  life.objects.forEach(o => scene.add(o));
+  clear.push(...life.clear);
 
   makeTrees(hi ? 7600 : 3600, clear).forEach(t => scene.add(t));
 
@@ -626,6 +643,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
       l.intensity = src.intensity * w * (0.75 + 0.5 * rig.dusk);
     });
     setNight(rig.dusk);
+    life.update(still ? 4 : t, { fog, dusk: rig.dusk, glass: rig.glass, scale: size.h * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)) });
     if (!still) keeper.update(t);
 
     sky.mesh.position.copy(camera.position);
