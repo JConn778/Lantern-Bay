@@ -783,5 +783,5 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     await frame();
   }
 
-  return { renderer, scene, camera, rig, islands, letters, lantern, keeper, render, resize, project, pick, size, warm, centre: BAY, slots: SLOTS, houses: town.spots };
+  return { renderer, scene, camera, rig, islands, letters, lantern, keeper, render, resize, project, pick, size, warm, centre: BAY, slots: SLOTS, houses: town.spots , ship: { x: life.ship.x, z: life.ship.z } };
 }

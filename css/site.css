@@ -81,6 +81,15 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mark { font: 800 22px/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .toplink { font: 700 20px/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; padding: 10px 0; color: var(--mist); transition: color 0.3s ease; }
 .toplink:hover, .toplink[aria-expanded="true"] { color: var(--enamel); }
+.topright { display: flex; align-items: center; gap: clamp(14px, 2vw, 26px); }
+/* the sound of the bay: a small speaker, struck through when it's off */
+.sound { display: grid; place-items: center; width: 40px; height: 40px; margin: -6px; color: var(--mist); transition: color 0.3s ease; }
+.sound:hover { color: var(--enamel); }
+.sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sound .sound-cone { fill: currentColor; stroke: none; }
+.sound .sound-off { display: none; }
+.sound.is-off .sound-waves { display: none; }
+.sound.is-off .sound-off { display: block; }
 
 /* ---------- content over the scene ---------- */
 main { position: relative; z-index: 3; pointer-events: none; }
