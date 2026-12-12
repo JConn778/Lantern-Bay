@@ -1,12 +1,15 @@
-// Lantern Bay's home page. You come in off the sea through a mist, low and fast
-// between the islands, rise up the lantern, and become its keeper: turn to look
-// around the bay, and click an island to raise the spyglass on it. The open island lives in the URL hash, so
+// Lantern Bay's home page. A first visit starts at a buoy far out in the mist,
+// and the bay opens only to the right two emoji typed into its blanks. Then you
+// come in off the sea, low and fast between the islands, rise up the lantern, and
+// become its keeper: turn to look around the bay, and click an island to raise the
+// spyglass on it. The open island lives in the URL hash, so
 // links, the back button and the Tide log all drive the same thing.
 import * as THREE from '../vendor/three.min.js';
 import { gsap } from '../vendor/motion.min.js';
 import { APPROACH, RAMP } from './terrain.js';
 import { rampProfile } from './life.js';
 import { makeChart } from './chart.js';
+import { makeBuoy, makeBurst } from './buoy.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,22 +23,66 @@ const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); // shortest signed turn
 const ARROW = '<svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 6h17M13 1l5 5-5 5"/></svg>';
 const seen = { get: () => { try { return localStorage.getItem('lb-seen'); } catch { return null; } }, set: () => { try { localStorage.setItem('lb-seen', '1'); } catch {} } };
+// Whether this device has answered the buoy is the server's to say (functions/unlock.js):
+// its pass is a cookie the page can't read. A note in local storage only guesses
+// it early, to pick which loading screen to show; the server's answer decides.
+const passNote = { get: () => { try { return localStorage.getItem('lb-pass'); } catch { return null; } }, set: () => { try { localStorage.setItem('lb-pass', '1'); } catch {} } };
+const passCheck = fetch('unlock', { cache: 'no-store' }).then(r => (r.ok ? r.json() : { pass: false })).then(j => j.pass === true).catch(() => false);
 
 const root = document.documentElement;
 if (coarse) root.classList.add('is-touch');
 if (reduced) root.classList.add('is-still');
+// not answered yet, as far as this device knows: the loading screen is only the mist the buoy waits in
+const guessLocked = !passNote.get();
+if (guessLocked) root.classList.add('is-gate');
 
 // the loading screen's lantern burns as bright as the page is loaded
 const loader = $('#loader');
 let lamp = null;
-try { if (webglOK()) lamp = (await import('./loader.js')).startLoaderLantern($('#loader-lantern'), { still: reduced }); } catch (err) { console.warn('Lantern Bay: no lantern on the loading screen.', err); }
+try { if (webglOK() && !guessLocked) lamp = (await import('./loader.js')).startLoaderLantern($('#loader-lantern'), { still: reduced }); } catch (err) { console.warn('Lantern Bay: no lantern on the loading screen.', err); }
 const load = p => { lamp?.set(p); loader.setAttribute('aria-valuenow', Math.round(p * 100)); };
 // once the loading screen has faded out, its lantern is put away
 const putAwayLamp = () => setTimeout(() => { lamp?.stop(); lamp = null; }, 1600);
 
+// ---- the buoy's two blanks ----
+// A hidden text field takes whatever is typed, pasted or picked from an emoji
+// keyboard; only emoji count, two of them, and two send it to the server to check.
+const answerEl = $('#answer');
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+const graphemes = s => (segmenter ? [...segmenter.segment(s)].map(x => x.segment) : Array.from(s));
+const isEmoji = g => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g);
+function makeGate({ paint, wrong, right }) {
+  const gate = { chars: [], busy: false };
+  answerEl.disabled = false;
+  answerEl.value = '';
+  answerEl.addEventListener('input', () => {
+    if (gate.busy) { answerEl.value = gate.chars.join(''); return; }
+    const chars = graphemes(answerEl.value).filter(isEmoji).slice(0, 2);
+    answerEl.value = chars.join('');
+    if (chars.join('') === gate.chars.join('')) return;
+    gate.chars = chars;
+    paint(chars);
+    if (chars.length === 2) submit();
+  });
+  async function submit() {
+    gate.busy = true;
+    const [ok] = await Promise.all([
+      fetch('unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: gate.chars.join('') }) })
+        .then(r => r.ok && r.json()).then(j => !!(j && j.pass === true)).catch(() => false),
+      new Promise(r => setTimeout(r, reduced ? 150 : 650)), // a beat with both blanks filled before the buoy answers
+    ]);
+    if (ok) { passNote.set(); answerEl.disabled = true; right(); return; }
+    await wrong();
+    gate.chars = []; answerEl.value = ''; paint([]);
+    gate.busy = false;
+  }
+  return gate;
+}
+
 async function main() {
   load(0.03);
   const projects = (await fetch('projects.json').then(r => r.json())).sort((a, b) => a.date.localeCompare(b.date));
+  const pass = await passCheck;
   renderLists(projects);
   load(0.08);
 
@@ -53,12 +100,23 @@ async function main() {
     root.classList.add('no-webgl');
     root.classList.remove('is-loading');
     putAwayLamp();
+    if (!pass) {
+      // the buoy without the bay: its two blanks, alone on the page
+      root.classList.add('is-buoy');
+      const slots = [...document.querySelectorAll('#gate-slots span')];
+      $('#gate-slots').addEventListener('click', () => answerEl.focus());
+      await new Promise(done => makeGate({
+        paint: chars => slots.forEach((el, k) => { el.textContent = chars[k] || ''; }),
+        wrong: () => new Promise(r => { $('#gate-slots').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(0)' }], { duration: 380 }); setTimeout(r, 420); }),
+        right: () => { root.classList.remove('is-buoy'); done(); },
+      }));
+    }
     $('#log').inert = false;
     $('.log-inner').prepend($('#log-title')); // the chart needs the bay: the dated list takes its place
     document.querySelectorAll('#log-list a').forEach((a, i) => { const p = [...projects].reverse()[i]; if (p.href) { a.href = p.app ?? p.href; a.target = '_blank'; a.rel = 'noopener'; } else a.replaceWith(a.textContent); });
     return;
   }
-  await run(bay, projects);
+  await run(bay, projects, pass);
 }
 
 function webglOK() {
@@ -72,7 +130,7 @@ function renderLists(projects) {
     <li><time datetime="${esc(p.date)}">${fmtDate(p.date)}</time><div><a href="#${esc(p.slug)}">${esc(p.title)}</a><p>${esc(p.blurb)}</p></div></li>`).join('');
 }
 
-async function run(bay, projects) {
+async function run(bay, projects, pass) {
   const { rig, islands, keeper } = bay;
   const canvas = $('#bay'), sign = $('#sign'), log = $('#log'), hint = $('#hint');
   const n = islands.length;
@@ -230,12 +288,13 @@ async function run(bay, projects) {
     view.key = -1;
     if (!pointer.down) return;
     const dx = e.clientX - pointer.lx; pointer.lx = e.clientX; pointer.moved += Math.abs(dx);
-    if (free()) { gsap.killTweensOf(view, 'yaw'); view.yaw -= dx * 2 * Math.atan(Math.tan(rig.fov * DEG / 2) * bay.size.w / bay.size.h) / bay.size.w; }
+    if (free() || view.mode === 'buoy') { gsap.killTweensOf(view, 'yaw'); view.yaw -= dx * 2 * Math.atan(Math.tan(rig.fov * DEG / 2) * bay.size.w / bay.size.h) / bay.size.w; }
   }, { passive: true });
   document.addEventListener('pointerleave', () => { pointer.inside = false; });
   canvas.addEventListener('pointerup', e => {
     const tap = pointer.down && pointer.moved < 6;
     pointer.down = false;
+    if (tap && view.mode === 'buoy') return answerEl.focus({ preventScroll: true }); // a tap anywhere brings up the keyboard
     if (!tap || view.mode !== 'keeper') return;
     if (view.open >= 0) return go(-1); // a click anywhere on the bay lowers the glass
     const i = bay.pick(e.clientX, e.clientY);
@@ -353,7 +412,7 @@ async function run(bay, projects) {
   const S_TRIBAL = tribal ? nearest(tribal.slot.x, tribal.slot.z) : -1e3;
   const SPEED = [[0, 25], [50, 24], [95, 19], [S_TRIBAL - 30, 18], [S_TRIBAL - 8, 9.5], [S_TRIBAL + 6, 10], [S_TRIBAL + 30, 18], [S_UP - 24, 18], [S_UP + 6, 24], [LEN, 22]].filter(([d]) => d >= 0).sort((a, b) => a[0] - b[0]);
   const speedAt = d => { let k = 1; while (k < SPEED.length - 1 && SPEED[k][0] < d) k++; const [d0, v0] = SPEED[k - 1], [d1, v1] = SPEED[k]; return lerp(v0, v1, smooth(d0, d1, d)); };
-  const pace = d => speedAt(d) * lerp(0.3, 1, smooth(0, 18, LEN - d));
+  const pace = d => speedAt(d) * lerp(0.3, 1, smooth(0, 18, LEN - d)) * lerp(0.3, 1, smooth(0, 26, d)); // away from a standstill, and slowing to meet the keeper
   const NT = 1200, clock = new Float32Array(NT + 1);
   for (let i = 1; i <= NT; i++) clock[i] = clock[i - 1] + LEN / NT / pace((i - 0.5) / NT * LEN);
   const FLY = clock[NT];
@@ -368,7 +427,7 @@ async function run(bay, projects) {
   }).filter(Boolean);
 
   const ahead = new THREE.Vector3(), far = new THREE.Vector3(), back = new THREE.Vector3();
-  const flight = { t: 0, th: 0, c: 0, r: 0 };
+  const flight = { t: 0, th: 0, c: 0, r: 0, from: null };
   let tl = null;
   function flightFrame() {
     const { th, c } = flight, u = uAt(flight.t), d = u * LEN;
@@ -411,14 +470,20 @@ async function run(bay, projects) {
       // out at sea the horizon curves round the camera; inside the bay it settles on the middle of the water
       cx: lerp(cam.x, MID.x, settle), cz: lerp(cam.z, MID.z, settle), cr0: lerp(220, 150, settle), ck: lerp(0.0012, 0.0042, settle),
     });
+    // leaving the buoy, the eye comes round from wherever it was looking onto the water ahead
+    const w = flight.from ? 1 - smooth(0, 1.8, flight.t) : 0;
+    if (w > 0) {
+      const f = flight.from;
+      rig.tx = lerp(rig.tx, f.tx, w); rig.ty = lerp(rig.ty, f.ty, w); rig.tz = lerp(rig.tz, f.tz, w); rig.fov = lerp(rig.fov, f.fov, w);
+    }
   }
-  function fly() {
+  function fly(from = null) {
     tl?.kill();
     gsap.killTweensOf(view); gsap.killTweensOf(G);
     if (view.open >= 0) { islands[view.open].focus(false); history.replaceState('', '', location.pathname + location.search); }
     Object.assign(view, { mode: 'fly', yaw: YAW0, vel: 0, g: 0, open: -1, hot: -1, key: -1, zoom: 1, zoomTo: 1, pitch: PITCH, pvel: 0 });
     clearTimeout(hintTimer); root.classList.remove('is-idle');
-    Object.assign(flight, { t: 0, th: 0, c: 0, r: 0 });
+    Object.assign(flight, { t: 0, th: 0, c: 0, r: 0, from });
     sign.inert = true;
     root.classList.remove('is-glass', 'is-keeper');
     root.classList.add('is-flying');
@@ -447,8 +512,72 @@ async function run(bay, projects) {
     sync();
   }
 
+  // ---- the buoy ----
+  // Out past the start of the run in, in the thick of the mist, the eye low on the
+  // water with the buoy a few lengths ahead. It can turn all the way round, but not
+  // look up or down. The right answer lights the buoy's lamp and sinks it; far off
+  // through the mist the lantern flares as it is lit, and the run in begins.
+  const buoy = makeBuoy(), burst = makeBurst();
+  path.getPointAt(5.8 / LEN, buoy.group.position).setY(0);
+  bay.scene.add(buoy.group, burst);
+  const BUOY_YAW = Math.atan2(run[1].x - run[0].x, -(run[1].z - run[0].z)); // straight down the run in
+  const BUOY_PITCH = 0.1, buoyFov = () => bay.size.w / bay.size.h > 1.25 ? 46 : 62;
+  const look = new THREE.Vector3(), lamp = { k: 0 }; // the lantern stays dark until the buoy is answered
+  function buoyFrame(t) {
+    flight.t = 0; flightFrame();
+    cam.set(rig.px, rig.py + (reduced ? 0 : 0.05 * Math.sin(t * 0.9 - 0.6)), rig.pz);
+    P(view.yaw, 100 * Math.cos(BUOY_PITCH), -100 * Math.sin(BUOY_PITCH), look).add(cam);
+    Object.assign(rig, { py: cam.y, tx: look.x, ty: look.y, tz: look.z, roll: 0, fov: buoyFov(), ignite: lamp.k });
+  }
+  function lookAround(dt) {
+    let want = 0;
+    if (view.mode === 'buoy' && pointer.inside && pointer.mouse && !pointer.down && !reduced && overCanvas()) {
+      const dead = 0.2, v = pointer.x / bay.size.w * 2 - 1;
+      want = Math.sign(v) * Math.pow(Math.max(0, Math.abs(v) - dead) / (1 - dead), 1.7) * 0.8;
+    }
+    view.vel += (want - view.vel) * Math.min(1, dt * 5);
+    if (Math.abs(view.vel) > 0.0005 && !gsap.isTweening(view)) view.yaw += view.vel * dt;
+  }
+  function toBuoy() {
+    Object.assign(view, { mode: 'buoy', yaw: BUOY_YAW, vel: 0, g: 0, open: -1, hot: -1, key: -1 });
+    root.classList.add('is-buoy');
+    buoyFrame(0);
+    makeGate({
+      paint: chars => buoy.paint(chars),
+      wrong: () => new Promise(r => gsap.timeline({ onComplete: r }).to(buoy.state, { shake: 1, duration: 0.06 }).to(buoy.state, { shake: 0, duration: 0.55, ease: 'power2.out' }).to({}, { duration: 0.15 })),
+      right: openBay,
+    });
+    // with a keyboard to hand the blanks take typing straight away; on touch a tap brings the keyboard up
+    if (!coarse) answerEl.focus({ preventScroll: true });
+    answerEl.addEventListener('blur', () => { if (view.mode === 'buoy' && !coarse) setTimeout(() => { if (view.mode === 'buoy' && !root.classList.contains('is-log')) answerEl.focus({ preventScroll: true }); }, 0); });
+  }
+  let opening = null;
+  function openBay() {
+    view.mode = 'sinking';
+    answerEl.blur();
+    if (reduced) { gsap.to(buoy.state, { lit: 1, duration: 0.3, onComplete: () => { root.classList.remove('is-buoy'); buoy.group.visible = false; land(); } }); return; }
+    // where the lantern stands, seen from here: the flare goes up in the mist that way
+    const toLamp = new THREE.Vector3().subVectors(LAMP, cam).normalize();
+    burst.position.copy(cam).addScaledVector(toLamp, 0.85 * rig.far); // inside the little the mist lets the eye see
+    burst.scale.setScalar(0.85 * rig.far * 0.42);
+    opening = gsap.timeline()
+      .to(buoy.state, { lit: 1, duration: 1.1, ease: 'power2.out' })
+      .to(view, { yaw: view.yaw + wrap(BUOY_YAW - view.yaw), duration: 1.8, ease: 'power2.inOut' }, 0)
+      .to(buoy.state, { sink: 1, duration: 2.6, ease: 'power2.in' }, 1.6)
+      .to(buoy.state, { lit: 0, duration: 1.0, ease: 'power1.in' }, 3.7)
+      .to(burst.material, { opacity: 0.85, duration: 0.3, ease: 'power2.out' }, 4.0)
+      .to(lamp, { k: 1, duration: 0.3 }, 4.0)
+      .call(() => {
+        root.classList.remove('is-buoy');
+        buoy.group.visible = false;
+        fly({ tx: rig.tx, ty: rig.ty, tz: rig.tz, fov: rig.fov });
+      }, null, 4.7)
+      .to(burst.material, { opacity: 0, duration: 1.8, ease: 'power1.in' }, 4.3);
+  }
+
   // ---- loop ----
-  const arrive = !reduced && !location.hash && (!seen.get() || new URLSearchParams(location.search).has('fly'));
+  // a device that hasn't answered the buoy always comes in by sea, wherever its link points
+  const arrive = !reduced && (!pass || (!location.hash && (!seen.get() || new URLSearchParams(location.search).has('fly'))));
   // the loading screen stays up until the GPU holds everything the flight will show
   await bay.warm(p => load(0.7 + 0.2 * p));
   if (arrive) {
@@ -462,10 +591,11 @@ async function run(bay, projects) {
     }
     flight.t = 0; flightFrame();
   } else compose();
+  if (!pass) buoyFrame(0);
   bay.render(0, 0, true);
   load(1);
-  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); putAwayLamp(); if (arrive) fly(); else land(); });
-  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl };
+  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); putAwayLamp(); if (!pass) toBuoy(); else if (arrive) fly(); else land(); });
+  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl, buoy, opening: () => opening, gsap };
 
   let last = performance.now(), visible = true;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });
@@ -473,6 +603,11 @@ async function run(bay, projects) {
     if (!visible) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (view.mode === 'buoy' || view.mode === 'sinking') {
+      lookAround(dt);
+      buoyFrame(now / 1000);
+    }
+    if (buoy.group.visible) buoy.update(now / 1000, reduced);
     if (view.mode === 'keeper') {
       turn(dt);
       const h = hover();

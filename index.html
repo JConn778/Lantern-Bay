@@ -27,6 +27,12 @@
   <span>Lighting the lantern</span>
 </div>
 
+<div class="gate">
+  <label class="vh" for="answer">The buoy's two blanks</label>
+  <input class="answer" id="answer" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" disabled>
+  <p class="gate-slots" id="gate-slots" aria-hidden="true"><span></span><span></span></p>
+</div>
+
 <header class="topbar">
   <a class="mark" href="#">Lantern Bay</a>
   <button class="toplink" id="log-toggle" type="button" aria-expanded="false" aria-controls="log">Tide log</button>
@@ -54,11 +60,7 @@
         </div>
         <span class="chart-roll" aria-hidden="true"></span><span class="chart-roll" aria-hidden="true"></span>
       </div>
-      <ol id="log-list" class="log-list">
-        <noscript>
-          <li><time datetime="2026-12-08">December 8, 2026</time><a href="projects/playoff-by-committee/">Fantasy Football Playoff By Committee</a></li>
-        </noscript>
-      </ol>
+      <ol id="log-list" class="log-list"></ol>
       <p class="log-note">More islands are on the way.</p>
       <button class="replay" id="replay" type="button">Arrive again</button>
     </div>
