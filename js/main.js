@@ -10,6 +10,7 @@ import { APPROACH, RAMP } from './terrain.js';
 import { rampProfile } from './life.js';
 import { makeChart } from './chart.js';
 import { makeBuoy, makeBurst } from './buoy.js';
+import { makeSound } from './sound.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -257,6 +258,14 @@ async function run(bay, projects, pass) {
     gsap.fromTo(rolls[1], { x: -half }, { x: 0, ...unroll });
   }
   logToggle.addEventListener('click', () => toggleLog());
+  // the sound of the bay, and the switch for it
+  const LAMP_AT = new THREE.Vector3(0, 19, 0);
+  const sound = makeSound({ islands: islands.map(k => k.slot), ship: bay.ship, lamp: LAMP_AT });
+  const soundBtn = $('#sound-toggle');
+  sound.onChange(on => { soundBtn.setAttribute('aria-pressed', on); soundBtn.classList.toggle('is-off', !on); });
+  soundBtn.addEventListener('click', () => sound.toggle());
+  // where the ear is, which way it faces and how fast it is going: set each frame after the render
+  const ear = { pos: new THREE.Vector3(), prev: new THREE.Vector3(), fwd: new THREE.Vector3(), speed: 0, at: 0, primed: false };
   $('#log-close').addEventListener('click', () => { toggleLog(false); logToggle.focus(); });
   log.addEventListener('click', e => {
     const isle = e.target.closest('.isle');
@@ -564,6 +573,8 @@ async function run(bay, projects, pass) {
       .to(buoy.state, { lit: 1, duration: 1.1, ease: 'power2.out' })
       .to(view, { yaw: view.yaw + wrap(BUOY_YAW - view.yaw), duration: 1.8, ease: 'power2.inOut' }, 0)
       .to(buoy.state, { sink: 1, duration: 2.6, ease: 'power2.in' }, 1.6)
+      .call(() => sound.cue('sink', { at: buoy.group.position, cam, fwd: ear.fwd, gain: 0.7 }), null, 1.7)
+      .call(() => sound.cue('ignite', { at: LAMP, cam, fwd: ear.fwd, gain: 0.55 }), null, 3.95)
       .to(buoy.state, { lit: 0, duration: 1.0, ease: 'power1.in' }, 3.7)
       .to(burst.material, { opacity: 0.85, duration: 0.3, ease: 'power2.out' }, 4.0)
       .to(lamp, { k: 1, duration: 0.3 }, 4.0)
@@ -594,9 +605,26 @@ async function run(bay, projects, pass) {
   if (!pass) buoyFrame(0);
   bay.render(0, 0, true);
   load(1);
-  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); putAwayLamp(); if (!pass) toBuoy(); else if (arrive) fly(); else land(); });
-  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl, buoy, opening: () => opening, gsap };
+  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); sound.prefetch(); putAwayLamp(); if (!pass) toBuoy(); else if (arrive) fly(); else land(); });
+  if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl, buoy, opening: () => opening, gsap, sound, ear };
 
+  function listen() {
+    // speed over the real time between frames, not the capped step the animation takes
+    const now = performance.now(), dt = ear.primed ? (now - ear.at) / 1000 : 0;
+    ear.at = now;
+    bay.camera.getWorldPosition(ear.pos);
+    bay.camera.getWorldDirection(ear.fwd);
+    ear.fwd.y = 0; ear.fwd.normalize();
+    if (ear.primed && dt > 0 && dt < 1) ear.speed += (ear.pos.distanceTo(ear.prev) / dt - ear.speed) * Math.min(1, dt * 4);
+    ear.prev.copy(ear.pos); ear.primed = true;
+    const atBuoy = view.mode === 'buoy' || view.mode === 'sinking';
+    sound.update({
+      cam: ear.pos, fwd: ear.fwd, speed: view.mode === 'fly' ? ear.speed : 0,
+      lit: atBuoy ? lamp.k : 1,
+      buoy: buoy.group.visible ? { x: buoy.group.position.x, z: buoy.group.position.z, ring: 1 - smooth(0, 0.25, buoy.state.sink) } : null,
+      focus: view.open >= 0 && view.g > 0.5 ? islands[view.open].slot : null,
+    });
+  }
   let last = performance.now(), visible = true;
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; last = performance.now(); });
   gsap.ticker.add(() => {
@@ -617,6 +645,7 @@ async function run(bay, projects, pass) {
     }
     bay.render(now / 1000, dt, reduced);
     placeBoards();
+    listen();
   });
 
   addEventListener('resize', () => bay.resize());
