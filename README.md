@@ -30,7 +30,8 @@ assets/bay-poster.jpg  still render: no-WebGL fallback and link preview image
 tools/              not published: glb-to-facets.py turns a textured GLB into the small faceted format the bay loads
 projects.json       one entry per project
 projects/<slug>/    each project's files, with its own index.html
-functions/          Cloudflare Pages functions (video byte ranges for Safari)
+functions/          Cloudflare Pages functions: the buoy's answer and pass (unlock.js, lib/pass.js),
+                    and under projects/, the pass check and video byte ranges for Safari
 deploy.sh           publishes committed files to Cloudflare Pages
 ```
 
@@ -94,7 +95,10 @@ LANTERN_LOCAL_SRC=~/code bash build.sh # build from local checkouts instead of m
 ```
 
 `deploy.sh` publishes to the Cloudflare Pages project `lanternbay`. Locally it needs
-`npx wrangler login` once. `functions/projects/_middleware.js` answers byte-range requests
+`npx wrangler login` once.
+The buoy's answer is the repository secret `LANTERN_ANSWER` (Settings, Secrets and
+variables, Actions); each deploy copies it into the Pages project, and refuses to
+publish if it is missing. Changing it voids every visitor's pass. `functions/projects/_middleware.js` answers byte-range requests
 for `.mp4` files, which Safari needs to play video.
 
 ### Automatic publishing
