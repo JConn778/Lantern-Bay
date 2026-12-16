@@ -278,7 +278,7 @@ async function run(bay, projects, pass) {
   // ---- looking around ----
   // The view turns toward the pointer: whatever it rests on drifts to the middle
   // of the screen. Dragging turns it by hand, which is also how touch works.
-  const pointer = { x: 0, y: 0, inside: false, mouse: false, down: false, moved: 0, lx: 0, travel: 0 };
+  const pointer = { x: 0, y: 0, inside: false, mouse: false, down: false, moved: 0, lx: 0, ly: 0, travel: 0 };
   // The hint is for someone who has done nothing for ten seconds. Anyone who moves has
   // worked it out, and is never shown it; if it is already up, it stays a few seconds more.
   let acted = false, hintTimer = 0;
@@ -290,17 +290,60 @@ async function run(bay, projects, pass) {
   }
   const free = () => view.mode === 'keeper' && view.open < 0 && !root.classList.contains('is-log');
   const overCanvas = () => document.elementFromPoint(pointer.x, pointer.y) === canvas;
-  canvas.addEventListener('pointerdown', e => { act(); pointer.down = true; pointer.moved = 0; pointer.lx = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  // On touch, two fingers pinch to zoom, as the scroll wheel does, and move together to look about.
+  const fingers = new Map(); // pointerId -> where it is
+  let pinch = null; // { d, mx, my } while two fingers are down
+  const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  // how far the view turns for a pixel dragged across, and tips for a pixel dragged up or down
+  const perPx = () => 2 * Math.atan(Math.tan(rig.fov * DEG / 2) * bay.size.w / bay.size.h) / bay.size.w;
+  const perPy = () => rig.fov * DEG / bay.size.h;
+  function drag(dx, dy) {
+    if (!(free() || view.mode === 'buoy')) return;
+    gsap.killTweensOf(view, 'yaw');
+    view.yaw -= dx * perPx();
+    if (free()) view.pitch -= dy * perPy(); // only has room to tip once zoomed in
+  }
+  canvas.addEventListener('pointerdown', e => {
+    act();
+    if (e.pointerType !== 'mouse') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) { pinch = spread(); pointer.moved = 99; } // a pinch is never a tap
+    else { pointer.down = true; pointer.moved = 0; }
+    pointer.lx = e.clientX; pointer.ly = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
   addEventListener('pointermove', e => {
     if (pointer.inside && (pointer.travel += Math.abs(e.clientX - pointer.x) + Math.abs(e.clientY - pointer.y)) > 8) act();
     Object.assign(pointer, { x: e.clientX, y: e.clientY, inside: true, mouse: e.pointerType === 'mouse' });
     view.key = -1;
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size === 2) {
+      const now = spread();
+      if (free() && pinch.d > 0) zoomBy(now.d / pinch.d, now.mx, now.my);
+      drag(now.mx - pinch.mx, now.my - pinch.my);
+      pinch = now;
+      return;
+    }
     if (!pointer.down) return;
-    const dx = e.clientX - pointer.lx; pointer.lx = e.clientX; pointer.moved += Math.abs(dx);
-    if (free() || view.mode === 'buoy') { gsap.killTweensOf(view, 'yaw'); view.yaw -= dx * 2 * Math.atan(Math.tan(rig.fov * DEG / 2) * bay.size.w / bay.size.h) / bay.size.w; }
+    const dx = e.clientX - pointer.lx, dy = e.clientY - pointer.ly;
+    pointer.lx = e.clientX; pointer.ly = e.clientY; pointer.moved += Math.abs(dx) + Math.abs(dy);
+    drag(dx, dy);
   }, { passive: true });
+  // a finger lifting out of a pinch leaves the other to drag on from where it is, without a jump
+  const lift = e => {
+    fingers.delete(e.pointerId);
+    if (pinch && fingers.size < 2) {
+      pinch = null;
+      const [rest] = fingers.values();
+      if (rest) { pointer.down = true; pointer.lx = rest.x; pointer.ly = rest.y; }
+    }
+  };
+  // iOS Safari would otherwise zoom the whole page on a pinch
+  document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('pointerleave', () => { pointer.inside = false; });
   canvas.addEventListener('pointerup', e => {
+    const pinching = !!pinch || fingers.size > 1;
+    lift(e);
+    if (pinching) return;
     const tap = pointer.down && pointer.moved < 6;
     pointer.down = false;
     if (tap && view.mode === 'buoy') return answerEl.focus({ preventScroll: true }); // a tap anywhere brings up the keyboard
@@ -309,9 +352,10 @@ async function run(bay, projects, pass) {
     const i = bay.pick(e.clientX, e.clientY);
     if (i >= 0) go(i);
   });
-  canvas.addEventListener('pointercancel', () => { pointer.down = false; });
+  canvas.addEventListener('pointercancel', e => { lift(e); if (!fingers.size) pointer.down = false; });
   // The scroll wheel zooms, toward whatever the pointer is on, to bring the far islands
-  // in. A trackpad pinch arrives as a wheel with ctrlKey, and zooms the same way.
+  // in. A trackpad pinch arrives as a wheel with ctrlKey, and zooms the same way; on a
+  // touch screen two fingers pinch (above).
   const zoomBy = (factor, x = bay.size.w / 2, y = bay.size.h / 2) => {
     view.zoomTo = Math.min(ZOOM_MAX, Math.max(1, view.zoomTo * factor));
     view.ax = x / bay.size.w * 2 - 1; view.ay = y / bay.size.h * 2 - 1;
@@ -514,7 +558,7 @@ async function run(bay, projects, pass) {
     view.mode = 'keeper';
     root.classList.remove('is-flying');
     root.classList.add('is-keeper');
-    hint.textContent = coarse ? 'You keep the lantern. Drag to look around the bay, and tap an island to raise your spyglass.' : 'You keep the lantern. Move the pointer to look around the bay, and click an island to raise your spyglass.';
+    hint.textContent = coarse ? 'You keep the lantern. Drag to look around the bay, pinch to see further, and tap an island to raise your spyglass.' : 'You keep the lantern. Move the pointer to look around the bay, and click an island to raise your spyglass.';
     pointer.travel = 0;
     chart.prepare();
     if (!acted) hintTimer = setTimeout(() => root.classList.add('is-idle'), 10000);
@@ -605,7 +649,7 @@ async function run(bay, projects, pass) {
   if (!pass) buoyFrame(0);
   bay.render(0, 0, true);
   load(1);
-  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); sound.prefetch(); putAwayLamp(); if (!pass) toBuoy(); else if (arrive) fly(); else land(); });
+  gsap.delayedCall(0.7, () => { root.classList.remove('is-loading'); sound.prefetch().then(ok => { soundBtn.hidden = !ok; }); putAwayLamp(); if (!pass) toBuoy(); else if (arrive) fly(); else land(); });
   if (new URLSearchParams(location.search).has('debug')) window.lb = { bay, view, path, flight, uAt, FLY, LEN, flightFrame, compose, fly, tl: () => tl, buoy, opening: () => opening, gsap, sound, ear };
 
   function listen() {

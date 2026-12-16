@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sound:hover { color: var(--enamel); }
 .sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .sound .sound-cone { fill: currentColor; stroke: none; }
-.sound .sound-off { display: none; }
+.sound[hidden], .sound .sound-off { display: none; }
 .sound.is-off .sound-waves { display: none; }
 .sound.is-off .sound-off { display: block; }
 

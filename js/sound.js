@@ -32,12 +32,19 @@ export function makeSound({ base = 'assets/sound/', islands = [], ship, lamp }) 
   const listeners = new Set();
 
   // fetch the files once the bay is up; decoding waits for the audio context
+  // resolves true once there is something to play
   function prefetch() {
-    if (fetched || !Ctx) return fetched;
-    fetched = fetch(base + 'index.json').then(r => r.json()).then(m => {
-      meta = m;
-      return Promise.all(FILES.map(n => fetch(base + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { raw[n] = b; }).catch(() => {})));
-    }).catch(() => {});
+    if (!Ctx) return Promise.resolve(false);
+    if (fetched) return fetched;
+    fetched = fetch(base + 'index.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(m => {
+      return Promise.all(FILES.map(n => fetch(base + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { raw[n] = b; }).catch(() => {})))
+        .then(() => {
+          meta = m;
+          // someone who has already tapped or typed needn't do it again (where the browser allows)
+          if (navigator.userActivation?.hasBeenActive) wake();
+          return true;
+        });
+    }).catch(() => false);
     return fetched;
   }
 
@@ -91,14 +98,14 @@ export function makeSound({ base = 'assets/sound/', islands = [], ship, lamp }) 
   }
 
   function start() {
-    if (started || !Ctx || !on) return;
+    if (started || !Ctx || !on || !meta) return; // nothing plays until the files are in
     started = true;
     ctx = new Ctx();
     master = ctx.createGain(); master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
     master.connect(comp); comp.connect(ctx.destination);
     master.gain.setTargetAtTime(0.9, ctx.currentTime + 0.1, 1.2);
-    (prefetch() || Promise.resolve()).then(() => {
+    prefetch().then(() => {
       channel('sea', { filter: 9000 }); channel('shore'); channel('crickets'); channel('fire');
       channel('ship'); channel('bell'); channel('rush', { filter: 6000 });
       wind();
