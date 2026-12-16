@@ -348,15 +348,21 @@ the players decide whether to invest. Started 2026-12-10.
 
 **The idea.** The investors' house, where the pitch is made.
 
+**Where.** Not an island. It stands on the mainland behind the lantern, in the
+woods at seven o'clock from where the keeper first looks out (bearing 155°,
+about 48 out), on a levelled clearing with a gap in the trees toward the
+lantern so the keeper can see it.
+
 **The scene.** A modern mansion of stone, glass and dark timber among the trees,
 with a pool and a helicopter on the lawn. On the terrace, five empty leather
 chairs in an arc face one brass mark, a briefcase left on it, and an easel
-holds a chart that climbs. A speedboat at the dock. No people, no faces and no
-show branding: the investors are only their empty chairs.
+holds a chart that climbs. A gravel drive runs from the forecourt, past a dark
+car, between two gate lamps and away into the trees. No people, no faces and
+no show branding: the investors are only their empty chairs.
 
 **At night.** The glass front and the upper windows glow, a spotlight on a stand
-lights the mark, the pool and the helipad lights shine.
+lights the mark, the pool, helipad and gate lamps shine.
 
-**Motion.** A fin circles the island; the speedboat rocks at the dock.
+**Motion.** None; it is a still house in still woods.
 
 *Built: `mansion.js`.*

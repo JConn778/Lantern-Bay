@@ -296,7 +296,7 @@ function makeTrees(count, clear, seed = 21) {
   const pick = () => { let x = r(), i = 0; while (x > fallW[i] && i < fall.length - 1) { x -= fallW[i]; i++; } return fall[i]; };
 
   // trees are drawn in batches: one for the islands, and one per patch of mainland, so patches out of view or lost in the haze cost nothing
-  const CELL = 120, batches = new Map();
+  const CELL = 120, batches = new Map(), woods = SLOTS.filter(s => s.land);
   let placed = 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   let tries = 0;
@@ -304,7 +304,14 @@ function makeTrees(count, clear, seed = 21) {
     tries++;
     const ang = r() * Math.PI * 2;
     let x, z, key = 'isl';
-    if (r() < 0.3) { const sl = SLOTS[Math.floor(r() * SLOTS.length)], rr = sl.r * (0.78 + 0.45 * r()); x = sl.x + Math.cos(ang) * rr; z = sl.z + Math.sin(ang) * rr; }
+    if (r() < 0.3) {
+      const sl = woods.length && r() < 0.2 ? woods[Math.floor(r() * woods.length)] : SLOTS[Math.floor(r() * SLOTS.length)];
+      // round an island, its rim; round a place on the mainland, a wood it is tucked into
+      const rr = sl.land ? sl.r * (0.85 + 2.2 * Math.pow(r(), 0.8)) : sl.r * (0.78 + 0.45 * r());
+      x = sl.x + Math.cos(ang) * rr; z = sl.z + Math.sin(ang) * rr;
+      // the wood thins on the side toward the lantern, so the keeper can see in
+      if (sl.land && rr < sl.r * 2 && Math.cos(ang - Math.atan2(LANTERN.z - sl.z, LANTERN.x - sl.x)) > 0.8) continue;
+    }
     else { const rad = 86 + Math.pow(r(), 1.5) * 250; x = BAY.x + Math.cos(ang) * rad; z = BAY.z + Math.sin(ang) * rad; key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL); }
     const h = height(x, z);
     if (h < 0.6 || h > 40) continue;
@@ -345,6 +352,7 @@ function makeTown(seed = 4) {
     for (let i = 0; i < 1600 && spots.length < want; i++) {
       const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), d = inland(x, z);
       if (d < 2.5 || d > 6 + r() * 22 || Math.hypot(x - LANTERN.x, z - LANTERN.z) < 15) continue;
+      if (SLOTS.some(s => s.land && Math.hypot(x - s.x, z - s.z) < s.r * 2.4)) continue; // the woods round a house of its own
       const h = height(x, z);
       if (h < 0.7 || h > 9 || slope(x, z) > 0.55) continue;
       if (spots.some(s => Math.hypot(s.x - x, s.z - z) < gap)) continue;
@@ -545,7 +553,7 @@ export async function createBay(canvas, { quality = 'high', projects = [], onPro
     hit.userData.index = i;
     scene.add(hit);
     islands.push({ ...isl, slot, project, hit, lift: 0 });
-    if (islands.length <= ISLES) water.uniforms.uIsles.value[islands.length - 1].set(slot.x, slot.z, slot.r, 1);
+    if (islands.length <= ISLES) water.uniforms.uIsles.value[islands.length - 1].set(slot.x, slot.z, slot.r, slot.land ? 0 : 1);
     await step(0.44 + 0.36 * (i + 1) / SLOTS.length);
   }
   // one warm light answers the pointer: hovering an island turns the lantern's attention to it
