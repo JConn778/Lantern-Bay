@@ -139,10 +139,10 @@ export function makeSound({ base = 'assets/sound/', islands = [], ship, lamp }) 
   };
   const level = (c, v, k = 0.3) => c && c.gain.gain.setTargetAtTime(v, ctx.currentTime, k);
 
-  // the island nearest the eye, by distance from its shore
-  const nearest = cam => {
+  // the place nearest the eye, by distance from its edge; for waves, only places in the water
+  const nearest = (cam, water = false) => {
     let best = null, bd = Infinity;
-    for (const s of islands) { const d = Math.hypot(s.x - cam.x, s.z - cam.z) - s.r; if (d < bd) { bd = d; best = s; } }
+    for (const s of islands) { if (water && s.land) continue; const d = Math.hypot(s.x - cam.x, s.z - cam.z) - s.r; if (d < bd) { bd = d; best = s; } }
     return { s: best, d: bd };
   };
 
@@ -157,15 +157,15 @@ export function makeSound({ base = 'assets/sound/', islands = [], ship, lamp }) 
     level(ch.rush, 0.5 * smooth(3, 20, speed) * (1 - high * 0.6), 0.15);
 
     // the nearest shore, and the crickets on it; through the spyglass, the island in view comes closer
-    const n = nearest(cam);
+    const n = nearest(cam), w = nearest(cam, true);
     if (focus) {
-      place(ch.shore, focus.x, focus.z, 0.42, cam, fwd, 0.4);
+      place(ch.shore, focus.x, focus.z, focus.land ? 0 : 0.42, cam, fwd, 0.4);
       place(ch.crickets, focus.x, focus.z, 0.34, cam, fwd, 0.4);
     } else if (n.s) {
       // up the lantern, the waves on the rocks at its foot are the nearest shore
-      const near = 0.5 * (1 - smooth(3, 38, n.d)) * (1 - high * 0.5), foot = lamp ? 0.24 * high : 0;
+      const near = w.s ? 0.5 * (1 - smooth(3, 38, w.d)) * (1 - high * 0.5) : 0, foot = lamp ? 0.24 * high : 0;
       if (foot > near) place(ch.shore, lamp.x, lamp.z, foot, cam, fwd);
-      else place(ch.shore, n.s.x, n.s.z, near, cam, fwd);
+      else place(ch.shore, w.s.x, w.s.z, near, cam, fwd);
       // from the lantern the crickets of the whole bay come across the water, softly
       place(ch.crickets, n.s.x, n.s.z, Math.max(0.26 * (1 - smooth(8, 70, n.d)), 0.13 * high), cam, fwd);
     }
