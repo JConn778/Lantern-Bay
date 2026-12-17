@@ -46,5 +46,9 @@
   {
     "repo": "JConn778/scout",
     "ref": "main"
+  },
+  {
+    "repo": "JConn778/mark-tank",
+    "ref": "main"
   }
 ]
