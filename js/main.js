@@ -27,6 +27,17 @@ const seen = { get: () => { try { return localStorage.getItem('lb-seen'); } catc
 // Whether this device has answered the buoy is the server's to say (functions/unlock.js):
 // its pass is a cookie the page can't read. A note in local storage only guesses
 // it early, to pick which loading screen to show; the server's answer decides.
+// The keeper's own computer. A project that runs only there (its `local` address) gets its launch button
+// in this browser alone: opening the bay once with ?home marks the browser, ?away unmarks it.
+const home = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('home')) localStorage.setItem('lb-home', '1');
+    if (q.has('away')) localStorage.removeItem('lb-home');
+    if (q.has('home') || q.has('away')) { q.delete('home'); q.delete('away'); history.replaceState(history.state, '', location.pathname + (q.size ? '?' + q : '') + location.hash); }
+    return !!localStorage.getItem('lb-home');
+  } catch { return false; }
+})();
 const passNote = { get: () => { try { return localStorage.getItem('lb-pass'); } catch { return null; } }, set: () => { try { localStorage.setItem('lb-pass', '1'); } catch {} } };
 const passCheck = fetch('unlock', { cache: 'no-store' }).then(r => (r.ok ? r.json() : { pass: false })).then(j => j.pass === true).catch(() => false);
 
@@ -223,7 +234,7 @@ async function run(bay, projects, pass) {
       <h2>${esc(p.title)}</h2>
       <p class="sign-blurb">${esc(p.blurb)}</p>
       <p class="sign-tags">${p.tags.map(esc).join(' <span aria-hidden="true">·</span> ')}</p>
-      ${p.app != null && p.href ? `<a class="go" href="${esc(p.app)}" target="_blank" rel="noopener">Launch the app${ARROW}</a>` : p.href ? `<a class="go" href="${esc(p.href)}" target="_blank" rel="noopener">Open the project${ARROW}</a>` : ''}
+      ${p.app != null && p.href ? `<a class="go" href="${esc(p.app)}" target="_blank" rel="noopener">Launch the app${ARROW}</a>` : p.href ? `<a class="go" href="${esc(p.href)}" target="_blank" rel="noopener">Open the project${ARROW}</a>` : p.local && home ? `<a class="go" href="${esc(p.local)}" target="_blank" rel="noopener">Launch the app${ARROW}</a>` : ''}
       <div class="sign-nav">
         <a href="#${esc(prev.slug)}" aria-label="Earlier island: ${esc(prev.title)}">${ARROW}</a>
         <a href="#${esc(next.slug)}" aria-label="Later island: ${esc(next.title)}">${ARROW}</a>

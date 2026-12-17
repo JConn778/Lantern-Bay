@@ -365,4 +365,9 @@ lights the mark, the pool, helipad and gate lamps shine.
 
 **Motion.** None; it is a still house in still woods.
 
+**Launching.** The game runs only on the keeper's own computer (`local` in
+`projects.json`). Its card shows "Launch the app" only in a browser that has
+opened the bay once with `?home`; `?away` takes the mark off again. Visitors
+see the card with no button.
+
 *Built: `mansion.js`.*
