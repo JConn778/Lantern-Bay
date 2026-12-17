@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Coach · Lantern Bay</title>
+<meta name="description" content="A chess coach for after the game. It reviews your games with an engine, and asks what you were going for before it calls a move a mistake.">
+<meta property="og:title" content="Chess Coach · Lantern Bay">
+<meta property="og:description" content="A chess coach for after the game. It asks what you were going for before it calls a move a mistake.">
+<meta property="og:image" content="https://lanternbay.pages.dev/projects/chess-coach/island.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0c1838">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/project.css">
+<style>:root { --accent: #4d6f2a; }</style>
+</head>
+<body id="top">
+<header class="bar">
+  <a class="mark" href="../../">Lantern Bay</a>
+  <a class="toplink" href="../../#chess-coach"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M19 6H2M7 1L2 6l5 5"/></svg>Back to the bay</a>
+</header>
+<main>
+  <section class="hero">
+    <img class="hero-img" src="island.jpg" width="2400" height="1350" alt="The Chess Coach island at night: a giant chessboard in a lamp-lit garden plaza with a glowing arrow on one move, a coach and a player at the board's edge, a chess clock, and two people at a café table under a pergola.">
+  </section>
+  <div class="plate">
+    <h1>Chess Coach</h1>
+    <p class="lede">A coach for after the game. It reviews your games with a chess engine, but before it calls a move a mistake it asks what you were going for.</p>
+    <p class="facts"><span>Started November 2026</span><span>Python and Stockfish</span><span>Runs on a Mac</span></p>
+  </div>
+
+  <div class="story">
+    <dl class="ledger">
+      <div><dt>Started</dt><dd>November 9, 2026</dd></div>
+      <div><dt>Built with</dt><dd>Python, FastAPI, python-chess, SQLite and a board written in plain JavaScript</dd></div>
+      <div><dt>Engines</dt><dd>Stockfish for the verdicts. Maia as a practice opponent that plays like a person at a chosen rating.</dd></div>
+      <div><dt>Games from</dt><dd>A Chess.com account or any PGN file</dd></div>
+      <div><dt>Runs</dt><dd>On my Mac, inside the Claude desktop app</dd></div>
+    </dl>
+    <div class="prose">
+      <h2>What it does</h2>
+      <p>Chess Coach pulls in your finished games, has an engine go over every move, and then sits down with you at a board to talk through the ones that mattered. It is never used during a live game.</p>
+      <ul>
+        <li>A summary of each game: accuracy, a rating for how you played, and a count of every kind of move from brilliant to blunder.</li>
+        <li>A review that goes to your costly moves and asks what you were going for. Your answer decides the lesson: a sound idea, a gamble or a miscalculation.</li>
+        <li>Arrows and highlights on the board in place of move notation, and a button that plays out what would have happened.</li>
+        <li>Drills made from your own mistakes, which come back on a schedule until you stop making them, and a practice opponent for playing a position out.</li>
+        <li>A scorecard that gives each part of your game its own rating, measured against the people you play.</li>
+      </ul>
+      <h2>Why it's built this way</h2>
+      <p>The coach never makes up chess. Every evaluation, best move and rating it quotes comes from the engine or the database, and when neither has the answer it says it would need to check.</p>
+      <p>It also asks before it judges. Engines grade the move and ignore the reason behind it, so a good idea with one flaw and a move played without looking get the same red mark. Asking first is how the coach tells them apart, and it keeps a note of what you said for the next session.</p>
+      <h2>Why there's no button to try it</h2>
+      <p>The coach in this app is Claude, working through the Claude desktop app on the same computer as the board. The engine is a program installed on that computer, and the games sit in a file beside it. None of that can run from a web page, so this page shows it instead.</p>
+      <h2>About the screenshots</h2>
+      <p>These come from the app running on a sample database. The players, Juniper and Alder, and their ratings are made up. The moves are from the Opera Game, played in Paris in 1858, and the verdicts on them are Stockfish's.</p>
+    </div>
+  </div>
+
+  <section class="shots" aria-label="Screenshots">
+    <figure class="shot wide"><img src="shots/ask.jpg" width="1800" height="1125" loading="lazy" alt="The review board on the sixth move of a game. The coach's message asks what the player was going for with a knight move, with three quick replies underneath and the move list below."><figcaption><b>Asking first.</b> The coach stops on a costly move and asks what you were going for. It holds back the engine's arrows until you answer.</figcaption></figure>
+    <figure class="shot"><img src="shots/verdict.jpg" width="1800" height="1125" loading="lazy" alt="The same position after the player answered. A red arrow shows the opposing queen's reply, two pawns are marked in red, and the coach explains what the move cost."><figcaption><b>Then the verdict.</b> The reply is drawn on the board with what it cost in winning chances. Show follow-up plays the line out.</figcaption></figure>
+    <figure class="shot"><img src="shots/summary.jpg" width="1800" height="1125" loading="lazy" alt="The game summary: accuracy and game rating for both players, ratings by phase of the game, and a count of each kind of move."><figcaption><b>Game summary.</b> Accuracy, a rating for the game and a count of every kind of move, shown before the review starts.</figcaption></figure>
+    <figure class="shot wide"><img src="shots/drill.jpg" width="1800" height="1125" loading="lazy" alt="A drill position with the coach as the opponent. The player's king is in check and the coach asks for the best way out. The evaluation bar is hidden."><figcaption><b>Drills.</b> The position just before one of your own mistakes, set up again for you to get right. The evaluation bar stays hidden while you solve.</figcaption></figure>
+  </section>
+
+  <nav class="sail" aria-label="More islands">
+    <a class="prev" href="../friendbets/"><small>Previous island</small><strong><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M27 8H2M9 1L2 8l7 7"/></svg>FriendBets</strong></a>
+    <a class="next" href="../playoff-by-committee/"><small>Next island</small><strong>Playoff By Committee<svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1 8h25M19 1l7 7-7 7"/></svg></strong></a>
+  </nav>
+</main>
+<footer><span>Lantern Bay</span><a href="#top">Back to the top</a></footer>
+</body>
+</html>
