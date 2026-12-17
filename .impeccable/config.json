@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "projects/chess-coach/index.html"
+        ],
+        "createdAt": "2026-12-17T23:41:03.381Z",
+        "reason": "Claude decided: the page background is the site's documented Enamel/Paper palette (DESIGN.md colors.enamel #f4f1ea, css/project.css --paper), shared by every project page; not user confirmed"
+      }
+    ]
+  }
+}

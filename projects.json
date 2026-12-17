@@ -200,6 +200,8 @@
     "slug": "chess-coach",
     "title": "Chess Coach",
     "blurb": "A coach for after the game. It reviews your games with an engine, but before it calls a move a mistake it asks what you were going for.",
+    "cover": "projects/chess-coach/shots/ask.jpg",
+    "href": "projects/chess-coach/",
     "tags": [
       "chess",
       "game review",
