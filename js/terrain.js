@@ -12,7 +12,7 @@ export const SEABED = -3.4;
 // curved horizon are centred on it.
 export const BAY = { x: -90, z: -66, r: 140 };
 
-// Island slots, in date order (oldest first). x/z place each one where the plan of
+// Island slots, in date order (oldest first); one, marked land, is on the mainland. x/z place each one where the plan of
 // the bay puts it: rows from the mouth down to the lantern, a column either side of
 // the channel you arrive along. r = radius, top = plateau height, plat = fraction of
 // the radius that stays flat for the island's model. ox/oz pin each island's terrain
@@ -34,7 +34,10 @@ const PLAN = [
   { x: -60, z: -17, r: 7.5, top: 1.3, plat: 0.5, seed: 23, ground: 'sand', ox: 8, oz: -26 },             // FriendBets
   { x: -148, z: -13, r: 7.5, top: 1.6, plat: 0.6, seed: 29, ox: -20, oz: -24 },                          // Chess Coach
   { x: -23, z: -67, r: 11.5, top: 1.5, plat: 0.66, seed: 31, ox: -12, oz: 4 },                           // the stadium
-  { x: -98, z: 2, r: 7, top: 1.4, plat: 0.58, seed: 53 },                                                // Mark Tank, the mansion in the woods
+  // Mark Tank is no island: a mansion on the mainland, in the woods behind the lantern, at
+  // seven o'clock from where the keeper first looks out. land: the ground there is levelled
+  // to top for the house rather than raised out of the sea.
+  { x: 20.3, z: 43.5, r: 7, top: 6.05, plat: 0.7, seed: 53, land: true },
 ];
 // bearing 0 is north (-z), increasing clockwise seen from above
 // Every model was composed to be seen from about 0.55 rad round from +z (its
@@ -55,6 +58,7 @@ export const APPROACH = [[-87, -252], [-87, -218], [-88, -185], [-91, -160], [-9
 export const RAMP = { a: -52 * Math.PI / 180, r0: 53, r1: 37, h: 4.6, w: 5.2 };
 
 function islandHeight(x, z, s) {
+  if (s.land) return -Infinity;
   let dx = x - s.x, dz = z - s.z;
   if (dx * dx + dz * dz > s.r * s.r * 2.6) return -Infinity;
   if (s.rot) { const c = Math.cos(s.rot), n = Math.sin(s.rot); [dx, dz] = [dx * c - dz * n, dx * n + dz * c]; }
@@ -164,6 +168,12 @@ export function height(x, z) {
   let h = SEABED + 0.6 * fbm(x * 0.05, z * 0.05);
   h = Math.max(h, mainland(x, z), headland(x, z));
   for (const s of SLOTS) h = Math.max(h, islandHeight(x, z, s));
+  // a place on the mainland gets a level clearing, easing back into the hillside
+  for (const s of SLOTS) {
+    if (!s.land) continue;
+    const k = 1 - smoothstep(s.plat * s.r, s.r * 1.25, Math.hypot(x - s.x, z - s.z));
+    if (k > 0) h = lerp(h, s.top, k);
+  }
   return h;
 }
 

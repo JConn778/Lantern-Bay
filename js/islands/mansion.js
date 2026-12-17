@@ -1,9 +1,10 @@
-// Mark Tank: an investor's mansion in the woods. A modern house of stone, glass
-// and dark timber, lit from inside, with a pool. On the terrace, five empty
-// leather chairs in an arc face one brass mark under a spotlight, where the
-// pitch is made, and an easel holds a chart that climbs. A helicopter on the
-// lawn, a speedboat at the dock, and a fin that circles the island.
-import { THREE, mat, glow, mesh, beam, canvasTex, bush, pier, pool, height, island, shoreAt, rng } from './kit.js';
+// Mark Tank: an investor's mansion on the mainland, tucked into the woods behind
+// the lantern. A modern house of stone, glass and dark timber, lit from inside,
+// with a pool. On the terrace, five empty leather chairs in an arc face one brass
+// mark under a spotlight, where the pitch is made, and an easel holds a chart
+// that climbs. A helicopter on the lawn, and a gravel drive past a dark car and
+// between two gate lamps, away into the trees.
+import { THREE, mat, glow, mesh, beam, canvasTex, bush, pool, height, island, rng } from './kit.js';
 
 const TH = 0.55, C = Math.cos(TH), S = Math.sin(TH);
 const STONE = '#e6dfd0', PLINTH = '#cfc8b8', SLAB = '#f4f1ea', TIMBER = '#5b4636', IRON = '#2b2f36';
@@ -151,7 +152,7 @@ export function mansion(slot) {
   put(pool(1.1, '#46c3cf', 0.45), -1.0, 0.6, 0, 0.08);
   put(pool(1.0, '#9fd0ff', 0.3), -1.15, 2.25, 0, 0.06);
 
-  // clipped hedges along the back of the terrace and the path down to the dock
+  // clipped hedges along the back of the terrace, and stepping stones down to the drive
   for (const [lx, lz, s] of [[0.55, -0.2, 0.17], [0.85, -0.25, 0.15], [2.5, 0.1, 0.18], [2.75, 0.45, 0.15], [-2.2, 1.05, 0.16], [-1.95, 1.3, 0.14]]) put(bush(s, '#3f6f2e'), lx, lz, 0, s * 0.6);
   for (let k = 0; k < 5; k++) { const st = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.02, 7), mat('#b9b1a2', { roughness: 0.95 }), 0, 0.012, 0); st.userData.noCast = true; put(st, 2.75 + k * 0.28, 1.6 - k * 0.22 + (k % 2) * 0.05); }
   // low lamps along that path
@@ -191,60 +192,50 @@ export function mansion(slot) {
   // the woods close in behind the house
   [[-2.6, -2.5], [-1.6, -3.0], [-0.4, -3.15], [0.8, -3.0], [1.9, -2.55], [2.7, -1.75], [-3.1, -1.3], [-3.0, 0.1]].forEach(([lx, lz], k) => put(tree(70 + k * 7), lx, lz, 0, -0.04));
 
-  // ---- the dock and a speedboat ----
-  const d = shoreAt(slot, C, -S);
-  const dock = pier(slot.x + C * (d - 0.9), slot.z - S * (d - 0.9), TH + Math.PI / 2, 2.6);
-  const boat = new THREE.Group(); boat.userData.live = true;
-  const outline = new THREE.Shape();
-  outline.moveTo(-0.24, -0.72); outline.lineTo(0.24, -0.72); outline.lineTo(0.25, 0.25); outline.quadraticCurveTo(0.2, 0.62, 0, 0.8); outline.quadraticCurveTo(-0.2, 0.62, -0.25, 0.25); outline.closePath();
-  const hullGeo = new THREE.ExtrudeGeometry(outline, { depth: 0.16, bevelEnabled: false, curveSegments: 6 }); hullGeo.rotateX(Math.PI / 2); hullGeo.translate(0, 0.16, 0);
-  boat.add(new THREE.Mesh(hullGeo, mat('#f4f4f2', { roughness: 0.4 })));
-  const stripe = new THREE.ExtrudeGeometry(outline, { depth: 0.035, bevelEnabled: false, curveSegments: 6 }); stripe.rotateX(Math.PI / 2); stripe.scale(1.02, 1, 1.01); stripe.translate(0, 0.085, 0);
-  boat.add(new THREE.Mesh(stripe, mat('#1f3a5f', { roughness: 0.45 })));
-  boat.add(mesh(new THREE.BoxGeometry(0.4, 0.02, 0.9), mat('#c9a36a', { roughness: 0.8 }), 0, 0.165, -0.15));
-  const screenG = mesh(new THREE.BoxGeometry(0.44, 0.13, 0.02), mat('#2b3a48', { roughness: 0.15, metalness: 0.3 }), 0, 0.23, 0.2); screenG.rotation.x = -0.5; boat.add(screenG);
-  for (const z of [-0.08, -0.4]) boat.add(mesh(new THREE.BoxGeometry(0.36, 0.08, 0.16), mat('#efe6d2', { roughness: 0.7 }), 0, 0.21, z));
-  boat.add(mesh(new THREE.BoxGeometry(0.1, 0.14, 0.08), mat('#2b2f36', { roughness: 0.5 }), 0, 0.13, -0.78));
-  boat.add(mesh(new THREE.SphereGeometry(0.02, 6, 5), glow('#ff5a4a', 3), -0.2, 0.2, 0.42));
-  boat.add(mesh(new THREE.SphereGeometry(0.02, 6, 5), glow('#4aff8a', 3), 0.2, 0.2, 0.42));
-  const bd = d + 1.5, [bx, bz] = at(bd, 0.62);
-  boat.position.set(slot.x + bx, -0.06, slot.z + bz); boat.rotation.y = TH + Math.PI / 2;
-
-  // ---- a fin, circling ----
-  const orbit = new THREE.Group(); orbit.position.set(slot.x, 0, slot.z);
-  const fin = new THREE.Group(); fin.userData.live = true;
-  const f = new THREE.Shape();
-  f.moveTo(0.2, 0); f.quadraticCurveTo(0.14, 0.3, -0.12, 0.42); f.quadraticCurveTo(-0.06, 0.16, -0.16, 0); f.closePath();
-  const finGeo = new THREE.ExtrudeGeometry(f, { depth: 0.035, bevelEnabled: false, curveSegments: 6 }); finGeo.translate(0, 0, -0.0175);
-  fin.add(new THREE.Mesh(finGeo, mat('#6b7782', { roughness: 0.5 })));
-  // the wake it leaves
-  const wake = new THREE.Shape(); wake.moveTo(0.16, 0); wake.lineTo(-0.9, 0.16); wake.lineTo(-0.7, 0); wake.lineTo(-0.9, -0.16); wake.closePath();
-  const wakeM = mesh(new THREE.ShapeGeometry(wake), mat('#e3eef2', { roughness: 0.6, transparent: true, opacity: 0.55 }), 0, 0.012, 0); wakeM.rotation.x = -Math.PI / 2; wakeM.userData.noCast = true;
-  fin.add(wakeM);
-  const R = slot.r + 0.7;
-  fin.position.set(R, 0, 0); fin.rotation.y = Math.PI / 2; fin.scale.setScalar(1.6);
-  orbit.add(fin);
-
-  const update = t => {
-    orbit.rotation.y = t * 0.16;
-    fin.position.y = -0.06 + Math.sin(t * 1.4) * 0.035;
-    boat.position.y = -0.06 + Math.sin(t * 1.1 + 1) * 0.02;
-    boat.rotation.z = Math.sin(t * 0.9) * 0.025;
-  };
-  update(0);
+  // ---- the drive: gravel from the forecourt, between the gate lamps, into the woods ----
+  const gravel = mat('#bdb29c', { roughness: 0.97 });
+  const way = new THREE.QuadraticBezierCurve(new THREE.Vector2(1.9, -1.15), new THREE.Vector2(4.6, -1.0), new THREE.Vector2(6.9, 0.9));
+  const N = 22, pts = way.getSpacedPoints(N);
+  for (let k = 0; k < N; k++) {
+    const [a, b] = [pts[k], pts[k + 1]], len = a.distanceTo(b) + 0.04;
+    const seg = mesh(new THREE.BoxGeometry(0.62, 0.03, len), gravel); seg.userData.noCast = true;
+    put(seg, (a.x + b.x) / 2, (a.y + b.y) / 2, Math.atan2(b.x - a.x, b.y - a.y), 0.012);
+  }
+  // the forecourt the drive opens into, by the house's side
+  const court = mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.03, 20), gravel); court.userData.noCast = true;
+  put(court, 1.95, -1.05, 0, 0.013);
+  // two stone gate piers with lamps on top, where the drive leaves the clearing
+  const gateAt = way.getPointAt(0.68), gateDir = way.getTangentAt(0.68);
+  for (const sd of [-1, 1]) {
+    const pier_ = new THREE.Group();
+    pier_.add(mesh(new THREE.BoxGeometry(0.22, 0.5, 0.22), mat('#a39b8b', { roughness: 0.95 }), 0, 0.25, 0));
+    pier_.add(mesh(new THREE.BoxGeometry(0.27, 0.04, 0.27), mat('#8f877a'), 0, 0.52, 0));
+    pier_.add(mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), glow('#ffe2b8', 2.8), 0, 0.6, 0));
+    pier_.add(mesh(new THREE.BoxGeometry(0.13, 0.025, 0.13), iron, 0, 0.675, 0));
+    put(pier_, gateAt.x - gateDir.y * sd * 0.5, gateAt.y + gateDir.x * sd * 0.5);
+  }
+  // a dark saloon left on the forecourt
+  const car = new THREE.Group(), body2 = mat('#1b2430', { roughness: 0.3, metalness: 0.5 }), tyre = mat('#141414', { roughness: 0.8 });
+  car.add(mesh(new THREE.BoxGeometry(0.42, 0.13, 0.98), body2, 0, 0.13, 0));
+  car.add(mesh(new THREE.BoxGeometry(0.36, 0.12, 0.5), mat('#2b3a48', { roughness: 0.12, metalness: 0.3 }), 0, 0.25, -0.05));
+  car.add(mesh(new THREE.BoxGeometry(0.37, 0.02, 0.46), body2, 0, 0.315, -0.05));
+  for (const [x, z] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.32], [0.2, -0.32]]) { const w = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 10), tyre, x, 0.075, z); w.rotation.z = Math.PI / 2; car.add(w); }
+  for (const x of [-0.14, 0.14]) car.add(mesh(new THREE.BoxGeometry(0.08, 0.03, 0.01), glow('#fff4dc', 2.6), x, 0.15, 0.495));
+  for (const x of [-0.15, 0.15]) car.add(mesh(new THREE.BoxGeometry(0.07, 0.025, 0.01), glow('#ff4a3a', 2), x, 0.16, -0.495));
+  put(car, 2.15, -1.1, -2.2, 0.02);
+  put(pool(1.2, '#ffe2b8', 0.4), gateAt.x, gateAt.y, 0, 0.05);
 
   const L = (lx, lz) => { const [x, z] = at(lx, lz); return [slot.x + x, slot.z + z]; };
   const [fx, fz] = at(0.4, -0.2);
   return island({
-    objects: [g, dock, boat, orbit],
+    objects: [g],
     anchor: new THREE.Vector3(slot.x, base + 4.6, slot.z),
     focusPoint: new THREE.Vector3(slot.x + fx, base + 0.6, slot.z + fz),
-    clear: [{ x: slot.x, z: slot.z, r: 3.6 }, ...[[3.4, 1.2, 1.5], [1.8, 2.6, 1.4], [-1.2, 2.2, 1.4]].map(([lx, lz, r]) => { const [x, z] = L(lx, lz); return { x, z, r }; })],
+    clear: [{ x: slot.x, z: slot.z, r: 4.2 }, ...[[3.4, 1.2, 1.5], [1.8, 2.6, 1.4], [-1.2, 2.2, 1.4], ...pts.filter((_, k) => k % 3 === 0).map(p => [p.x, p.y, 0.9])].map(([lx, lz, r]) => { const [x, z] = L(lx, lz); return { x, z, r }; })],
     lights: [
       { x: L(PX, PZ)[0], y: base + 1.2, z: L(PX, PZ)[1], color: '#fff1d6', intensity: 2.8, distance: 4, decay: 1.5 },
       { x: L(-0.4, -0.2)[0], y: base + 0.9, z: L(-0.4, -0.2)[1], color: '#ffd49a', intensity: 2.4, distance: 4.5, decay: 1.5 },
     ],
-    update,
     view: { off: [6.2, 5.6, 10.2], phone: [2.8, 9.8, 14.2] },
   });
 }

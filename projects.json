@@ -243,6 +243,7 @@
     "date": "2026-12-10",
     "short": "Mark Tank",
     "note": "pitch, haggle, see year five",
+    "local": "http://127.0.0.1:3000/",
     "island": {
       "kind": "mansion"
     }

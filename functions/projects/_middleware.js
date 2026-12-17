@@ -1,12 +1,20 @@
+// Everything under /projects/ comes through here first.
+// The project apps are only served to a device that has answered the buoy (see
+// lib/pass.js); anyone else is sent back to the bay, where the buoy waits.
 // Cloudflare Pages serves static files without byte-range support, and Safari
 // (iPhone and Mac) won't play a video unless the server can send parts of it.
 // This answers Range requests for .mp4 files under /projects/ with 206 responses.
 // It also sends the project's old address to its new one.
 // Everything else passes straight through.
+import { hasPass } from "../lib/pass.js";
+
 const MOVED = { "/projects/utes-cfp": "/projects/playoff-by-committee/" };
 
-export async function onRequest({ request, next }) {
+export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
+  if (!(await hasPass(request, env))) {
+    return new Response(null, { status: 302, headers: { Location: new URL("/", url).toString(), "Cache-Control": "no-store" } });
+  }
   for (const [from, to] of Object.entries(MOVED)) {
     if (url.pathname === from || url.pathname.startsWith(from + "/")) {
       return Response.redirect(new URL(to, url).toString(), 301);
