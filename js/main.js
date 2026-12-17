@@ -108,6 +108,13 @@ async function main() {
     bay = await createBay($('#bay'), { quality: coarse || innerWidth < 900 ? 'low' : 'high', projects, onProgress: p => load(0.3 + 0.4 * p) });
   } catch (err) {
     console.warn('Lantern Bay: showing the still picture instead.', err);
+    // why the bay could not start, for whoever opens the page with ?why
+    if (new URLSearchParams(location.search).has('why')) {
+      const why = document.createElement('pre');
+      why.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;font:12px/1.4 monospace;white-space:pre-wrap;color:#fff;background:#000';
+      why.textContent = `${err?.stack || err}\nwebgl2: ${webglWhy('webgl2')} · webgl: ${webglWhy('webgl')}\n${navigator.userAgent}`;
+      document.body.append(why);
+    }
     // no bay to look across: the Tide log becomes the page, linking straight to each project
     root.classList.add('no-webgl');
     root.classList.remove('is-loading');
@@ -129,6 +136,16 @@ async function main() {
     return;
   }
   await run(bay, projects, pass);
+}
+
+// what the browser says when asked for a 3D context: "ok", "refused", or its own reason
+function webglWhy(kind) {
+  try {
+    const c = document.createElement('canvas');
+    let said = '';
+    c.addEventListener('webglcontextcreationerror', e => { said = e.statusMessage; });
+    return c.getContext(kind) ? 'ok' : said || 'refused';
+  } catch (e) { return String(e); }
 }
 
 function webglOK() {
