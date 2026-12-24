@@ -129,3 +129,46 @@ export function buildRing(tex) {
     tick(t, calm) { if (calm) return; // the lamp runs, slows now and then as if someone had just missed
       const cyc = t % 9, pos = cyc < 7 ? cyc * 62 : 7 * 62 + (cyc - 7) * 62 * (1 - (cyc - 7) / 4); show(Math.floor(pos) % N); beacon.color.setRGB(1, .23, .13).multiplyScalar(.45 + .55 * (Math.sin(t * 5) > .2 ? 1 : 0)); } };
 }
+
+// ---------- the floor-fillers, built in Blender (tools/arcade/models/floor.py) ----------
+const sheet = (c, k) => { const m = lamp(c, k); m.map.flipY = false; return m; }, card = (c, r = .5) => new THREE.MeshStandardMaterial({ map: upright(c), roughness: r });
+const stripes = (g, w, h, cols, k = 60, slant = .5) => { let x = -h; for (let i = 0; x < w + h; i++, x += k) { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(x + h * slant, 0); g.lineTo(x + h * slant + k, 0); g.lineTo(x + k - h * slant, h); g.lineTo(x - h * slant, h); g.fill(); } };
+const TOYS = ['bear', 'rabbit', 'squid', 'chick'], FUR = ['#e8368c', '#ffd21a', '#2ac0d8', '#8a4ad8', '#ff7a1a', '#4ac85a', '#d8241c', '#f0ece0', '#3a6ae0', '#a86a3a'];
+// a heap or a shelf of toys: one instanced mesh per part, so a hundred cost next to nothing
+export function toys(tex, spots) {
+  const grp = new THREE.Group(), src = tex.models.plush; if (!src) return grp; const D = new THREE.Object3D(), col = new THREE.Color();
+  TOYS.forEach((name, k) => { const mine = spots.filter(s => s.kind % 4 === k), node = src.getObjectByName(name); if (!mine.length || !node) return;
+    node.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material.name === 'tint_fur' ? Object.assign(o.material.clone(), { color: new THREE.Color('#fff') }) : o.material, mine.length);
+      mine.forEach((s, i) => { D.position.set(s.x, s.y, s.z); D.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0); D.scale.setScalar(s.s || 1); D.updateMatrix(); im.setMatrixAt(i, D.matrix); if (o.material.name === 'tint_fur') im.setColorAt(i, col.set(FUR[s.c % FUR.length])); }); im.castShadow = im.receiveShadow = true; grp.add(im); }); });
+  return grp;
+}
+const CRANES = [{ title: 'TREASURE TUG', col: '#e8368c', inks: ['#ffd21a', '#e8368c', '#fff'], voice: 'toon' }, { title: 'LUCKY GRAB', col: '#1f9aa8', inks: ['#ffe23a', '#1f9aa8', '#ff5a3a'], voice: 'fatserif' }, { title: 'TREASURE TUG', col: '#f0a41a', inks: ['#e8241c', '#f0a41a', '#fff'], voice: 'toon' }];
+export function buildCrane(i, tex) {
+  const c = CRANES[i % CRANES.length], r = seeded('crane' + i);
+  const head = sheet(paint(768, 192, (g, w, h) => { stripes(g, w, h, [c.inks[0], c.inks[2]], 64); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, h); drawLogo(g, c.title, { x: 40, y: 14, w: w - 80, h: h - 28 }, c.voice); }), 1);
+  const front = card(paint(768, 256, (g, w, h) => { g.fillStyle = c.col; g.fillRect(0, 0, w, h); stripes(g, w, h * .3, [c.inks[0], c.inks[1]], 40); g.fillStyle = '#fff'; g.font = `700 54px ${GROT}`; g.textAlign = 'center'; g.fillText('WIN A PRIZE!', w / 2, 144); g.font = `700 30px ${GROT}`; g.fillText('2 TOKENS  \u00b7  30 SECONDS  \u00b7  ONE GRAB', w / 2, 200); }));
+  const side = card(paint(384, 320, (g, w, h) => { stripes(g, w, h, [c.col, c.inks[0], c.col, c.inks[2]], 54); drawLogo(g, c.title.split(' ')[0], { x: 30, y: 90, w: w - 60, h: 140 }, c.voice); })), warm = bulb('#fff1d0', 1.1), a = bulb('#ff4a9a'), b = bulb('#ffe2a0');
+  const grp = dress(tex.models.crane, { glass, art_marquee: head, art_front: front, art_side: side, lamp_warm: warm, lamp_a: a, lamp_b: new THREE.MeshBasicMaterial({ color: '#7ad0e8', toneMapped: false }), lamp_red: bulb('#ff3018') }, { tint_lam: c.col });
+  const spots = []; for (let k = 0; k < 46; k++) { const x = (r() * 2 - 1) * .36, z = (r() * 2 - 1) * .34, y = .88 + .16 * r() * (1 - .5 * Math.hypot(x, z)); if (x < -.12 && z > .12) continue; spots.push({ kind: Math.floor(r() * 4), x, y, z, rx: (r() - .5) * 2.4, ry: r() * 6.3, rz: (r() - .5) * 2, s: .72 + r() * .3, c: Math.floor(r() * 10) }); }
+  grp.add(toys(tex, spots)); const claw = []; grp.traverse(o => { if (o.name.startsWith('move')) claw.push(o); }); const ph = i * 7.3; let x = 0;
+  return { group: grp, lights: [{ group: grp, at: [0, 1.85, .46], n: [0, 0, 1], u: [.4, 0, 0], v: [0, .1, 0], mat: head, k: 70 }, { group: grp, at: [0, 1.3, .44], n: [0, 0, 1], u: [.38, 0, 0], v: [0, .36, 0], color: new THREE.Color(.5, .62, .62), k: 34 }],
+    tick(t, calm) { const q = Math.floor(t * 5) % 2; a.color.set(q ? '#ff4a9a' : '#5a1030'); b.color.set(q ? '#5a4a20' : '#ffe2a0'); if (calm) return; const s = (t + ph) % 16, d = s > 10 && s < 14 ? Math.sin((s - 10) / 4 * Math.PI) * .26 : 0; if (!d) x = Math.sin((t + ph) * .5) * .2 - .05; for (const o of claw) { o.position.set(x, -1.66 * d, 0); o.scale.y = 1 + d; } } };
+}
+const RACERS = [{ col: '#1c4fc8', seat: '#d8241c' }, { col: '#d8241c', seat: '#1c4fc8' }];
+export function buildRacer(i, tex, play) {
+  const c = RACERS[i % 2], cv = document.createElement('canvas'); cv.width = 320; cv.height = 224; const g2 = cv.getContext('2d'); g2.imageSmoothingEnabled = false; play(g2, 320, 224, i * 9); const scr = sheet(cv, 1.35); scr.map.generateMipmaps = false; scr.map.minFilter = THREE.LinearFilter;
+  const head = sheet(paint(768, 192, (g, w, h) => { for (let y = 0; y < 3; y++) for (let x = 0; x < 26; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f4f4f4'; g.fillRect(x * 32, y * 64, 32, 64); } g.fillStyle = c.col; g.fillRect(0, 26, w, 140); drawLogo(g, 'TURBO DETOUR', { x: 40, y: 22, w: w - 80, h: 148 }, 'speed'); }), 1);
+  const side = card(paint(384, 768, (g, w, h) => { g.fillStyle = c.col; g.fillRect(0, 0, w, h); g.save(); g.translate(0, h * .62); g.rotate(-.35); [['#ffd21a', 0, 50], ['#f4f4f4', 62, 20], ['#ffd21a', 94, 14]].forEach(([k, y, q]) => { g.fillStyle = k; g.fillRect(-200, y, w * 2.4, q); }); g.restore(); g.save(); g.translate(w / 2, h * .42); g.rotate(-.35); drawLogo(g, 'TURBO DETOUR', { x: -180, y: -70, w: 360, h: 140 }, 'speed'); g.restore(); })), a = bulb('#ff4a3a'), b = bulb('#ffe2a0');
+  const grp = dress(tex.models.racer, { art_marquee: head, art_screen: scr, art_side: side, lamp_a: a, lamp_warm: b, lamp_red: bulb('#ff3018') }, { tint_lam: c.col, tint_seat: c.seat }); let n = 0;
+  return { group: grp, lights: [{ group: grp, at: [0, 1.66, .08], n: [0, 0, 1], u: [.38, 0, 0], v: [0, .1, 0], mat: head, k: 70 }, { group: grp, at: [0, 1.2, -.09], n: [0, .22, .97], u: [.32, 0, 0], v: [0, .23, 0], canvas: cv, k: 40 }],
+    tick(t, calm) { const q = Math.floor(t * 6) % 2; a.color.set(q ? '#ff4a3a' : '#4a1008'); b.color.set(q ? '#5a4a20' : '#ffe2a0'); if (!calm && n++ % 3 === i % 3) { play(g2, 320, 224, t + i * 9); scr.map.needsUpdate = true; } } };
+}
+export function buildAlley(i, tex) {
+  const col = ['#6a2a9a', '#d8241c', '#1f7a5a'][i % 3];
+  const head = sheet(paint(768, 170, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); stripes(g, w, 24, ['#d8241c', '#fff'], 36); g.save(); g.translate(0, h - 24); stripes(g, w, 24, ['#d8241c', '#fff'], 36); g.restore(); drawLogo(g, 'HILLTOP ROLL', { x: 40, y: 16, w: w - 80, h: h - 32 }, 'fatserif'); }), 1);
+  const score = sheet(paint(768, 104, (g, w, h) => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, w, h); digits(g, ['120', '340', '070'][i % 3], 250, 14, 76); g.fillStyle = '#d9d5c8'; g.font = `700 26px ${GROT}`; g.textAlign = 'center'; g.fillText('SCORE', 130, 62); g.fillText('BALLS', 560, 62); digits(g, ['4', '2', '7'][i % 3], 640, 14, 76, '#f0c22a'); }), 1);
+  const front = card(paint(768, 260, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; g.fillRect(0, 200, w, 16); drawLogo(g, 'HILLTOP ROLL', { x: 60, y: 14, w: w - 120, h: 130 }, 'fatserif'); g.fillStyle = '#fff'; g.font = `700 30px ${GROT}`; g.textAlign = 'center'; g.fillText('9 BALLS  \u00b7  1 TOKEN  \u00b7  TICKETS OVER 200', w / 2, 180); }));
+  const cord = toTexture(paint(64, 64, g => { g.strokeStyle = '#fff'; g.lineWidth = 3.4; for (let k = -64; k < 128; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 64, 64); g.stroke(); g.beginPath(); g.moveTo(k + 64, 0); g.lineTo(k, 64); g.stroke(); } }), [8, 7]), a = bulb('#ffd21a'), b = bulb('#fff1d0'), red = bulb('#ff3018');
+  const grp = dress(tex.models.alley, { net: new THREE.MeshBasicMaterial({ map: cord, transparent: true, side: THREE.DoubleSide, depthWrite: false, color: '#4a4a50' }), art_marquee: head, art_score: score, art_front: front, lamp_a: a, lamp_warm: b, lamp_red: red }, { tint_lam: col });
+  return { group: grp, lights: [{ group: grp, at: [0, 2.08, -.70], n: [0, 0, 1], u: [.34, 0, 0], v: [0, .1, 0], mat: head, k: 70 }, { group: grp, at: [0, 1.8, -1.0], n: [0, -1, 0], u: [.3, 0, 0], v: [0, 0, .14], color: new THREE.Color(1, .9, .7), k: 40 }], tick(t) { const q = Math.floor(t * 4 + i) % 2; a.color.set(q ? '#ffd21a' : '#5a4208'); red.color.setRGB(1, .19, .09).multiplyScalar(Math.sin(t * 6 + i * 2) > .4 ? 1.3 : .35); } };
+}

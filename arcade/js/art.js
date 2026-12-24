@@ -68,6 +68,10 @@ export function sidePanel(p, img) {
     drawLogo(g, p.marquee, { x: x, y: y + h + 28, w: w, h: 96 }, p.voice);
     m.draw(g, x, y + h + 150, 26);
     g.font = '700 7px "Arimo"'; g.fillStyle = light ? '#222' : '#bdbdbd'; g.textAlign = 'left'; g.fillText(legalLine(m, p.year), x, y + h + 196);
+  } else if (p.side === 'stripe') { // screen-printed stripes and the title, the cheap loud side of a kit-era machine
+    const [a, b, d] = p.inks; g.save(); g.translate(W / 2, H * .42); g.rotate(-.62); [[a, -210, 120], [b, -80, 52], [d, -18, 96], [a, 88, 34], [b, 134, 84]].forEach(([col, y, k]) => { g.fillStyle = col; g.fillRect(-W * 1.6, y, W * 3.2, k); }); g.restore();
+    for (let i = 0; i < 9; i++) { const x = 40 + r() * (W - 80), y = 60 + r() * 500, k = 14 + r() * 26; g.fillStyle = [b, d, a][i % 3]; g.strokeStyle = '#0a0a0c'; g.lineWidth = 5; g.beginPath(); if (i % 3 === 0) g.arc(x, y, k, 0, 7); else if (i % 3 === 1) { g.moveTo(x, y - k); g.lineTo(x + k, y + k); g.lineTo(x - k, y + k); g.closePath(); } else g.rect(x - k, y - k * .4, k * 2, k * .8); g.stroke(); g.fill(); }
+    g.save(); g.translate(W / 2, 600); g.rotate(-.12); drawLogo(g, p.marquee, { x: -210, y: -110, w: 420, h: 220 }, p.voice); g.restore(); m.draw(g, 40, 930, 30); g.font = '700 8px "Arimo"'; g.fillStyle = '#e8e4d8'; g.textAlign = 'left'; g.fillText(legalLine(m, p.year), 40, 984);
   } else { // a conversion kit: nothing printed, only what the operator stuck on
     g.save(); g.translate(300, 640); g.rotate(-.03); g.fillStyle = '#d8d4c4'; g.fillRect(0, 0, 120, 44); g.fillStyle = '#111'; g.font = '700 9px "Arimo"'; g.textAlign = 'left'; g.fillText('PROPERTY OF', 8, 14); g.font = '700 13px "Courier Prime"'; g.fillText('No. ' + String(1000 + Math.floor(r() * 8999)), 8, 34); g.restore();
   }
@@ -82,6 +86,7 @@ export function marqueeArt(p, img, own) {
   if (own) cover(g, own, 0, 0, W, H);
   else {
     if (img && p.side !== 'none') { const sh = img.width * H / W; g.drawImage(img, 0, Math.min(img.height - sh, img.height * (p.band ?? .3)), img.width, sh, 0, 0, W, H); }
+    else if (p.inks) { g.fillStyle = p.body; g.fillRect(0, 0, W, H); [[p.inks[0], 0, 150], [p.inks[1], 150, 60], [p.inks[2], 210, 90], [p.inks[2], 760, 80], [p.inks[1], 840, 60], [p.inks[0], 900, 200]].forEach(([col, x, k]) => { g.fillStyle = col; g.beginPath(); g.moveTo(x + 60, 0); g.lineTo(x + k + 60, 0); g.lineTo(x + k - 60, H); g.lineTo(x - 60, H); g.fill(); }); }
     else { g.fillStyle = p.field || '#12246e'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < 9; i++) g.fillRect(0, 20 + i * 26, W, 3); }
     if (p.plate) plate(g, p, 170, 40, 684, 168);
     drawLogo(g, p.marquee, { x: 190, y: 46, w: 644, h: 156 }, p.voice, p.ink ? { shadow: [p.ink, .045, .06] } : {});

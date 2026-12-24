@@ -2,6 +2,8 @@
 // Reads the same projects.json the bay does, so a new project gets a cabinet with no work
 // here, and a changed project shows its current name, blurb, tags, link and captured screens.
 import * as THREE from '../../vendor/three.min.js';
+import { fuse } from './fuse.js';
+import { mirrorBall } from './ball.js';
 import { buildRoom } from './room.js';
 import { buildCabinet, cabinetWidth } from './cabinet.js';
 import { presetFor } from './presets.js';
@@ -91,7 +93,7 @@ async function run() {
   // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
   const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
   const [loaded, relief, pack] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), loadManifest()]);
-  const machines = ['pinball', 'ring', 'hoops'], models = Object.fromEntries((await Promise.all(machines.map(loadModel))).map((g, i) => [machines[i], g]));
+  const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush'], models = Object.fromEntries((await Promise.all(machines.map(loadModel))).map((g, i) => [machines[i], g]));
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
   tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.arm = Object.fromEntries(packs.map((n, i) => [n, pack[i]])); tex.low = low; tex.models = models;
   for (const t of [...loaded, ...relief, ...pack]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -110,7 +112,7 @@ async function run() {
   #endif
   ` + THREE.ShaderChunk.opaque_fragment;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050506'); scene.fog = new THREE.FogExp2('#08080a', .014);
-  const camera = new THREE.PerspectiveCamera(62, 1, .08, 80); camera.rotation.order = 'YXZ';
+  const camera = new THREE.PerspectiveCamera(58, 1, .08, 80); camera.rotation.order = 'YXZ';
   const presets = projects.map(presetFor);
   const room = buildRoom(scene, presets.map(cabinetWidth), low, tex);
 
@@ -127,6 +129,13 @@ async function run() {
     return cab;
   });
   const targets = () => [...cabs.map(c => c.hit), ...room.clickable];
+
+  // the house's own machines, between and beside the projects: made-up games playing themselves. They open
+  // nothing, so they have no card and the arrow keys pass them by
+  const owns = room.owns.map((o, i) => { const c = buildCabinet(o.project, o.preset, tex); c.setArt(null); c.group.position.set(o.x, 0, o.z); c.group.rotation.y = o.rot; scene.add(c.group); c.index = i + 3; c.slot = o; c.offset = i * 11.3; return c; });
+  for (const v of room.voices) sound.addLoop(assetUrl(v.url), v.x, v.z, v.v);
+  // everything still is joined up by material, so a full room costs no more to draw than a bare one did
+  for (const c of [...cabs, ...owns]) fuse(c.group); fuse(room.group, room.loose);
 
   // screens captured at build time arrive once the door is open, and only for cabinets you get near
   doorOpened.then(() => fetch('shots/index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(j => { shots.list = j || {}; }).catch(() => {}));
@@ -149,8 +158,9 @@ async function run() {
   const reflect = () => { const old = scene.environment; scene.environment = null; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; old && old.dispose(); renderer.shadowMap.needsUpdate = true; };
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
+  const ball = mirrorBall(scene, new THREE.Vector3(0, 2.52, room.island.z + room.island.hd - 2.9), () => room.power, calm);
   // the light the machines themselves throw on the room
-  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H, low); field.gain = 1.9;
+  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources, ...owns.flatMap(c => c.lights)], ROOM_W, ROOM_H, low); field.gain = 1.9;
   field.bake(room.power); reflect(); setTimeout(() => { field.bake(room.power, clock.elapsedTime); reflect(); }, 4500);
 
   // ----- post -----
@@ -169,9 +179,9 @@ async function run() {
     composer.addPass(gtao);
   }
   const settled = performance.now() + 9000;
-  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .18 : .22, .45, .93); composer.addPass(bloom);
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .22 : .3, .5, .9); composer.addPass(bloom);
   composer.addPass(new THREE.OutputPass());
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 84 : 62; camera.updateProjectionMatrix(); }
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 80 : 58; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   // ----- you -----
@@ -223,7 +233,7 @@ async function run() {
     const { cab, prop } = h.object.userData;
     if (cab) { if (focused === cab) startGame(cab); else goTo(cab); return true; }
     if (prop && h.distance < 6) {
-      if (prop.kind === 'change') { tokens += 4; sound.token(); const t = $('#tokens'); t.hidden = false; t.textContent = `TOKENS ${String(tokens).padStart(2, '0')}`; }
+      if (prop.kind === 'change') { tokens += 4; sound.token(); sound.once(assetUrl('sound/tokens.mp3'), .5); const t = $('#tokens'); t.hidden = false; t.textContent = `TOKENS ${String(tokens).padStart(2, '0')}`; }
       else if (prop.kind === 'claw') sound.servo();
       return true;
     }
@@ -306,7 +316,7 @@ async function run() {
   ];
   function stepDown() { if (step < steps.length) steps[step++](); }
   document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { clock.getDelta(); sound.resume(); requestAnimationFrame(tick); } else sound.suspend(); });
-  const fwd = new THREE.Vector3();
+  const fwd = new THREE.Vector3(), machinesLit = [...cabs, ...owns];
   function tick() {
     if (!running) return; requestAnimationFrame(tick);
     const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime; frame++;
@@ -352,20 +362,20 @@ async function run() {
 
     // screens: only the ones you could be looking at are redrawn, a few times a second
     fwd.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
-    for (const cab of cabs) {
+    for (const cab of machinesLit) {
       const dx = cab.slot.x - me.x, dz = cab.slot.z - me.z, d = Math.hypot(dx, dz), ahead = (dx * fwd.x + dz * fwd.z) / (d || 1);
       const vis = d < (low ? 8 : 12) && (ahead > .15 || d < 2.5);
-      if (vis && phase === 'play') wantShots(cab);
+      if (vis && phase === 'play' && !cab.offset && cab.offset !== 0) wantShots(cab);
       const every = cab === focused ? 2 : d < 5 ? 4 : 8;
-      if (vis && (frame + cab.index) % every === 0) { cab.attract.draw(calm ? Math.floor(t / 4) * 4 : t, false); cab.screenTex.needsUpdate = true; }
+      if (vis && (frame + cab.index) % every === 0) { cab.attract.draw((calm ? Math.floor(t / 4) * 4 : t) + (cab.offset || 0), false); cab.screenTex.needsUpdate = true; }
       cab.screenMat.uniforms.time.value = t; cab.screenMat.uniforms.calm.value = calm ? 1 : 0;
       const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = fl < .6 && Math.floor(fl * 14) % 2 ? 5 : 1.6;
     }
-    room.tick(t, calm, dt);
+    room.tick(t, calm, dt); ball.tick(t);
     if (frame > 5 && field.due(t, room.power, phase === 'play' && step === 0)) field.bake(room.power, t);
     composer.render(dt);
   }
   requestAnimationFrame(tick); root.classList.add('ready');
   // for the capture script and tests
-  window.__arcade = { get quality() { return step; }, field, scene, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
+  window.__arcade = { owns, get quality() { return step; }, field, scene, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
 }

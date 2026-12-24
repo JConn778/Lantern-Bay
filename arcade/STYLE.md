@@ -77,16 +77,19 @@ what in the photos it rests on:
 | --- | --- | --- |
 | Entrance | An open mall shopfront: a coloured bulkhead, individual lit letters, a white trim line and red stripe, a pier with the hours, closed by a rolling aluminium grille. Mall tile and a lay-in ceiling outside, every third light on. | A 1986-91 chain's shopfronts; a 1992 mall concourse. |
 | Machines | Projects stand apart along both walls and back to back in an island down the middle, so the floor is two aisles, not one open space. They are numbered as one loop: down the left wall, up the island, down its other face, up the right wall. Nobody sits. | The owner's direction. Period photos show rows against walls with machines touching; the island and the spacing are from memory of the era, not from a photo seen. |
-| House games | Not projects; they open nothing. Three pinball tables in a row (1981 silk-screened glass, 1989 studio-photograph translite, 1992 paste-up collage, each with a dot-matrix or lit panel), two caged basketball lanes, and a stop-the-light ticket game at the head of the island. Names are made up: Moon Motel, Graveyard Shift, Last Call Lanes, Last Second Shot, Round Trip. | Pinball rows by the mid-90s (one photo); ticket games in blue, purple and red cabinets (1993 and 1997 catalogues). Basketball lanes are not in any photo seen. |
+| House games | Not projects; they open nothing. Three pinball tables, two basketball lanes, a stop-the-light ticket game, four claw cranes, two sit-down racers, three ball-roll alleys, and upright cabinets running five made-up games that really play themselves (`js/demos.js`). Uprights are added until no wall is bare. All names are made up. | Pinball rows by the mid-90s (one photo); ticket games in blue, purple and red cabinets (1993 and 1997 catalogues). Basketball lanes, cranes, racers and alleys are not in any photo seen: they are here because the owner wanted the room full. |
 | Floor | Printed nylon carpet: a dark ground with a sparse scatter of small dulled-colour marks. It does not glow. | **Not evidenced.** The floors visible before 1998 are concrete, plain carpet, tile. The owner chose to keep a patterned carpet knowing this. |
-| Walls | Charcoal ribbed wall carpet to rail height, flat blue paint above, one red stripe with a white pinline. | A 1994 game hall (carpet-textured wall covering); stripes on bulkheads at one mid-90s venue. |
-| Ceiling and light | Black lay-in ceiling, the old fluorescent panels switched off, two runs of track spots, one red neon run. Dim, not black. No blacklight. | A 1997 mall arcade (black ceiling, one neon strip, spots); no blacklight tube is identifiable in any period photo. |
-| Back of the room | A change counter with a till, a hanging red CHANGE sign, a letter-board price list, a change machine, a staff door. | One 1990-93 photo of a hanging CHANGE sign and a staffed change point. The price board and change machine are not in any photo seen. |
+| Walls | Charcoal ribbed wall carpet to rail height, flat blue paint above, one red stripe with a white pinline, painted plywood shapes over the machines, pennant strings across the ceiling. | A 1994 game hall (carpet-textured wall covering); stripes on bulkheads at one mid-90s venue. The shapes and pennants are the owner's direction (full and vibrant). |
+| Ceiling and light | Dark lay-in ceiling, the old fluorescent panels switched off, two runs of track spots with some coloured gels, neon in a different colour on each wall, two bent-tube shapes, and a mirror ball turning over the floor with coloured pin spots on it. No blacklight. | A 1997 mall arcade had a black ceiling, one neon strip and spots. Everything brighter than that is the owner's direction: the evidenced version felt sterile to them. |
+| Back of the room | A prize counter under a lit PRIZES sign with chasing bulbs, five lit shelves of toys, balls and boxes, a till, a letter-board price list, a change machine and hanging signs. | One 1990-93 photo of a hanging sign and a staffed change point. The prize wall, price board and change machine are not in any photo seen. |
 | Air hockey | One table under its own lamp with an overhead score gantry. | One mid-90s venue. |
 | Gumball machines | Three on one stand by the way in. | Not in any photo seen. |
 
-Left out because the photos do not show them: claw machines, stools, framed posters,
-murals, wall-to-wall neon, wet-floor signs, checkerboard floors.
+Signs of use rather than people: stools left at an angle, cups, tickets on the floor, balloons.
+**There are no people in the room. The owner decided that**; do not add figures or crowd voices.
+
+Left out because the photos do not show them: framed posters, murals, wet-floor signs,
+checkerboard floors.
 
 Surfaces (carpet, wall carpet, mall tile, ceiling tile, coin door, speaker grille) are
 generated photographs, processed here to tile without a seam. The three pinball backglasses
@@ -115,3 +118,11 @@ The 1990s is in what the room contains; the picture itself is drawn the way a 20
 Print-dot detail and physical materials were judged from flyers at small size, not from
 close-up scans. Most room photos were read from contact sheets at about 640 px, so small
 detail in them is uncertain, and no photo shows the floor of a dark mid-90s mall arcade.
+- **Moving dots from the mirror ball** (`js/ball.js`) are worked out where they land, on carpet, walls, ceiling and machines. They hold still for reduced motion.
+- **Joined-up meshes.** Still parts that share a material are merged after loading (`js/fuse.js`), so a much fuller room costs little more to draw.
+
+## Sound
+
+Each project plays its tune from where it stands, up to four at once. Pinball, basketball, the
+stop-the-light game and the alleys each have a recorded loop that comes from their corner
+(`assets/sound/`, generated effects). The change machine drops tokens.
