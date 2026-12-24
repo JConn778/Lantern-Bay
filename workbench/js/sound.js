@@ -1,8 +1,9 @@
 // The bench's own sounds, all made here with oscillators and filtered noise: clicks,
-// slides and the room's hum. There is no music in here; the only music is the record.
+// slides and the room's hum. There is no music in here; the only music is the record,
+// and the record does not come through here (see main.js for why).
 // Off until the visitor turns it on.
 export function createSound() {
-  let ctx = null, master = null, amb = null, noiseBuf = null, on = false, slide = null, ambLevel = 1, musicGain = null, musicLevel = 1;
+  let ctx = null, master = null, amb = null, noiseBuf = null, on = false, slide = null, ambLevel = 1;
 
   function start() {
     if (ctx) return;
@@ -86,28 +87,7 @@ export function createSound() {
     play(name) { if (on && play[name]) play[name](); },
     // how loud the table's own noise is, against its usual 1: down for the record's opening, up once the record steps back
     ambience(v, secs = 0.5) { ambLevel = v; if (amb) amb.gain.setTargetAtTime(v, ctx.currentTime, Math.max(0.01, secs / 3)); },
-    // The record goes through here when it can, so its level can be set on every device (a phone ignores a player's own volume).
-    wire(el) {
-      if (musicGain) return true;
-      if (!ctx || ctx.state !== 'running') return false;
-      try { const src = ctx.createMediaElementSource(el); musicGain = ctx.createGain(); musicGain.gain.value = musicLevel; src.connect(musicGain); musicGain.connect(ctx.destination); } catch { musicGain = null; }
-      return !!musicGain;
-    },
-    level(v, secs = 0) {
-      musicLevel = v;
-      if (!musicGain) return false;
-      const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value, t); musicGain.gain.linearRampToValueAtTime(v, t + Math.max(0.02, secs));
-      return true;
-    },
-    // a recorded line: fetched and decoded ahead of time, then spoken on the instant
-    load(url) { start(); return fetch(url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ctx.decodeAudioData(b)).catch(() => null); },
-    // a recorded line, begun `wait` seconds from now by the sound system's own clock (which keeps time however busy the page is)
-    speak(buffer, wait = 0, gain = 1.5) {
-      if (!on || !buffer) return false;
-      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buffer; g.gain.value = gain; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, wait));
-      return true;
-    },
-    get state() { return { ambience: ambLevel, music: musicLevel, wired: !!musicGain, running: ctx?.state === 'running' }; },
+    get state() { return { ambience: ambLevel, running: ctx?.state === 'running' }; },
     slide(speed) { // call every frame with the fastest moving hologram's speed
       if (!on || !slide) return;
       const k = Math.min(1, speed / 9);

@@ -219,49 +219,75 @@ indexList.addEventListener('focusout', () => { sel = -1; });
 // ---------- sound, voice ----------
 const soundBtn = $('#sound-btn'), voiceBtn = $('#voice-btn');
 // the record itself: the owner's own file, played when the right disc goes in
+// The record. It is one ordinary sound file played by one ordinary player, and nothing about it
+// passes through the page's sound system: a phone silences that with its ring switch and will not
+// let a page turn a player down, so anything cleverer loses the music there. Instead the files in
+// record/ already hold everything that has to happen in time with the music (they are made by
+// tools/workbench/make-record.sh): a greeting spoken over the count-in, its last word ending as
+// the guitar comes in at RIFF_AT, and from SETTLE seconds the music eased down to a quarter.
+// There is one file for each part of the day, because the greeting differs.
 const music = new Audio(); music.preload = 'none';
-const MUSIC = new URL('holo-table-music.mp3', document.baseURI).href;
-function readyMusic() { if (!music.paused) return; if (!music.src) music.src = MUSIC; music.muted = true; music.play().then(() => { if (music.muted) { music.pause(); music.currentTime = 0; music.muted = false; } }).catch(() => { music.muted = false; }); }
-// The record is the only music at the bench. Nothing stands in for it if it cannot play.
-// It opens with a count-in, and the guitar comes in at RIFF_AT. A greeting is spoken over the
-// count-in, timed to finish just as the guitar arrives: which greeting depends on the hour.
-// After SETTLE seconds the record steps back to a quarter and the table's own noise comes up.
 const RIFF_AT = 5.755, SETTLE = 20;
-const GREETINGS = { morning: 1.4, afternoon: 1.75, evening: 1.59 };       // each line, and how far into its recording the last word ends
+const GREETINGS = { morning: 1.4, afternoon: 1.75, evening: 1.59 };       // how long each greeting runs
 const partOfDay = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening'; };
-const greetings = {};
-function readyGreeting() { const part = partOfDay(); greetings[part] ??= sound.load(new URL(`voice/good-${part}.wav`, document.baseURI).href); return part; }
-let recordWatch = 0, volumeFade = 0;
-function musicLevel(v, secs = 0) {
-  if (sound.level(v, secs)) { music.volume = 1; return; }
-  clearInterval(volumeFade);                                               // not through the sound system: the player's own volume, stepped
-  const from = music.volume, t0 = performance.now();
-  if (!secs) { music.volume = v; return; }
-  volumeFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (secs * 1000)); music.volume = from + (v - from) * k; if (k >= 1) clearInterval(volumeFade); }, 50);
+const record = { part: null, greeted: null, settled: false };              // which record is on, and what has happened in it so far
+let recordWatch = 0, primed = false;
+// A browser only lets sound start from a tap, and the record starts some seconds after the tap that
+// chose it. So that tap starts the player and stops it again at once (every record opens on silence),
+// after which the page may start it whenever it likes.
+const setRecord = () => { const part = partOfDay(); if (record.part !== part) { record.part = part; music.src = new URL(`record/${part}.mp3`, document.baseURI).href; primed = false; } };
+function readyMusic() {
+  if (!music.paused) return;
+  setRecord();
+  if (primed) return;
+  music.muted = false; music.volume = 1;
+  const start = music.play();
+  if (start) start.then(() => { if (!record.playing) { music.pause(); music.currentTime = 0; } primed = true; }).catch(() => {});
 }
-const record = { greeted: null, settled: false };                           // what has happened to the record that is playing (for the tests, too)
-function playRecord() {
-  const part = readyGreeting(), line = greetings[part];
-  sound.wire(music);
-  music.muted = false; music.currentTime = 0;
-  musicLevel(1); sound.ambience(0.25, 0.4);
+// what the page does alongside the record: the greeting's words for anyone who cannot hear them, and the table's own noise
+function followRecord() {
   record.greeted = null; record.settled = false;
+  sound.ambience(0.25, 0.4);                                               // it makes way for the opening
   clearInterval(recordWatch);
   recordWatch = setInterval(() => {
     if (music.paused) return;
     const t = music.currentTime;
-    // set going a second or so ahead, to begin at the moment that makes its last word end as the guitar comes in
-    const begin = RIFF_AT - GREETINGS[part] - 0.04;
-    if (record.greeted === null && t >= begin - 1.2) {
-      record.greeted = false;
-      if (t < begin + 0.2) line.then(b => { const now = music.currentTime; if (sound.speak(b, begin - now)) { record.greeted = part; record.greetedAt = Math.max(now, begin); say(`Good ${part}, Sir.`); } });
-    }
-    if (!record.settled && t >= SETTLE) { record.settled = true; musicLevel(0.25, 2.5); sound.ambience(3.2, 3); }
+    if (record.greeted === null && t >= RIFF_AT - GREETINGS[record.part]) { record.greeted = record.part; say(`Good ${record.part}, Sir.`); }
+    if (!record.settled && t >= SETTLE) { record.settled = true; sound.ambience(3.2, 3); }    // and comes up as the record steps back
     if (record.settled) clearInterval(recordWatch);
-  }, 15);
-  music.play().catch(() => {});
+  }, 100);
 }
-function stopRecord() { clearInterval(recordWatch); clearInterval(volumeFade); music.pause(); music.currentTime = 0; sound.ambience(1, 1); }
+function playRecord() {
+  setRecord();
+  record.playing = true;
+  music.muted = false; music.volume = 1;
+  try { music.currentTime = 0; } catch {}
+  followRecord();
+  return music.play().catch(() => {});
+}
+// A device that left the right record in comes back to a lit bench with that record still in the stereo.
+// A browser will not let it be heard until the visitor has touched the page, so it starts at their first
+// tap, click or key (or at once, where the browser allows). The Sound button stops it, as ever.
+let waiting = null;
+const TOUCHES = ['pointerup', 'touchend', 'click', 'keydown'];
+const stopWaiting = () => { if (waiting) { TOUCHES.forEach(ev => removeEventListener(ev, waiting, true)); waiting = null; } };
+function resumeRecord() {
+  let trying = false;
+  waiting = touch => {
+    if (!powered || record.playing) return stopWaiting();
+    if (trying) return;
+    trying = true;
+    if (touch) sound.prime();
+    setRecord();
+    music.muted = false; music.volume = 1;
+    const start = music.play();
+    if (!start) { trying = false; return; }
+    start.then(() => { stopWaiting(); if (!powered) return music.pause(); record.playing = true; setSound(true); followRecord(); }, () => { trying = false; });   // refused: not a touch the browser counts; the next one may be
+  };
+  TOUCHES.forEach(ev => addEventListener(ev, waiting, true));
+  waiting();
+}
+function stopRecord() { stopWaiting(); clearInterval(recordWatch); record.playing = false; music.pause(); try { music.currentTime = 0; } catch {} sound.ambience(1, 1); }
 function setSound(v) { sound.set(v); soundBtn.setAttribute('aria-pressed', String(v)); gate.setKnob(v); if (!v) music.pause(); else if (powered && music.src && !music.ended) music.play().catch(() => {}); }
 soundBtn.addEventListener('click', () => { const v = !sound.on; setSound(v); if (v && music.paused) sound.play(powered ? 'open' : 'clunk'); });
 if (!voice.ok) voiceBtn.hidden = true;
@@ -382,6 +408,11 @@ canvas.addEventListener('pointermove', e => {
 });
 const lift = e => { pUp(e.pointerId); canvas.style.cursor = 'default'; if (e.pointerType !== 'mouse') hot = null; };
 canvas.addEventListener('pointerup', lift);
+// On a touch screen a tap ends with a 'click' aimed at whatever is under the finger by then. If the tap on the bench
+// has just put something there (the wallet opening, an open project's card), that click must not land on it.
+let benchTapAt = -1e9;
+canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') benchTapAt = performance.now(); });
+addEventListener('click', e => { if (e.target !== canvas && e.detail > 0 && performance.now() - benchTapAt < 500) { e.stopPropagation(); e.preventDefault(); benchTapAt = -1e9; } }, true);
 canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pointers.size) { hot = null; rig.sway.set(0, 0); } });
 canvas.addEventListener('wheel', e => {
@@ -607,7 +638,7 @@ async function putIn(disc) {
   }
 }
 // browsers only let sound start from a tap, and the record starts long after the tap that chose it: so the tap readies both
-const wallet = createWallet({ dialog: walletEl, discs, sound, calm, pick: putIn, touch: () => { readyMusic(); sound.prime(); readyGreeting(); }, canOpen: () => !gate.busy });
+const wallet = createWallet({ dialog: walletEl, discs, sound, calm, pick: putIn, touch: () => { readyMusic(); sound.prime(); }, canOpen: () => !gate.busy });
 function openWallet() { gate.warm(); wallet.open(); }
 $('#wallet-btn').addEventListener('click', openWallet);
 
@@ -621,7 +652,7 @@ addEventListener('resize', () => {
 root.classList.remove('is-booting');
 // a device that left the right record playing, and still holds the pass it earned, comes straight back to a lit bench
 const left = discs.find(d => d.id === memory.get());
-if (left && pass) { await gate.preload(left); powerOn({ instant: true }); }
+if (left && pass) { await gate.preload(left); powerOn({ instant: true }); resumeRecord(); }
 else { rig.gate = rig.gateTo = 1; gatebar.hidden = false; gate.setLamp(1); }
 requestAnimationFrame(t => { last = t; tick(t); });
 
