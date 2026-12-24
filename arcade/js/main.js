@@ -287,7 +287,7 @@ async function run() {
   });
 
   // ----- every frame -----
-  const clock = new THREE.Clock(); let frame = 0, running = true, slow = 1 / 60, steppedAt = 0, step = low ? 2 : 0, bad = 0;
+  const clock = new THREE.Clock(); let frame = 0, running = true, slow = 1 / 60, steppedAt = 0, step = low ? 2 : 0, bad = 0, crawl = 0;
   const steps = [
     () => { if (gtao) gtao.enabled = false; },                                   // contact shading
     () => { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); }); }, // shadows
@@ -302,6 +302,8 @@ async function run() {
     if (!running) return; requestAnimationFrame(tick);
     const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime; frame++;
     // if the machine cannot hold a steady picture, give up the costliest effect, one step at a time
+    // a machine that takes a third of a second a frame, twice running, is not having a loading hitch: act at once
+    if (!ask && frame > 4) { crawl = raw > .35 ? crawl + 1 : 0; if (crawl >= 2) { crawl = 0; steppedAt = t; stepDown(); } }
     if (!ask && frame > 20) {
       if (raw < .25) slow = slow * .96 + raw * .04;             // a steady low frame rate
       bad = raw > .08 ? bad + 1 : 0;                           // or several very long frames in a row, which is not a loading hitch
