@@ -145,7 +145,22 @@ async function run() {
     let dy = to.yaw - me.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     glide = { from: { ...me }, to: { ...to, yaw: me.yaw + dy }, t: 0, dur: calm ? .001 : dur, then };
   }
-  function goTo(cab, then) { glideTo(cab.view, Math.min(1.6, .5 + Math.hypot(cab.view.x - me.x, cab.view.z - me.z) * .11), then); }
+  // walking to a cabinet goes round the island of machines in the middle, not through it
+  function goTo(cab, then) {
+    const to = cab.view, b = room.island, hw = b.hw + .45, z1 = b.z + b.hd + .95, z2 = b.z - b.hd - .95, pts = [];
+    let hit = false; for (let k = 1; k < 16 && !hit; k++) { const x = me.x + (to.x - me.x) * k / 16, z = me.z + (to.z - me.z) * k / 16; hit = Math.abs(x) < hw && z < z1 - .4 && z > z2 + .4; }
+    if (hit) {
+      const ze = Math.abs(me.z - z1) + Math.abs(to.z - z1) < Math.abs(me.z - z2) + Math.abs(to.z - z2) ? z1 : z2;
+      if (me.z < z1 && me.z > z2) pts.push({ x: me.x, z: ze }); // out of this aisle first
+      pts.push({ x: Math.sign(to.x || 1) * Math.max(hw + .2, Math.abs(to.x)), z: ze });
+    }
+    const leg = k => {
+      if (k === pts.length) return glideTo(to, Math.min(1.6, .5 + Math.hypot(to.x - me.x, to.z - me.z) * .11), then);
+      const p = pts[k], d = Math.hypot(p.x - me.x, p.z - me.z);
+      glideTo({ x: p.x, y: 1.62, z: p.z, yaw: Math.atan2(me.x - p.x, me.z - p.z), pitch: -.03 }, .3 + d * .2, () => leg(k + 1));
+    };
+    leg(0);
+  }
 
   // ----- the instruction card -----
   const card = $('#card'), help = $('#help');
@@ -266,7 +281,7 @@ async function run() {
       }
       if (!glide) {
         me.x = Math.max(-room.bounds.x, Math.min(room.bounds.x, me.x)); me.z = Math.max(room.bounds.zMin, Math.min(room.bounds.zMax, me.z));
-        for (const b of room.blocks) { // walk round the air hockey table, not through it
+        for (const b of room.blocks) { // walk round the island and the big games, not through them
           const dx = me.x - b.x, dz = me.z - b.z, px = b.hw + .35 - Math.abs(dx), pz = b.hd + .35 - Math.abs(dz);
           if (px > 0 && pz > 0) { if (px < pz) me.x += Math.sign(dx || 1) * px; else me.z += Math.sign(dz || 1) * pz; }
         }

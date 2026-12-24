@@ -76,7 +76,8 @@ what in the photos it rests on:
 | Part | What is built | Evidence |
 | --- | --- | --- |
 | Entrance | An open mall shopfront: a coloured bulkhead, individual lit letters, a white trim line and red stripe, a pier with the hours, closed by a rolling aluminium grille. Mall tile and a lay-in ceiling outside, every third light on. | A 1986-91 chain's shopfronts; a 1992 mall concourse. |
-| Machines | Banks of two and three pushed side to side against the walls, breaks between banks, nobody sits. Side art shows only at the end of a bank. | Rows touching in every period interior; no stools in any. |
+| Machines | Projects stand apart along both walls and back to back in an island down the middle, so the floor is two aisles, not one open space. They are numbered as one loop: down the left wall, up the island, down its other face, up the right wall. Nobody sits. | The owner's direction. Period photos show rows against walls with machines touching; the island and the spacing are from memory of the era, not from a photo seen. |
+| House games | Not projects; they open nothing. Three pinball tables in a row (1981 silk-screened glass, 1989 studio-photograph translite, 1992 paste-up collage, each with a dot-matrix or lit panel), two caged basketball lanes, and a stop-the-light ticket game at the head of the island. Names are made up: Moon Motel, Graveyard Shift, Last Call Lanes, Last Second Shot, Round Trip. | Pinball rows by the mid-90s (one photo); ticket games in blue, purple and red cabinets (1993 and 1997 catalogues). Basketball lanes are not in any photo seen. |
 | Floor | Printed nylon carpet: a dark ground with a sparse scatter of small dulled-colour marks. It does not glow. | **Not evidenced.** The floors visible before 1998 are concrete, plain carpet, tile. The owner chose to keep a patterned carpet knowing this. |
 | Walls | Charcoal ribbed wall carpet to rail height, flat blue paint above, one red stripe with a white pinline. | A 1994 game hall (carpet-textured wall covering); stripes on bulkheads at one mid-90s venue. |
 | Ceiling and light | Black lay-in ceiling, the old fluorescent panels switched off, two runs of track spots, one red neon run. Dim, not black. No blacklight. | A 1997 mall arcade (black ceiling, one neon strip, spots); no blacklight tube is identifiable in any period photo. |
@@ -88,8 +89,11 @@ Left out because the photos do not show them: claw machines, stools, framed post
 murals, wall-to-wall neon, wet-floor signs, checkerboard floors.
 
 Surfaces (carpet, wall carpet, mall tile, ceiling tile, coin door, speaker grille) are
-generated photographs, processed here to tile without a seam. Every object is built from
-plain shapes in `js/room.js`, and every word in the room is set in type by that file, so no
+generated photographs, processed here to tile without a seam. The three pinball backglasses
+are generated the same way as the cabinet prints: as a photograph of a physical piece of
+period artwork (a printed glass, a transparency, a pasted-up board), never as an
+"illustration in a style", which is what makes a picture read as machine-made. Every object is built from
+plain shapes in `js/room.js` and `js/games.js`, and every word in the room is set in type there, so no
 generated image carries lettering or a three-dimensional form.
 
 ## Not yet verified by eye
