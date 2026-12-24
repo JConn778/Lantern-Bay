@@ -43,12 +43,27 @@ The table is off when a visitor arrives. What they see is a shop stereo and a CD
 and nothing on screen says what to do. The table comes on for one record.
 
 - The wallet's discs are `discs.json`; their pictures are in `discs/`. A disc with
-  `"burned": true` is a photographed home-burned copy rather than a cover. The wallet
-  that opens is a photograph of the same wallet that lies on the tool chest, two sleeves
-  to a page; its pages turn, and its first four discs are the four showing on the chest.
-- The stereo waits with its lid up (`plates/gate-*-open.jpg`) and shuts it over a disc.
+  `"burned": true` is a photographed home-burned copy rather than a cover. Either way
+  the picture is printed on a disc drawn in `js/disc.js`: hole, clear hub, mirror band,
+  print, clear rim.
+- The wallet that opens (`js/wallet.js`) is a photograph of the same wallet that lies on
+  the tool chest, two sleeves to a page; its first four discs are the four showing on
+  the chest. Its pages turn: a page is a leaf hinged on the spine, printed on both
+  sides, that bends as it goes over. It turns with the buttons, the arrow and page
+  keys, or by taking hold of a page and pulling it across. On a narrow screen the
+  wallet lies on its side and a page turns up and over.
+- The stereo waits with its lid up (`plates/gate-*-open.jpg`). A chosen disc goes in on
+  film (`plates/disc-in-*.mp4`, `.webm`): a hand sets it on the spindle, presses it home
+  and shuts the lid. `disc-out-*` is the same film backwards, for a disc handed back.
+  Each film starts and ends on exactly the still it replaces. The disc in the film is
+  a plain one whichever record was chosen. With reduced motion the lid just shuts.
 - `holo-table-music.mp3` plays when the right record goes in, and turns the Sound button
-  on so there is a way to stop it. Replace the file to change the music.
+  on so there is a way to stop it. Replace the file to change the music. It is the only
+  music here: the page's own sounds are clicks, slides and the room's hum, which steps
+  back while the record plays.
+- No project is ever heard at the table. While the table reads a project's page
+  (`js/scan.js`), that page's players are held muted, sound it makes in code is never
+  connected to the speakers, and it cannot speak.
 - Which record is right is not in this folder or anywhere in the repository. The page
   asks `functions/workbench/record.js`, which compares the choice with the deploy secret
   `WORKBENCH_RECORD` (a disc id). The right record also gives the device the same pass the
@@ -60,16 +75,18 @@ and nothing on screen says what to do. The table comes on for one record.
 
 ```
 index.html, bench.css
-js/main.js      the page: data, the table's layout, grabbing, throwing, the bin, keys, the wallet
+js/main.js      the page: data, the table's layout, grabbing, throwing, the bin, keys
 js/stage.js     shows the photograph, keeps a camera that matches it, draws light over it
 js/plates.js    each photograph's camera, safe area and hotspots
 js/scan.js      reads a project's page into a plan, and draws a plan as layers
 js/holo.js      one hologram: its layers, outlines, reflection, assembly and dissolve
 js/screens.js   the floating rectangles behind an open project
-js/gate.js      the stereo: its display, the disc in the air, what is clickable
-js/sound.js     synthesised sounds and the spoken voice (the browser's own)
+js/gate.js      the stereo: its display, the films of a disc going in and out, what is clickable
+js/wallet.js    the open CD wallet: its pages, turning them, taking a disc out
+js/disc.js      draws a compact disc from a cover or a photographed blank
+js/sound.js     the page's own sounds (no music) and the spoken voice (the browser's own)
 js/hands.js     opt-in webcam hand tracking; the picture never leaves the device
-plates/         the photographs: bench off, bench on, the stereo, the open wallet
+plates/         the photographs: bench off, bench on, the stereo, the open wallet; and the films of the stereo
 discs.json, discs/
 fonts/, vendor/ bundled type and the hand tracker, with their licences (NOTICE.md)
 ```

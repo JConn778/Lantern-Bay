@@ -86,6 +86,37 @@ function capture(win, W, H, skip) {
   return { w: W, h: H, items, shots: shots.sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 5), real: true };
 }
 
+// Nothing a project does while it is being read may be heard: the bench has one sound
+// system, and it is the stereo. This takes the speakers away from a page: sound made in
+// code is never connected to them, every player in the page is held muted (whatever the
+// page sets), and nothing is spoken. The page is not told; to it, all of that worked.
+function silence(win) {
+  if (!win || win.__benchQuiet) return;
+  try {
+    win.__benchQuiet = true;
+    const node = win.AudioNode && win.AudioNode.prototype;
+    if (node) {
+      const connect = node.connect;
+      node.connect = function (to, ...rest) { return to instanceof win.AudioDestinationNode ? to : connect.call(this, to, ...rest); };
+    }
+    const media = win.HTMLMediaElement.prototype, was = Object.getOwnPropertyDescriptor(media, 'muted'), said = new win.WeakMap();
+    const hold = m => { try { was.set.call(m, true); } catch {} };
+    Object.defineProperty(media, 'muted', { configurable: true, enumerable: true, get() { return said.has(this) ? said.get(this) : false; }, set(v) { said.set(this, !!v); hold(this); } });
+    const play = media.play;
+    media.play = function () { hold(this); return play.call(this); };
+    const Sound = win.Audio;
+    win.Audio = function (...a) { const m = new Sound(...a); hold(m); return m; };
+    win.Audio.prototype = Sound.prototype;
+    const make = win.Document.prototype.createElement;
+    win.Document.prototype.createElement = function (name, ...rest) { const e = make.call(this, name, ...rest); if (e instanceof win.HTMLMediaElement) hold(e); return e; };
+    const sweep = () => { try { win.document.querySelectorAll('audio, video').forEach(hold); } catch {} };
+    sweep();
+    new win.MutationObserver(sweep).observe(win.document, { childList: true, subtree: true });
+    for (const ev of ['play', 'playing', 'loadstart', 'canplay']) win.document.addEventListener(ev, e => { if (e.target instanceof win.HTMLMediaElement) hold(e.target); }, true);
+    if (win.speechSynthesis) { win.SpeechSynthesis.prototype.speak = function () {}; try { win.speechSynthesis.cancel(); } catch {} }
+  } catch (err) { console.warn('The Workbench: could not quiet a project', err); }
+}
+
 // open the project out of sight and read it. Resolves null if it can't be reached.
 export async function scanProject(project, site) {
   const target = project.table?.scan ?? project.app ?? project.href;
@@ -96,6 +127,11 @@ export async function scanProject(project, site) {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1; frame.title = '';
   Object.assign(frame.style, { position: 'fixed', left: '-20000px', top: '0', width: W + 'px', height: H + 'px', border: '0', opacity: '0', pointerEvents: 'none' });
+  frame.allow = "autoplay 'none'";                                             // and the browser is asked not to let it start sound either
+  // the page is quieted the moment it exists, before its own code has run, and again if it moves to another page
+  const quiet = () => { try { const w = frame.contentWindow; if (w && w.location.href !== 'about:blank') silence(w); } catch {} };
+  const hush = setInterval(quiet, 0);
+  frame.addEventListener('load', quiet);
   try {
     frame.src = new URL(target, site).href;
     document.body.append(frame);
@@ -112,7 +148,7 @@ export async function scanProject(project, site) {
     const win = frame.contentWindow;
     if (win.location.href === 'about:blank') return null;
     if (!win.location.pathname.includes('/projects/')) return null;           // sent away: this device has no pass
-    win.document.querySelectorAll('audio, video').forEach(m => { m.muted = true; });
+    silence(win);
     // let the app draw itself: either for as long as the project says, or until its page has stopped changing
     if (project.table?.settle != null) await sleep(project.table.settle);
     else await new Promise(res => {
@@ -140,7 +176,7 @@ export async function scanProject(project, site) {
   } catch (err) {
     console.warn('The Workbench: could not read', project.slug, err);
     return null;
-  } finally { frame.remove(); }
+  } finally { clearInterval(hush); frame.remove(); }
 }
 
 // a screenshot, taken apart by eye rather than by structure: the picture itself, the

@@ -224,8 +224,10 @@ const soundBtn = $('#sound-btn'), voiceBtn = $('#voice-btn');
 // the record itself: the owner's own file, played when the right disc goes in
 const music = new Audio(); music.preload = 'none';
 const MUSIC = new URL('holo-table-music.mp3', document.baseURI).href;
-// browsers only let sound start from a tap, and the verdict comes a moment after the tap: so the tap readies it
-function readyMusic() { if (!music.src) music.src = MUSIC; music.muted = true; music.play().then(() => { music.pause(); music.currentTime = 0; music.muted = false; }).catch(() => { music.muted = false; }); }
+function readyMusic() { if (!music.paused) return; if (!music.src) music.src = MUSIC; music.muted = true; music.play().then(() => { if (music.muted) { music.pause(); music.currentTime = 0; music.muted = false; } }).catch(() => { music.muted = false; }); }
+// The record is the only music at the bench. Nothing stands in for it if it cannot play.
+function playRecord() { music.muted = false; music.currentTime = 0; music.play().catch(() => {}); }
+for (const ev of ['playing', 'pause', 'ended']) music.addEventListener(ev, () => sound.hush(!music.paused && !music.muted && !music.ended));
 function setSound(v) { sound.set(v); soundBtn.setAttribute('aria-pressed', String(v)); gate.setKnob(v); if (!v) music.pause(); else if (powered && music.src && !music.ended) music.play().catch(() => {}); }
 soundBtn.addEventListener('click', () => { const v = !sound.on; setSound(v); if (v && music.paused) sound.play(powered ? 'open' : 'clunk'); });
 if (!voice.ok) voiceBtn.hidden = true;
@@ -422,7 +424,7 @@ const tmp = new THREE.Vector2();
 let last = performance.now(), time = 0, slow = 0, frames = 0, lowered = 0;
 function tick(now) {
   const raw = (now - last) / 1000; last = now;
-  advance(Math.min(0.05, raw), raw);
+  advance(Math.min(0.05, raw), raw, !walletEl.open);   // nothing behind the open wallet changes, so nothing is drawn there
   requestAnimationFrame(tick);
 }
 function advance(dt, raw = dt, draw = true) {
@@ -515,7 +517,7 @@ function advance(dt, raw = dt, draw = true) {
 const { createGate, loadDiscs } = await import('./gate.js');
 const discs = await loadDiscs().catch(() => []);
 const gate = await createGate(stage, discs, { sound, calm });
-const gatebar = $('#gatebar'), gateLine = $('#gate-line'), walletEl = $('#wallet'), walletPages = $('#wallet-pages');
+const gatebar = $('#gatebar'), gateLine = $('#gate-line'), walletEl = $('#wallet');
 // which record this device left playing; whether it is the right one is the server's to say
 const memory = { get: () => { try { return localStorage.getItem('wb-on'); } catch { return null; } }, set: v => { try { v ? localStorage.setItem('wb-on', v) : localStorage.removeItem('wb-on'); } catch {} } };
 const askRecord = disc => fetch(new URL('record', document.baseURI), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disc: disc.id }) })
@@ -539,7 +541,7 @@ async function readNext(first) {
   }
   readNext();
 }
-let powered = false, misses = 0, page = 0;
+let powered = false, misses = 0;
 
 function powerOn({ instant } = {}) {
   powered = true;
@@ -557,7 +559,7 @@ function powerOn({ instant } = {}) {
 async function powerOff() {
   if (!powered || gate.busy) return;
   powered = false; memory.set(null); misses = 0; unread.clear();
-  music.pause(); music.currentTime = 0;
+  music.pause(); music.currentTime = 0; sound.hush(false);
   unfocus(); openIndex(false); hot = null; sel = -1;
   binned.length = 0;
   for (const h of holos) { if (h.root.visible && h.state !== 'leaving') h.scatter(new THREE.Vector2((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6)); }
@@ -571,85 +573,9 @@ async function powerOff() {
 }
 $('#eject-btn').addEventListener('click', powerOff);
 
-// the wallet: a photograph of one, with this spread's eight discs slid into its sleeves
-const wide = matchMedia('(min-width: 861px)');
-const SLOTS_X = [34.5, 65.5], SLOTS_Y = [33.3, 67.3];
-const spreads = () => Math.ceil(discs.length / 4);
-const spreadOf = n => discs.slice(n * 4, n * 4 + 4);
-// slot: 0 and 1 the left page, top and bottom; 2 and 3 the right
-function sleeve(d, slot) {
-  if (!d) return '';
-  const x = SLOTS_X[slot >> 1], y = SLOTS_Y[slot & 1];
-  const bx = (x - 12.5) / 75 * 100, by = (y - 16.67) / 66.67 * 100;
-  return `<button type="button" class="sleeve" data-id="${esc(d.id)}" data-slot="${slot}" style="--x:${x}%;--y:${y}%;--bx:${bx.toFixed(2)}%;--by:${by.toFixed(2)}%;--tilt:${((d.id.length * 7) % 5 - 2) * 0.7}deg" aria-label="Put in ${esc(d.title)} by ${esc(d.artist)}" data-name="${esc(d.title)}, ${esc(d.artist)}">
-      ${d.art ? `<img src="${esc(d.art)}" alt="" width="400" height="400"${d.burned ? ' class="burnt"' : ''}>` : '<span class="burned" aria-hidden="true"></span>'}
-    </button>`;
-}
-const pageHTML = (set, side) => [0, 1].map(k => sleeve(set[side * 2 + k], side * 2 + k)).join('');
-function renderWallet(left, right) {
-  const n = wide.matches ? page : page >> 1;
-  walletPages.querySelectorAll('.leaf').forEach(l => l.remove());
-  walletPages.innerHTML = pageHTML(left ?? spreadOf(n), 0) + pageHTML(right ?? spreadOf(n), 1);
-  walletPages.classList.toggle('is-right', !wide.matches && (page & 1) === 1);
-  // on a narrow screen one page shows at a time; the other page's discs are not there to be tabbed to
-  if (!wide.matches) walletPages.querySelectorAll('.sleeve').forEach(b => { b.hidden = (+b.dataset.slot >> 1) !== (page & 1); });
-  const last = (wide.matches ? spreads() : spreads() * 2) - 1;
-  $('#wallet-prev').disabled = page === 0; $('#wallet-next').disabled = page >= last;
-  pageNote();
-}
-const pageNote = () => { $('#wallet-count').textContent = `Page ${page + 1} of ${wide.matches ? spreads() : spreads() * 2}`; };
-
-// Turning a page. On a wide screen the leaf itself lifts and comes over on the spine:
-// its front is the page you were looking at, its back the page you are turning to, and
-// what it uncovers is already the next spread. On a narrow screen, where one page shows
-// at a time, the page swings away on its edge and the next swings in.
-let turning = false;
-function turn(d) {
-  const last = (wide.matches ? spreads() : spreads() * 2) - 1, next = Math.max(0, Math.min(last, page + d));
-  if (next === page || turning) return;
-  const from = page; page = next;
-  sound.play('tick');
-  if (calm) return renderWallet();
-  turning = true;
-  const done = () => { turning = false; renderWallet(); };
-  if (!wide.matches) {
-    const view = walletPages.parentElement;
-    view.classList.add(d > 0 ? 'swing-out-fwd' : 'swing-out-back');
-    setTimeout(() => { renderWallet(); view.classList.remove('swing-out-fwd', 'swing-out-back'); view.classList.add(d > 0 ? 'swing-in-fwd' : 'swing-in-back'); }, 260);
-    setTimeout(() => { view.classList.remove('swing-in-fwd', 'swing-in-back'); turning = false; }, 540);
-    return;
-  }
-  const old = spreadOf(from), now = spreadOf(next), fwd = d > 0;
-  // under the leaf: the page that stays, and the page it uncovers
-  renderWallet(fwd ? old : now, fwd ? now : old);
-  $('#wallet-prev').disabled = $('#wallet-next').disabled = true;
-  const leaf = document.createElement('div');
-  leaf.className = 'leaf ' + (fwd ? 'leaf-fwd' : 'leaf-back'); leaf.inert = true; leaf.setAttribute('aria-hidden', 'true');
-  leaf.innerHTML = `<div class="leaf-face"><div class="leaf-inner ${fwd ? 'of-right' : 'of-left'}">${pageHTML(old, fwd ? 1 : 0)}</div></div>
-    <div class="leaf-face leaf-rear"><div class="leaf-inner ${fwd ? 'of-left' : 'of-right'}">${pageHTML(now, fwd ? 0 : 1)}</div></div>`;
-  walletPages.append(leaf);
-  leaf.addEventListener('animationend', done, { once: true });
-  setTimeout(() => { if (turning) done(); }, 1400);
-}
-for (const ev of ['pointerover', 'focusin']) walletPages.addEventListener(ev, e => { const b = e.target.closest('.sleeve'); if (b) $('#wallet-count').textContent = b.dataset.name; });
-for (const ev of ['pointerout', 'focusout']) walletPages.addEventListener(ev, pageNote);
-wide.addEventListener('change', () => { page = 0; renderWallet(); });
-function openWallet() {
-  if (gate.busy || walletEl.open) return;
-  renderWallet();
-  walletEl.showModal(); sound.play('tick');
-}
-$('#wallet-btn').addEventListener('click', openWallet);
-$('#wallet-close').addEventListener('click', () => walletEl.close());
-$('#wallet-prev').addEventListener('click', () => turn(-1));
-$('#wallet-next').addEventListener('click', () => turn(1));
-walletEl.addEventListener('click', e => { if (e.target === walletEl) walletEl.close(); });
-walletEl.addEventListener('keydown', e => { if (e.key === 'PageDown') { turn(1); e.preventDefault(); } if (e.key === 'PageUp') { turn(-1); e.preventDefault(); } });
-walletPages.addEventListener('click', async e => {
-  const b = e.target.closest('.sleeve'); if (!b) return;
-  const disc = discs.find(d => d.id === b.dataset.id); if (!disc) return;
-  walletEl.close();
-  readyMusic();
+// the wallet (js/wallet.js), and what happens to the disc taken out of it
+const { createWallet } = await import('./wallet.js');
+async function putIn(disc) {
   if (powered) { // a different record while the bench is on: the stereo takes it, and the bench goes dark unless it is the one
     if (disc.id === gate.loaded?.id) return;
     await powerOff();
@@ -661,15 +587,17 @@ walletPages.addEventListener('click', async e => {
     pass = true; memory.set(disc.id);
     gateLine.textContent = `${disc.title} is playing. The bench is coming on.`;
     setSound(true); // the right record is heard, whatever the sound switch said; the switch now turns it off
-    music.muted = false; music.currentTime = 0;
-    music.play().catch(() => sound.play('riff'));
-    setTimeout(() => sound.play('power'), 700);
+    playRecord();
     setTimeout(() => powerOn(), calm ? 0 : 900);
   } else {
     misses++;
     gateLine.textContent = `${disc.title} played. The bench stays dark.`;
   }
-});
+}
+// browsers only let sound start from a tap, and the record starts long after the tap that chose it: so the tap readies both
+const wallet = createWallet({ dialog: walletEl, discs, sound, calm, pick: putIn, touch: () => { readyMusic(); sound.prime(); }, canOpen: () => !gate.busy });
+function openWallet() { gate.warm(); wallet.open(); }
+$('#wallet-btn').addEventListener('click', openWallet);
 
 addEventListener('resize', () => {
   const was = stage.portrait;
@@ -686,4 +614,4 @@ else { rig.gate = rig.gateTo = 1; gatebar.hidden = false; gate.setLamp(1); }
 requestAnimationFrame(t => { last = t; tick(t); });
 
 // for the browser tests, and for anyone curious in the console
-window.__bench = { warp(sec) { for (let i = 0; i < sec * 30; i++) advance(1 / 30, 1 / 30, false); }, holos, focus, bin, restore, sendHome, setApart, reset, stage, screens, gate, discs, powerOn, powerOff, openWallet, pDown, pMove, pUp, get focused() { return focused; }, get powered() { return powered; }, get pass() { return pass; }, unread, reading, readNext };
+window.__bench = { wallet, music, warp(sec) { for (let i = 0; i < sec * 30; i++) advance(1 / 30, 1 / 30, false); }, holos, focus, bin, restore, sendHome, setApart, reset, stage, screens, gate, discs, powerOn, powerOff, openWallet, pDown, pMove, pUp, get focused() { return focused; }, get powered() { return powered; }, get pass() { return pass; }, unread, reading, readNext };
