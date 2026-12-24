@@ -110,7 +110,10 @@ entry = {
   "rev": sys.argv[3],
 }
 for key in ("play", "short", "island", "arcade"):
+for key in ("play", "short", "island", "table"):
     if meta.get(key): entry[key] = meta[key]
+if isinstance(entry.get("table"), dict) and isinstance(entry["table"].get("scan"), str):  # the page the Workbench reads, relative to site/
+    entry["table"] = {**entry["table"], "scan": f"projects/{slug}/{entry['table']['scan']}"}
 if "island" in entry:  # model asset paths are relative to the project's site/
     entry["island"] = {k: (f"projects/{slug}/{v}" if isinstance(v, str) and k != "kind" else v)
                        for k, v in entry["island"].items()}
@@ -137,6 +140,7 @@ for line in open(extra):
         # board name and the keeper's note on the chart unless the repo sets its own.
         local = by_slug[src["slug"]]
         for key in ("short", "island", "note", "arcade"):
+        for key in ("short", "island", "note", "table"):
             if key in local and key not in src:
                 src[key] = local[key]
         # The card's "Launch the app" link: the repo's own `app` wins; otherwise the
