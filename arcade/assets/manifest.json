@@ -1,0 +1,36 @@
+{
+ "art": [
+  "benito-bowl",
+  "chess-coach",
+  "comic-escape",
+  "fauxcus",
+  "faves-n-saves",
+  "friendbets",
+  "home-harmony-hub",
+  "mutha-flippin",
+  "playoff-by-committee",
+  "scout",
+  "stoic-bot",
+  "survivor-fantasy-league",
+  "trivi-ya",
+  "wanderlust-weaver"
+ ],
+ "music": [
+  "benito-bowl",
+  "chess-coach",
+  "comic-escape",
+  "fauxcus",
+  "faves-n-saves",
+  "friendbets",
+  "home-harmony-hub",
+  "mark-tank",
+  "mutha-flippin",
+  "playoff-by-committee",
+  "scout",
+  "stoic-bot",
+  "survivor-fantasy-league",
+  "trivi-ya",
+  "wanderlust-weaver"
+ ],
+ "defaultMusic": 2
+}

@@ -1,0 +1,73 @@
+# Quarter Past Midnight: art direction
+
+The arcade is set in an American mall game room, with machines dated 1988 to 1997. Every
+surface is designed from period sources. The research behind this file is a catalogue of
+555 real treatments (159 cabinet treatments, 202 wider commercial styles, 104 lettering
+entries, 90 on-screen conventions), built from roughly 450 period flyers, photographs and
+scans that were actually viewed. Sources are given as URLs to the real artefact each
+decision leans on. Real titles are references only; nothing real is reproduced.
+
+## Rules every cabinet follows
+
+1. **The title logo is the cabinet.** It fills 50 to 80 percent of the marquee and is built
+   in hard layers: banded gradient or flat fill, thin top highlight, dark keyline, second
+   contour, hard offset shadow or block extrusion. No blur, no glow. (`js/logo.js`)
+2. **A maker's house mark and a legal line are always present**: marquee corner, apron,
+   title screen. Three fictional makers: QPM Amusements Inc., Twelve-15 Electronics Corp.,
+   Midnite Mfg. Co.
+3. **The body is one flat colour, usually black.** The front is plain with a black
+   wrinkle-finish coin door. T-moulding is black, red or yellow only.
+4. **Side art takes one of three real forms**: a decal on the upper part with bare cabinet
+   below (to about 1992), a full-height side (dedicated cabinets, 1992 to 1997), or nothing
+   at all (conversion kits).
+5. **The medium follows the year.** Painted airbrush, gouache and inked comic art, 1988-91;
+   staged and digitised photography, 1990-95; pre-rendered computer graphics, 1994-97.
+6. **One palette phase per cabinet.** 1988-91: fluorescent pink, yellow and lime on black or
+   royal blue, plus primaries. 1992-94: teal and purple. 1993-97: earth tones and
+   "heritage", with a late acid green and purple.
+7. **Printed, then used.** Art is shown as print (visible halftone, slight misregistration,
+   gloss) and carries wear where hands and shoes go, not evenly.
+8. **Pixels stay on the screen.** No pixel lettering on anything printed, moulded or lit.
+9. **Plain matter is set in a Helvetica-style grotesque** (Arimo): instruction cards, plates,
+   labels. Packaging-style crowding is right: corner banners, seals, small print.
+
+Never: neon grids and sunsets, pink-and-cyan as a default, glows on outlines, flat
+minimalist logos, lowercase wide-tracked wordmarks, LED strips, one house style for all.
+
+## The cabinets
+
+Each is one real period style, chosen so that no two share a first source, and each carries
+its project's subject. "Voice" names a recipe in `js/logo.js`.
+
+| Project | Year, maker | Period style it is built from | What carries the project | Cabinet | Voice |
+|---|---|---|---|---|---|
+| Scout | 1995, Midnite | National-forest fire-prevention signs: painted plywood, routed wood, a slotted fire-danger panel. Forest brown, cream, kelly green, red. [source](https://live.staticflickr.com/4429/36571829030_b6ffc5bbc3_b.jpg) | The danger-rating panel becomes a rank gauge, 1 to 5; a lookout tower in gouache | Dark green laminate, decal on the upper side | `routed` |
+| Survivor Fantasy League | 1993, QPM | Kids' game-show temple sets and a 1993 toy line: gold on black, red-to-orange fade behind a black jungle silhouette, a roundel badge. [source](https://live.staticflickr.com/2225/32013533773_40dd78f424_b.jpg) | Torches and a carved idol in the roundel; team-colour bands | Black, full-height side | `stone` |
+| Mutha-Flippin | 1991, Twelve-15 | The mail-order wish-book: studio product grids, letter-keyed items on coloured sweeps, bold prices. [source](https://live.staticflickr.com/5523/11501186544_f0fac6571c_b.jpg) | The grid is the inventory: thrift pieces photographed, keyed and priced | Royal blue laminate, full-height side | `block` |
+| Stoic-bot | 1991, Twelve-15 | Strategy-game box of 1991: a photographed sculpted stone relief with engraved Roman capitals, sandstone and pale sky blue. [source](https://en.wikipedia.org/wiki/Civilization_(video_game)) | A relief of a seated philosopher with scrolls | Black countertop on a pedestal, decal | `incised` |
+| Playoff By Committee | 1994, QPM | Colour-block team pullovers: nylon panels, sewn tackle-twill arched wordmark, sleeve stripes. [source](https://live.staticflickr.com/65535/54537883274_1d71bef79b_b.jpg) | A stitched arched wordmark; a committee ranking as a sewn-on patch | Black showcase cabinet, full-height side in photographed nylon | `varsity` |
+| Chess Coach | 1989, Midnite | Fantasy chess and quest boxes: an oil-style painting of pieces duelling on the board, blackletter title on a scroll, cobalt, crimson, gold. [source](https://en.wikipedia.org/wiki/Battle_Chess) | A knight and a queen mid-move; the coach as a robed figure behind | Black sit-down cabinet, decal | `scroll` |
+| FriendBets | 1990, QPM | A 1988 pinball flyer: long-exposure carnival photography on black, light trails, a chiselled red logo, yellow italic caps between double rules. [source](https://flyers.arcade-museum.com/pinballs/show/7034) | The boardwalk at night; ticket rolls | Black, full-height photographic side | `chisel` |
+| Fauxcus | 1990, Twelve-15 | The face-grid guessing game: rows of painted caricature portrait cards in flip frames; red, royal blue, yellow. [source](https://live.staticflickr.com/5125/5340484571_6a16762325_b.jpg) | The focus group is the grid of faces | Red laminate, decal | `fatserif` |
+| Faves n' Saves | 1990, Midnite | Designer school binders: airbrush on vinyl, abstract shapes on a diagonal; fire red, sky blue, palm green, lavender. [source](https://live.staticflickr.com/4769/38915643004_2abf07afa6_b.jpg) | Binder pockets and tabs as the sorted collections | Lavender laminate, full-height side | `ice` |
+| Inkscape | 1990, QPM | Pre-digital comic books: inked line art, hand-separated flat colour, coarse dots on newsprint. | Torn panels, an empty last panel, a pen | White laminate, yellow T-moulding, decal | `toon` |
+| Mark Tank | 1995, Twelve-15 | A real 1994 operator sales sheet: two inks plus a photo, a bullet list, a hot-pink novelty face and a wide techno tagline on powder blue. [source](https://flyers.arcade-museum.com/arcades/show/8236) | The cabinet pitches itself to the operator | Bare black conversion kit: marquee and bezel card only | `techno` |
+| Trivi-YA! | 1990, Midnite | A party-game box of the time: a cut-paper head spilling squiggles on a textured box; red, black, yellow, teal. [source](https://live.staticflickr.com/3511/3207483222_9658bb02de_b.jpg) | The head spills question cards | Woodgrain bar-top on a pedestal | `tiles` |
+| DART | 1993, QPM | A 1993 airline timetable: two colours, fine pinstripes over a dotted route map, serif small caps; navy, royal blue, yellow route dots. [source](https://live.staticflickr.com/3664/3376913921_267f16c561_b.jpg) | Route dots converge where the dart lands | Black electronic-darts cabinet | `speed` |
+| Hearth | 1992, Twelve-15 | Home how-to manuals: a royal blue and gold cloth-look cover, a framed photo, numbered step drawings with fine leader lines. [source](https://archive.org/details/popularmechanics0000unse_b6n2) | A cutaway house with numbered call-outs | Black, decal | `roman` |
+| Kickoff Picks | 1996, QPM | Mid-90s sports cabinets and broadcast graphics: an action-photo grid, pebbled-leather printed sides, a diagonal corner banner, bevelled slab caps, chiselled metal. [source](https://flyers.arcade-museum.com/videogames/show/2899) | Goalposts and a pick sheet; no league or team marks | Black showcase cabinet, full-height leather-texture side | `chrome` |
+
+A project with no entry here gets a bare black conversion-kit cabinet: a marquee lettered
+in one of the voices (picked from its slug) on a plain colour field, a bezel instruction
+card, and no side art. That is what most real machines of the decade were.
+
+## What a project can set
+
+Under `arcade` in its `lantern.json` (or its entry in `projects.json`): `form`, `body`
+(laminate colour), `voice`, `maker`, `year`, `marquee` (the words), `sideArt`, `marqueeArt`,
+`bezelArt`, `screens`, `music`. Image and audio paths are relative to the project's `site/`.
+
+## Not yet verified by eye
+
+Print-dot detail and physical materials were judged from flyers at small size, not from
+close-up scans. The room itself is covered by a separate photo pass (see the pull request).
