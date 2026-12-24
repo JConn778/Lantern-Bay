@@ -15,6 +15,7 @@ const FORMS = {
   darts: { w: .7, pts: [[-.3, 0], [.2, 0], [.2, .86], [.32, .92], [.32, .97], [.2, 1.0], [.2, 2.06], [.25, 2.08], [.25, 2.3], [-.3, 2.3]], panel: 4, screen: 5, marquee: 7, front: .2, sw: .4, sh: .3, screenAt: 1.86, board: 1.42 },
 };
 export const FORM_NAMES = Object.keys(FORMS);
+export const cabinetWidth = preset => (FORMS[preset.form] || FORMS.upright).w;
 
 const CRT_VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const CRT_FRAG = `
@@ -84,7 +85,7 @@ export function buildCabinet(project, preset, tex) {
   const tube = new THREE.PlaneGeometry(sw, sh, 10, 10); {
     const pos = tube.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / sw, y = pos.getY(i) / sh; pos.setZ(i, .016 * (1 - 2 * (x * x + y * y))); }
   }
-  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h }, power: { value: 2.1 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
+  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h }, power: { value: 1.7 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
   group.add(onEdge(new THREE.Mesh(tube, screenMat), sf, .006, along));
   const surround = std('#111114', .8); // the black card surround that frames the tube
   for (const [bw, bh, bx, by] of [[sw + .09, .045, 0, sh / 2 + .022], [sw + .09, .045, 0, -sh / 2 - .022], [.045, sh, sw / 2 + .022, 0], [.045, sh, -sw / 2 - .022, 0]]) {
@@ -125,7 +126,6 @@ export function buildCabinet(project, preset, tex) {
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.3, 2.0), new THREE.MeshBasicMaterial({ map: shared.shadow, transparent: true, opacity: .8, depthWrite: false }));
   contact.rotation.x = -Math.PI / 2; contact.position.set(0, .006, -.02); contact.renderOrder = 1; group.add(contact);
   if (F.board) { const b = new THREE.Mesh(new THREE.CircleGeometry(.25, 40), new THREE.MeshStandardMaterial({ map: dartboard(preset), roughness: .9 })); b.position.set(0, F.board, F.front + .006); group.add(b); }
-  if (F.stool) { const st = new THREE.Group(); const seat = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .06, 24), std('#7a1616', .45)); seat.position.y = .56; const leg = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .54, 10), shared.metal); leg.position.y = .28; const foot = new THREE.Mesh(new THREE.CylinderGeometry(.17, .19, .025, 24), shared.metal); foot.position.y = .013; st.add(seat, leg, foot); st.position.set(0, 0, F.front + .5); group.add(st); }
 
   attract.draw(0, true); screenTex.needsUpdate = true;
   const top = Math.max(...F.pts.map(p => p[1]));
