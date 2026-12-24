@@ -45,7 +45,10 @@ export async function createGate(stage, discs, { sound, calm }) {
   const lcd = document.createElement('div'); lcd.className = 'lcd';
   const cd = document.createElement('img'); cd.className = 'cd'; cd.alt = ''; cd.hidden = true;
   const glow = document.createElement('div'); glow.className = 'wallet-glow';
-  layer.append(glow, lcd, cd);
+  // the first four discs of the wallet, laid onto the four showing in the photograph, so the wallet
+  // on the tool chest and the one that opens are the same wallet with the same discs in it
+  const shown = discs.slice(0, 4).map(() => { const i = document.createElement('img'); i.className = 'chest-disc'; i.alt = ''; return i; });
+  layer.append(glow, ...shown, lcd, cd);
   document.getElementById('bench').after(layer);
 
   let loaded = null, busy = false, hover = null, lcdText = null, flight = null;
@@ -61,7 +64,9 @@ export async function createGate(stage, discs, { sound, calm }) {
     lcd.classList.toggle('is-lit', lit);
     lcd.innerHTML = lit ? String(text).split('\n').map(r => `<span>${r}</span>`).join('') : '';
   }
+  discs.slice(0, 4).forEach(async (d, i) => { shown[i].src = await face(d); });
   display('', false);
+  stage.setLid(true, true); // empty, it waits with its lid up
 
   const tweens = [];
   const tween = (dur, fn) => new Promise(res => { if (calm) { fn(1); res(); } else tweens.push({ t: 0, dur, fn, res }); });
@@ -82,9 +87,10 @@ export async function createGate(stage, discs, { sound, calm }) {
     const H = stage.plate.hot;
     if (loaded) await eject({ keepBusy: true });
     cd.src = await face(disc);
-    sound.play('clunk');
     await fly(H.walletAt, H.lid.c, 1.0, { into: true });
-    cd.hidden = true; flight = null; sound.play('clunk');
+    stage.setLid(false); sound.play('clunk');                 // the lid comes down over it
+    await wait(0.3);
+    cd.hidden = true; flight = null;
     loaded = disc; display('READING'); sound.play('whirr');
     const [right] = await Promise.all([verdict, wait(1.25)]);
     if (right) { display('TRACK 01\nPLAY'); busy = false; return true; }
@@ -100,13 +106,15 @@ export async function createGate(stage, discs, { sound, calm }) {
     if (!keepBusy) { if (busy) return; busy = true; }
     const H = stage.plate.hot;
     display('OPEN'); sound.play('clunk');
+    stage.setLid(true);
     cd.src = await face(loaded);
+    await wait(0.3);
     await fly(H.lid.c, H.walletAt, 0.8, { into: false });
     cd.hidden = true; flight = null; loaded = null;
     display('', false);
     if (!keepBusy) busy = false;
   }
-  async function preload(disc) { loaded = disc; display('TRACK 01\nPLAY'); }
+  async function preload(disc) { loaded = disc; stage.setLid(false, true); display('TRACK 01\nPLAY'); }
 
   function update(dt) {
     for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t = Math.min(1, w.t + dt / w.dur); w.fn(w.t); if (w.t >= 1) { tweens.splice(i, 1); w.res(); } }
@@ -121,6 +129,14 @@ export async function createGate(stage, discs, { sound, calm }) {
     glow.style.transform = `translate(${wx}px, ${wy}px) translate(-50%, -50%)`;
     glow.style.width = glow.style.height = unit * 0.5 + 'px';
     glow.style.opacity = hover === 'wallet' && near > 0.5 ? 1 : 0;
+    const unitV = stage.toScreen(0, 1, 'gate')[1] - stage.toScreen(0, 0, 'gate')[1];
+    H.discs.forEach((d, i) => {
+      const [x, y] = stage.toScreen(d.c[0], d.c[1], 'gate'), rx = d.r[0] * unit, ry = d.r[1] * unitV;
+      const el = shown[i];
+      el.style.width = el.style.height = rx * 2 + 'px';
+      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(1, ${ry / rx}) rotate(${H.turn}deg)`;
+      el.style.opacity = loaded && discs.indexOf(loaded) === i ? 0 : Math.max(0, Math.min(1, (near - 0.55) * 4)) * 0.92; // the one in the player is not in its sleeve
+    });
     if (flight) {
       const k = flight.k, u = flight.from[0] + (flight.to[0] - flight.from[0]) * k, v = flight.from[1] + (flight.to[1] - flight.from[1]) * k;
       const [x, y] = stage.toScreen(u, v, 'gate');
@@ -130,8 +146,7 @@ export async function createGate(stage, discs, { sound, calm }) {
       const squash = 1 - (1 - H.lid.r[1] / H.lid.r[0] * (stage.plate.aspect)) * (0.35 + 0.65 * end);
       cd.style.width = cd.style.height = size + 'px';
       cd.style.transform = `translate(${x}px, ${y - lift}px) translate(-50%, -50%) scale(${1.25 - 0.25 * end}, ${(1.25 - 0.25 * end) * squash}) rotate(${k * 260}deg)`;
-      cd.style.opacity = end > 0.86 ? Math.max(0, 1 - (end - 0.86) / 0.14) : Math.min(1, (1 - end) * 8 + 0.0);
-      if (!flight.into) cd.style.opacity = k < 0.14 ? k / 0.14 : k > 0.9 ? (1 - k) / 0.1 : 1;
+      cd.style.opacity = flight.into ? 1 : k > 0.9 ? (1 - k) / 0.1 : 1;
     }
   }
 

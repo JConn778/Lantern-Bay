@@ -43,7 +43,12 @@ The table is off when a visitor arrives. What they see is a shop stereo and a CD
 and nothing on screen says what to do. The table comes on for one record.
 
 - The wallet's discs are `discs.json`; their pictures are in `discs/`. A disc with
-  `"burned": true` is a photographed home-burned copy rather than a cover.
+  `"burned": true` is a photographed home-burned copy rather than a cover. The wallet
+  that opens is a photograph of the same wallet that lies on the tool chest, two sleeves
+  to a page; its pages turn, and its first four discs are the four showing on the chest.
+- The stereo waits with its lid up (`plates/gate-*-open.jpg`) and shuts it over a disc.
+- `holo-table-music.mp3` plays when the right record goes in, and turns the Sound button
+  on so there is a way to stop it. Replace the file to change the music.
 - Which record is right is not in this folder or anywhere in the repository. The page
   asks `functions/workbench/record.js`, which compares the choice with the deploy secret
   `WORKBENCH_RECORD` (a disc id). The right record also gives the device the same pass the

@@ -16,4 +16,7 @@ small, to identify the records in the wallet, and are not licensed for redistrib
 Removing a cover file and its `art` entry in `discs.json` leaves that sleeve with a
 plain disc.
 
+`holo-table-music.mp3` was supplied by the site's owner. Its licence has not been
+checked here; if it is a commercial recording, it is not licensed for redistribution.
+
 No code from other projects was copied into `js/`.
