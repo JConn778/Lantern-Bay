@@ -51,7 +51,8 @@ export function makeSound() {
     coin() { if (!ctx) return; const t = ctx.currentTime; hit(t, .03, .25, 5000); tone('sine', 2100, t + .02, .12, .1); hit(t + .16, .05, .2, 2400, 3, 'bandpass'); tone('square', 988, t + .3, .07, .1); tone('square', 1319, t + .37, .35, .1); },
     token() { if (!ctx) return; const t = ctx.currentTime; for (let i = 0; i < 4; i++) { hit(t + i * .11, .03, .18, 6000, 4, 'bandpass'); tone('sine', 3100 + i * 180, t + i * .11, .12, .05); } },
     servo() { if (ctx) tone('sawtooth', 90, ctx.currentTime, 2.6, .04, 140); },
-    door() { if (!ctx) return; const t = ctx.currentTime; hit(t, .5, .25, 300, .6, 'lowpass'); tone('sine', 70, t, .5, .3, 40); },
+    // the grille going up: a lock clunk, then the motor and the rattle of the links
+    gate() { if (!ctx) return; const t = ctx.currentTime; hit(t, .08, .3, 900, 2, 'bandpass'); tone('sine', 90, t, .12, .25, 50); tone('sawtooth', 58, t + .25, 2.7, .05, 62); for (let i = 0; i < 46; i++) hit(t + .3 + i * .058, .03, .05 + (i % 3) * .02, 2600 + (i % 5) * 300, 5, 'bandpass'); hit(t + 3.0, .12, .28, 500, 1.5, 'bandpass'); },
     suspend() { if (ctx) ctx.suspend(); }, resume() { if (ctx) ctx.resume(); },
   };
 }

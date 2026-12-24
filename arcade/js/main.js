@@ -3,7 +3,7 @@
 // here, and a changed project shows its current name, blurb, tags, link and captured screens.
 import * as THREE from '../../vendor/three.min.js';
 import { buildRoom } from './room.js';
-import { buildCabinet } from './cabinet.js';
+import { buildCabinet, cabinetWidth } from './cabinet.js';
 import { presetFor } from './presets.js';
 import { makeSound } from './music.js';
 import { loadTexture, loadImage, loadManifest, houseFiles, assetUrl } from './assets.js';
@@ -41,7 +41,7 @@ function unlock(fresh) {
   store.set('qpm-door', '1');
   // the captured screens are only served to a browser that has been through the door
   document.cookie = `qpm_door=open; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-  sound.start(assetUrl('music/room.mp3')); if (fresh) sound.fanfare(); sound.door();
+  sound.start(assetUrl('music/room.mp3')); sound.gate();
   $('#pad').hidden = true; $('#walk-in').hidden = true;
   door.waiters.forEach(f => f());
 }
@@ -82,21 +82,22 @@ if (!renderer || new URLSearchParams(location.search).has('plain')) {
 }
 
 async function run() {
-  // the room's photographs: carpet, ceiling tile, mural, brick, pavement, door, coin door, grille
-  const names = ['carpet', 'ceiling', 'mural', 'brick', 'pavement', 'door', 'coindoor', 'coindoor-glow', 'grille'];
+  // the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
+  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille'];
   const [loaded] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), loadManifest()]);
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
-  if (!tex.carpet || !tex.mural) throw new Error('room textures missing');
+  if (!tex.carpet || !tex.wallcarpet || !tex.mallfloor || !tex.mallceil) throw new Error('room textures missing');
   renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.25 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#040308'); scene.fog = new THREE.FogExp2('#0a0716', .02);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#050506'); scene.fog = new THREE.FogExp2('#08080a', .014);
   const camera = new THREE.PerspectiveCamera(62, 1, .08, 80); camera.rotation.order = 'YXZ';
-  const room = buildRoom(scene, projects.length, low, tex);
+  const presets = projects.map(presetFor);
+  const room = buildRoom(scene, presets.map(cabinetWidth), low, tex);
 
   // ----- cabinets -----
   const shots = { list: {}, loaded: new Set() };
   const cabs = projects.map((p, i) => {
-    const slot = room.slots[i], preset = presetFor(p), cab = buildCabinet(p, preset, tex), house = houseFiles(p.slug);
+    const slot = room.slots[i], preset = presets[i], cab = buildCabinet(p, preset, tex), house = houseFiles(p.slug);
     if (house.art) loadImage(assetUrl(house.art)).then(img => { cab.houseSide = img; cab.setArt(img); }); else cab.setArt(null);
     cab.group.position.set(slot.x, 0, slot.z); cab.group.rotation.y = slot.rot; scene.add(cab.group);
     cab.index = i; cab.slot = slot;
@@ -129,14 +130,14 @@ async function run() {
   // ----- post -----
   const composer = new THREE.EffectComposer(renderer);
   composer.addPass(new THREE.RenderPass(scene, camera));
-  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .25 : .32, .5, .9); composer.addPass(bloom);
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .18 : .22, .45, .93); composer.addPass(bloom);
   composer.addPass(new THREE.OutputPass());
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 78 : 62; camera.updateProjectionMatrix(); }
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 84 : 62; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   // ----- you -----
   const tallView = innerWidth < innerHeight; // a phone held upright stands further back to take in the sign
-  const me = { x: room.outside.x, y: room.outside.y, z: room.outside.z + (tallView ? 2.6 : 0), yaw: 0, pitch: tallView ? .2 : .06 };
+  const me = { x: room.outside.x, y: room.outside.y, z: room.outside.z + (tallView ? 2.5 : 0), yaw: 0, pitch: tallView ? .1 : .06 };
   let glide = null, phase = 'door', focused = null, moved = false, tokens = 0;
   const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0 };
   const ease = t => 1 - Math.pow(1 - t, 3);
@@ -231,12 +232,13 @@ async function run() {
   // ----- through the doors -----
   doorOpened.then(() => {
     room.openDoors(1);
-    setTimeout(() => glideTo({ ...room.inside, yaw: 0, pitch: -.03 }, 3.4, () => {
+    setTimeout(reflect, calm ? 300 : 2800); // the house lights are up by then: take the reflections again
+    setTimeout(() => glideTo({ ...room.inside, yaw: 0, pitch: -.03 }, 3.6, () => {
       phase = 'play'; root.classList.remove('at-door');
       help.hidden = false;
       help.textContent = coarse ? 'Left thumb walks. Drag to look. Tap a cabinet to walk up to it.' : 'W A S D walks. Drag or click to look. Left and right arrows step from cabinet to cabinet.';
       setTimeout(() => help.classList.add('gone'), 14000);
-    }), calm ? 0 : 500);
+    }), calm ? 0 : 2300); // wait for the grille to clear head height
   });
 
   // ----- every frame -----

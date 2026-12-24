@@ -67,7 +67,33 @@ Under `arcade` in its `lantern.json` (or its entry in `projects.json`): `form`, 
 (laminate colour), `voice`, `maker`, `year`, `marquee` (the words), `sideArt`, `marqueeArt`,
 `bezelArt`, `screens`, `music`. Image and audio paths are relative to the project's `site/`.
 
+## The room
+
+Built from a separate pass over dated photographs of American arcades, pizza theatres,
+rinks and fairground halls of 1988-1997 (about 66 usable period photos). What it has, and
+what in the photos it rests on:
+
+| Part | What is built | Evidence |
+| --- | --- | --- |
+| Entrance | An open mall shopfront: a coloured bulkhead, individual lit letters, a white trim line and red stripe, a pier with the hours, closed by a rolling aluminium grille. Mall tile and a lay-in ceiling outside, every third light on. | A 1986-91 chain's shopfronts; a 1992 mall concourse. |
+| Machines | Banks of two and three pushed side to side against the walls, breaks between banks, nobody sits. Side art shows only at the end of a bank. | Rows touching in every period interior; no stools in any. |
+| Floor | Printed nylon carpet: a dark ground with a sparse scatter of small dulled-colour marks. It does not glow. | **Not evidenced.** The floors visible before 1998 are concrete, plain carpet, tile. The owner chose to keep a patterned carpet knowing this. |
+| Walls | Charcoal ribbed wall carpet to rail height, flat blue paint above, one red stripe with a white pinline. | A 1994 game hall (carpet-textured wall covering); stripes on bulkheads at one mid-90s venue. |
+| Ceiling and light | Black lay-in ceiling, the old fluorescent panels switched off, two runs of track spots, one red neon run. Dim, not black. No blacklight. | A 1997 mall arcade (black ceiling, one neon strip, spots); no blacklight tube is identifiable in any period photo. |
+| Back of the room | A change counter with a till, a hanging red CHANGE sign, a letter-board price list, a change machine, a staff door. | One 1990-93 photo of a hanging CHANGE sign and a staffed change point. The price board and change machine are not in any photo seen. |
+| Air hockey | One table under its own lamp with an overhead score gantry. | One mid-90s venue. |
+| Gumball machines | Three on one stand by the way in. | Not in any photo seen. |
+
+Left out because the photos do not show them: claw machines, stools, framed posters,
+murals, wall-to-wall neon, wet-floor signs, checkerboard floors.
+
+Surfaces (carpet, wall carpet, mall tile, ceiling tile, coin door, speaker grille) are
+generated photographs, processed here to tile without a seam. Every object is built from
+plain shapes in `js/room.js`, and every word in the room is set in type by that file, so no
+generated image carries lettering or a three-dimensional form.
+
 ## Not yet verified by eye
 
 Print-dot detail and physical materials were judged from flyers at small size, not from
-close-up scans. The room itself is covered by a separate photo pass (see the pull request).
+close-up scans. Most room photos were read from contact sheets at about 640 px, so small
+detail in them is uncertain, and no photo shows the floor of a dark mid-90s mall arcade.

@@ -71,7 +71,7 @@ export class Attract {
     const fresh = this.coin && t - this.coin < 3;
     g.fillStyle = '#000'; g.fillRect(0, h - 14, w, 14);
     if (this.credits) { if (blink || fresh) tileText(g, 'PRESS START', w / 2, h - 11, '#8f8', 'bold', 1, 'center'); }
-    else if (blink && act !== 'demo') tileText(g, 'INSERT COIN', w / 2, h - 11, '#fff', 'bold', 1, 'center');
+    else if (blink && act !== 'demo') w < 300 ? tileText(g, 'INSERT COIN', 4, h - 11, '#fff', 'bold') : tileText(g, 'INSERT COIN', w / 2, h - 11, '#fff', 'bold', 1, 'center'); // an upright tube is too narrow to centre it beside the counter
     tileText(g, `CREDITS ${this.credits}`, w - 4, h - 11, '#ff0', 'bold', 1, 'right');
   }
 }
