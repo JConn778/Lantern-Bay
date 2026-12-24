@@ -1,0 +1,298 @@
+[
+ {
+  "id": "london-calling",
+  "artist": "The Clash",
+  "title": "London Calling",
+  "art": "discs/london-calling.jpg"
+ },
+ {
+  "id": "raising-hell",
+  "artist": "Run-DMC",
+  "title": "Raising Hell",
+  "burned": true,
+  "art": "discs/raising-hell.jpg"
+ },
+ {
+  "id": "full-moon-fever",
+  "artist": "Tom Petty",
+  "title": "Full Moon Fever",
+  "art": "discs/full-moon-fever.jpg"
+ },
+ {
+  "id": "born-in-the-u-s-a",
+  "artist": "Bruce Springsteen",
+  "title": "Born in the U.S.A.",
+  "art": "discs/born-in-the-u-s-a.jpg"
+ },
+ {
+  "id": "nevermind",
+  "artist": "Nirvana",
+  "title": "Nevermind",
+  "burned": true,
+  "art": "discs/nevermind.jpg"
+ },
+ {
+  "id": "night-moves",
+  "artist": "Bob Seger",
+  "title": "Night Moves",
+  "art": "discs/night-moves.jpg"
+ },
+ {
+  "id": "pearl-jam-ten",
+  "artist": "Pearl Jam",
+  "title": "Ten",
+  "burned": true,
+  "art": "discs/pearl-jam-ten.jpg"
+ },
+ {
+  "id": "sticky-fingers",
+  "artist": "The Rolling Stones",
+  "title": "Sticky Fingers",
+  "art": "discs/sticky-fingers.jpg"
+ },
+ {
+  "id": "blood-sugar-sex-magik",
+  "artist": "Red Hot Chili Peppers",
+  "title": "Blood Sugar Sex Magik",
+  "burned": true,
+  "art": "discs/blood-sugar-sex-magik.jpg"
+ },
+ {
+  "id": "hotel-california",
+  "artist": "Eagles",
+  "title": "Hotel California",
+  "art": "discs/hotel-california.jpg"
+ },
+ {
+  "id": "ramones-ramones",
+  "artist": "Ramones",
+  "title": "Ramones",
+  "art": "discs/ramones-ramones.jpg"
+ },
+ {
+  "id": "texas-flood",
+  "artist": "Stevie Ray Vaughan",
+  "title": "Texas Flood",
+  "art": "discs/texas-flood.jpg"
+ },
+ {
+  "id": "journey-escape",
+  "artist": "Journey",
+  "title": "Escape",
+  "art": "discs/journey-escape.jpg"
+ },
+ {
+  "id": "the-dark-side-of-the-moon",
+  "artist": "Pink Floyd",
+  "title": "The Dark Side of the Moon",
+  "art": "discs/the-dark-side-of-the-moon.jpg"
+ },
+ {
+  "id": "back-in-black",
+  "artist": "AC/DC",
+  "title": "Back in Black",
+  "art": "discs/back-in-black.jpg"
+ },
+ {
+  "id": "dr-feelgood",
+  "artist": "Motley Crue",
+  "title": "Dr. Feelgood",
+  "art": "discs/dr-feelgood.jpg"
+ },
+ {
+  "id": "cosmo-s-factory",
+  "artist": "Creedence Clearwater Revival",
+  "title": "Cosmo's Factory",
+  "art": "discs/cosmo-s-factory.jpg"
+ },
+ {
+  "id": "superunknown",
+  "artist": "Soundgarden",
+  "title": "Superunknown",
+  "art": "discs/superunknown.jpg"
+ },
+ {
+  "id": "dookie",
+  "artist": "Green Day",
+  "title": "Dookie",
+  "burned": true,
+  "art": "discs/dookie.jpg"
+ },
+ {
+  "id": "powerslave",
+  "artist": "Iron Maiden",
+  "title": "Powerslave",
+  "art": "discs/powerslave.jpg"
+ },
+ {
+  "id": "hysteria",
+  "artist": "Def Leppard",
+  "title": "Hysteria",
+  "art": "discs/hysteria.jpg"
+ },
+ {
+  "id": "greatest-hits-1974-78",
+  "artist": "Steve Miller Band",
+  "title": "Greatest Hits 1974-78",
+  "art": "discs/greatest-hits-1974-78.jpg"
+ },
+ {
+  "id": "foreigner-4",
+  "artist": "Foreigner",
+  "title": "4",
+  "art": "discs/foreigner-4.jpg"
+ },
+ {
+  "id": "are-you-experienced",
+  "artist": "The Jimi Hendrix Experience",
+  "title": "Are You Experienced",
+  "art": "discs/are-you-experienced.jpg"
+ },
+ {
+  "id": "second-helping",
+  "artist": "Lynyrd Skynyrd",
+  "title": "Second Helping",
+  "art": "discs/second-helping.jpg"
+ },
+ {
+  "id": "highway-to-hell",
+  "artist": "AC/DC",
+  "title": "Highway to Hell",
+  "art": "discs/highway-to-hell.jpg"
+ },
+ {
+  "id": "rumours",
+  "artist": "Fleetwood Mac",
+  "title": "Rumours",
+  "art": "discs/rumours.jpg"
+ },
+ {
+  "id": "eliminator",
+  "artist": "ZZ Top",
+  "title": "Eliminator",
+  "art": "discs/eliminator.jpg"
+ },
+ {
+  "id": "slippery-when-wet",
+  "artist": "Bon Jovi",
+  "title": "Slippery When Wet",
+  "art": "discs/slippery-when-wet.jpg"
+ },
+ {
+  "id": "van-halen-1984",
+  "artist": "Van Halen",
+  "title": "1984",
+  "art": "discs/van-halen-1984.jpg"
+ },
+ {
+  "id": "the-colour-and-the-shape",
+  "artist": "Foo Fighters",
+  "title": "The Colour and the Shape",
+  "burned": true,
+  "art": "discs/the-colour-and-the-shape.jpg"
+ },
+ {
+  "id": "moving-pictures",
+  "artist": "Rush",
+  "title": "Moving Pictures",
+  "art": "discs/moving-pictures.jpg"
+ },
+ {
+  "id": "boston-boston",
+  "artist": "Boston",
+  "title": "Boston",
+  "art": "discs/boston-boston.jpg"
+ },
+ {
+  "id": "metallica-metallica",
+  "artist": "Metallica",
+  "title": "Metallica",
+  "art": "discs/metallica-metallica.jpg"
+ },
+ {
+  "id": "paranoid",
+  "artist": "Black Sabbath",
+  "title": "Paranoid",
+  "art": "discs/paranoid.jpg"
+ },
+ {
+  "id": "alice-in-chains-dirt",
+  "artist": "Alice in Chains",
+  "title": "Dirt",
+  "burned": true,
+  "art": "discs/alice-in-chains-dirt.jpg"
+ },
+ {
+  "id": "licensed-to-ill",
+  "artist": "Beastie Boys",
+  "title": "Licensed to Ill",
+  "art": "discs/licensed-to-ill.jpg"
+ },
+ {
+  "id": "rage-against-the-machine-rage-against-the-machine",
+  "artist": "Rage Against the Machine",
+  "title": "Rage Against the Machine",
+  "burned": true,
+  "art": "discs/rage-against-the-machine-rage-against-the-machine.jpg"
+ },
+ {
+  "id": "who-s-next",
+  "artist": "The Who",
+  "title": "Who's Next",
+  "art": "discs/who-s-next.jpg"
+ },
+ {
+  "id": "blizzard-of-ozz",
+  "artist": "Ozzy Osbourne",
+  "title": "Blizzard of Ozz",
+  "art": "discs/blizzard-of-ozz.jpg"
+ },
+ {
+  "id": "appetite-for-destruction",
+  "artist": "Guns N' Roses",
+  "title": "Appetite for Destruction",
+  "art": "discs/appetite-for-destruction.jpg"
+ },
+ {
+  "id": "at-folsom-prison",
+  "artist": "Johnny Cash",
+  "title": "At Folsom Prison",
+  "art": "discs/at-folsom-prison.jpg"
+ },
+ {
+  "id": "master-of-puppets",
+  "artist": "Metallica",
+  "title": "Master of Puppets",
+  "art": "discs/master-of-puppets.jpg"
+ },
+ {
+  "id": "led-zeppelin-iv",
+  "artist": "Led Zeppelin",
+  "title": "Led Zeppelin IV",
+  "art": "discs/led-zeppelin-iv.jpg"
+ },
+ {
+  "id": "ace-of-spades",
+  "artist": "Motorhead",
+  "title": "Ace of Spades",
+  "art": "discs/ace-of-spades.jpg"
+ },
+ {
+  "id": "british-steel",
+  "artist": "Judas Priest",
+  "title": "British Steel",
+  "art": "discs/british-steel.jpg"
+ },
+ {
+  "id": "news-of-the-world",
+  "artist": "Queen",
+  "title": "News of the World",
+  "art": "discs/news-of-the-world.jpg"
+ },
+ {
+  "id": "toys-in-the-attic",
+  "artist": "Aerosmith",
+  "title": "Toys in the Attic",
+  "art": "discs/toys-in-the-attic.jpg"
+ }
+]

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" class="is-booting is-gate">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Workbench</title>
+<meta name="description" content="Things I've built, projected on a workbench. Pick one up, turn it over, pull it apart, open it.">
+<meta name="theme-color" content="#020409">
+<meta property="og:title" content="The Workbench">
+<meta property="og:description" content="Things I've built, projected on a workbench. Pick one up, turn it over, pull it apart, open it.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/chakra-petch-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../vendor/three.min.js">
+<link rel="stylesheet" href="bench.css">
+</head>
+<body>
+<a class="skip" href="#index" id="skip">Skip to the project list</a>
+<canvas id="bench" aria-hidden="true"></canvas>
+<canvas id="hands-view" aria-hidden="true" hidden></canvas>
+
+<header class="bar">
+  <div class="bar-left">
+    <h1 class="mark">The Workbench</h1>
+    <a class="back" href="../">Lantern Bay</a>
+  </div>
+  <div class="bar-right">
+    <button class="tool" id="sound-btn" type="button" aria-pressed="false">Sound</button>
+    <button class="tool" id="voice-btn" type="button" aria-pressed="false">Voice</button>
+    <button class="tool" id="hands-btn" type="button" aria-pressed="false">Use your hands</button>
+    <button class="tool" id="index-btn" type="button" aria-expanded="false" aria-controls="index">Projects</button>
+  </div>
+</header>
+
+<main>
+  <div class="boot" id="boot" role="progressbar" aria-label="Warming up the bench" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <span class="boot-bar"><i id="boot-fill"></i></span>
+    <span id="boot-text">Warming up the bench</span>
+  </div>
+
+  <section class="gatebar" id="gatebar" aria-labelledby="gate-line" hidden>
+    <p id="gate-line" role="status">The bench is off.</p>
+    <button type="button" id="wallet-btn">Open the CD wallet</button>
+  </section>
+
+  <dialog class="wallet" id="wallet" aria-labelledby="wallet-title">
+    <div class="wallet-head">
+      <h2 id="wallet-title">CD wallet</h2>
+      <button type="button" id="wallet-close">Close</button>
+    </div>
+    <div class="wallet-view"><div class="wallet-spread" id="wallet-pages"></div></div>
+    <div class="wallet-foot">
+      <button type="button" id="wallet-prev">Back a page</button>
+      <span id="wallet-count" aria-live="polite"></span>
+      <button type="button" id="wallet-next">Turn the page</button>
+    </div>
+  </dialog>
+
+
+  <section class="card" id="card" aria-labelledby="card-title" hidden>
+    <h2 id="card-title" tabindex="-1"></h2>
+    <p class="card-tags" id="card-tags"></p>
+    <p class="card-blurb" id="card-blurb"></p>
+    <div class="card-actions">
+      <span id="card-go"></span>
+      <button type="button" id="apart-btn" aria-pressed="false">Pull apart</button>
+      <button type="button" id="put-btn">Put back</button>
+      <button type="button" id="bin-btn">Throw away</button>
+    </div>
+  </section>
+
+  <section class="bin" id="bin" aria-labelledby="bin-title" hidden>
+    <h2 id="bin-title">Thrown away</h2>
+    <ul id="bin-list"></ul>
+  </section>
+
+  <nav class="index" id="index" aria-labelledby="index-title" hidden>
+    <div class="index-head">
+      <h2 id="index-title">Projects on the bench</h2>
+      <button type="button" class="index-close" id="index-close" aria-label="Close the project list">Close</button>
+    </div>
+    <ol id="index-list"></ol>
+    <div class="index-foot">
+      <div class="index-tools"><button type="button" id="reset-btn">Reset the bench</button> <button type="button" id="eject-btn">Eject the disc</button></div>
+      <dl class="keys" id="keys">
+        <div><dt>Arrow keys</dt><dd>choose a project, or turn the open one</dd></div>
+        <div><dt>Enter</dt><dd>open it at the centre</dd></div>
+        <div><dt>X</dt><dd>pull apart, put together</dd></div>
+        <div><dt>Delete</dt><dd>throw away</dd></div>
+        <div><dt>Esc</dt><dd>put back</dd></div>
+      </dl>
+    </div>
+  </nav>
+
+  <p class="hands-note" id="hands-note" role="status" hidden></p>
+  <p class="vh" id="say" aria-live="polite"></p>
+</main>
+
+<noscript><p class="noscript">The Workbench needs JavaScript. The projects are also in <a href="../">Lantern Bay</a>.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

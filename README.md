@@ -29,6 +29,7 @@ assets/paper.webp   paper grain laid over the chart
 assets/bay-poster.jpg  still render: no-WebGL fallback and link preview image
 tools/              not published: glb-to-facets.py turns a textured GLB into the small faceted format the bay loads
 projects.json       one entry per project
+workbench/          The Workbench: the same projects as holograms on a projection table (its own README)
 projects/<slug>/    each project's files, with its own index.html
 functions/          Cloudflare Pages functions: the buoy's answer and pass (unlock.js, lib/pass.js),
                     and under projects/, the pass check and video byte ranges for Safari
@@ -80,6 +81,15 @@ Interactive pieces are plain HTML, CSS and JavaScript that run in the visitor's 
 so they work on any static host. Anything that needs a secret key belongs behind a server
 function, never in these files.
 
+## The Workbench
+
+`/workbench/` is a second way through the same projects: a photographed workshop with a
+projection table, where each project stands as a hologram of its own interface. It reads
+`projects.json` like the bay does, so a project added to the gallery appears there with
+nothing else to do. Everything it needs is in `workbench/` (see `workbench/README.md`),
+apart from one server function, `functions/workbench/record.js`, and its deploy secret
+`WORKBENCH_RECORD`.
+
 ## Rebuilding the vendored libraries
 
 `vendor/three.min.js` and `vendor/motion.min.js` are esbuild bundles of the npm packages
@@ -112,6 +122,7 @@ these repository secrets (Settings → Secrets and variables → Actions):
 | `CLOUDFLARE_API_TOKEN` | Cloudflare token with *Cloudflare Pages: Edit* |
 | `CLOUDFLARE_ACCOUNT_ID` | your Cloudflare account ID |
 | `SOURCES_TOKEN` | fine-grained GitHub token, *Contents: read* on the source repos (they're private) |
+| `WORKBENCH_RECORD` | the id (from `workbench/discs.json`) of the one record that turns the Workbench's table on. Without it the table stays dark; the bay is unaffected. |
 | `LANTERN_BLOCKLIST` | one word per line that must never be published (names, employer, etc.); the build refuses to publish if any appears. An entry matches inside longer words too; write `word:Name` to match only the whole word. Kept secret because this repo is public. |
 
 Each source repo needs `LANTERN_DISPATCH_TOKEN`: a fine-grained token with

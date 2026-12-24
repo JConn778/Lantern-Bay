@@ -1,0 +1,85 @@
+# The Workbench
+
+A second way to browse the projects in this gallery: a workshop at night, a projection
+table, and each project standing on it as a hologram you can pick up, turn, pull apart,
+throw away and open.
+
+Served at `/workbench/`. Plain HTML, CSS and JavaScript modules; no build step.
+
+## How it stays in step with the projects
+
+- **The list** is `../projects.json`, the same file the bay reads. A project added to the
+  gallery is on the table the next time the page loads. Nothing here names a project.
+- **Each hologram is the project itself.** When the table comes on, the page opens every
+  project's own page out of sight, one at a time, and reads how its interface is laid out:
+  each panel, button, line of text and picture, and how deeply each is nested
+  (`js/scan.js`). The hologram is that layout drawn in light, layer behind layer, and
+  pulling it apart separates the layers. Where a project's page is mostly pictures of the
+  app rather than the app, the hologram is drawn from those pictures instead.
+  Nothing is stored: every visit reads the app as it is that day, so a change to an app
+  shows up here with no step taken.
+- **The rectangles** that float behind an open project show the same reading: the
+  pictures the project's page shows of itself, or its interface whole and in close-up.
+  The gallery cover is never used, and nothing is taken from the bay.
+- Until a project has been read (or if its page can't be reached) it stands as a slab
+  made from its title, tags and description in the gallery.
+
+### Optional settings
+
+A project can add a `table` key to its `lantern/lantern.json` (or to its entry in
+`projects.json`):
+
+| key | what it does |
+|---|---|
+| `scan` | which page to read, relative to `site/`, if not the app or the project page |
+| `view` | `"phone"` or `"wide"`: the screen shape to read it at (default: phone if a tag says phone) |
+| `settle` | milliseconds to give the app to draw itself before it is read (default 1200) |
+| `skip` | a regular expression for picture files to leave out |
+| `accent` | a colour for its hologram instead of the table's blue |
+
+## The stereo
+
+The table is off when a visitor arrives. What they see is a shop stereo and a CD wallet,
+and nothing on screen says what to do. The table comes on for one record.
+
+- The wallet's discs are `discs.json`; their pictures are in `discs/`. A disc with
+  `"burned": true` is a photographed home-burned copy rather than a cover.
+- Which record is right is not in this folder or anywhere in the repository. The page
+  asks `functions/workbench/record.js`, which compares the choice with the deploy secret
+  `WORKBENCH_RECORD` (a disc id). The right record also gives the device the same pass the
+  bay's buoy gives, so the project apps open for it.
+- A device that left the right record playing comes back to a lit table. Clicking the
+  stereo (or *Eject the disc* in the Projects list) turns it off again.
+
+## Layout
+
+```
+index.html, bench.css
+js/main.js      the page: data, the table's layout, grabbing, throwing, the bin, keys, the wallet
+js/stage.js     shows the photograph, keeps a camera that matches it, draws light over it
+js/plates.js    each photograph's camera, safe area and hotspots
+js/scan.js      reads a project's page into a plan, and draws a plan as layers
+js/holo.js      one hologram: its layers, outlines, reflection, assembly and dissolve
+js/screens.js   the floating rectangles behind an open project
+js/gate.js      the stereo: its display, the disc in the air, what is clickable
+js/sound.js     synthesised sounds and the spoken voice (the browser's own)
+js/hands.js     opt-in webcam hand tracking; the picture never leaves the device
+plates/         the photographs: bench off, bench on, the stereo, the open wallet
+discs.json, discs/
+fonts/, vendor/ bundled type and the hand tracker, with their licences (NOTICE.md)
+```
+
+### The photographs and their cameras
+
+The room is a set of stills. `js/plates.js` holds, for each, a camera solved from the four
+corners of the table's glass, so the table plane in the 3D scene lies on the table in the
+picture. To replace a plate: keep the same framing, or find the glass corners in the new
+picture (as fractions of its width and height) and solve for the camera position, look
+point and table depth that project the table's corners onto them.
+
+## Using it without a mouse
+
+Every project is in the **Projects** list (also the page's skip link), which opens any of
+them, lists the keys, resets the table and ejects the disc. At the stereo, a keyboard
+finds a wallet button that only shows itself when focused. Reduced motion is honoured,
+and without WebGL the page is a plain list.
