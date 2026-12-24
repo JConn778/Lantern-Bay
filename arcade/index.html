@@ -9,10 +9,29 @@
 <meta name="robots" content="noindex">
 <link rel="preload" href="fonts/arimo-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/door/wide.webp" as="image" type="image/webp" media="(orientation: landscape)" fetchpriority="high">
+<link rel="preload" href="assets/door/tall.webp" as="image" type="image/webp" media="(orientation: portrait)" fetchpriority="high">
 <link rel="modulepreload" href="../vendor/three.min.js">
+<link rel="modulepreload" href="vendor/fx.min.js">
+<link rel="modulepreload" href="js/art.js">
+<link rel="modulepreload" href="js/assets.js">
+<link rel="modulepreload" href="js/attract.js">
+<link rel="modulepreload" href="js/ball.js">
+<link rel="modulepreload" href="js/cabinet.js">
+<link rel="modulepreload" href="js/demos.js">
+<link rel="modulepreload" href="js/fuse.js">
+<link rel="modulepreload" href="js/games.js">
+<link rel="modulepreload" href="js/glow.js">
+<link rel="modulepreload" href="js/logo.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/music.js">
+<link rel="modulepreload" href="js/presets.js">
+<link rel="modulepreload" href="js/room.js">
+<link rel="modulepreload" href="js/tilefont.js">
 <link rel="stylesheet" href="css/arcade.css">
 </head>
 <body>
+<div class="door-still" aria-hidden="true"></div>
 <canvas id="room" aria-hidden="true"></canvas>
 <div class="crosshair" aria-hidden="true"></div>
 
@@ -28,7 +47,7 @@
 <main>
   <section class="door" id="door" aria-label="The door">
     <p class="door-title" aria-hidden="true">Quarter Past Midnight</p>
-    <div class="pad" id="pad" role="group" aria-label="Controller">
+    <div class="pad" id="pad" role="group" aria-label="Controller" hidden>
       <div class="dpad">
         <button type="button" data-k="up" aria-label="Up"></button>
         <button type="button" data-k="left" aria-label="Left"></button>

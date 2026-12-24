@@ -119,6 +119,7 @@ Print-dot detail and physical materials were judged from flyers at small size, n
 close-up scans. Most room photos were read from contact sheets at about 640 px, so small
 detail in them is uncertain, and no photo shows the floor of a dark mid-90s mall arcade.
 - **Moving dots from the mirror ball** (`js/ball.js`) are worked out where they land, on carpet, walls, ceiling and machines. They hold still for reduced motion.
+- **The door is there at once.** The page opens on two still pictures of the shut shopfront, taken from the room itself (`tools/arcade/door.mjs`), and the live room fades in over them. Take them again if the shopfront, or what shows through the grille, changes much. Surfaces are prepared on the graphics card before the first frame, once each.
 - **Joined-up meshes.** Still parts that share a material are merged after loading (`js/fuse.js`), so a much fuller room costs little more to draw.
 
 ## Sound

@@ -107,7 +107,7 @@ export function makeLightField(renderer, scene, room, sources, W, H, low) {
     renderer.setRenderTarget(null); renderer.autoClear = auto; baked = power; last = t;
   }
   return {
-    bake, map, tall, remeasure() { measured = false; },
+    bake, map, tall, material: quad.material, remeasure() { measured = false; },
     // redo it when the house lights have moved, and every so often for the screens
     due(t, power, idle) { return Math.abs(power - baked) > .18 || (power !== baked && (power === 0 || power === 1)) || (idle && t - last > 20); },
     set gain(v) { quad.material.uniforms.gain.value = v; },

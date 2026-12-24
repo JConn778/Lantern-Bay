@@ -35,6 +35,10 @@ html, body { height: 100%; margin: 0; background: var(--void); color: var(--pape
 body { font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; }
 #room { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; opacity: 0; transition: opacity .8s; }
 .ready #room { opacity: 1; }
+/* the shut door, photographed from the room itself (tools/arcade/door.mjs): it is up at once, and the live one fades in over it */
+.door-still { position: fixed; inset: 0; background: url("../assets/door/wide.webp") center / cover; }
+@media (orientation: portrait) { .door-still { background-image: url("../assets/door/tall.webp"); } }
+html:not(.at-door) .door-still, .no-gl .door-still { display: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 [hidden] { display: none !important; }
@@ -71,6 +75,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .start-big, .card .start { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 22px 11px 14px; border: 0; border-radius: 30px; background: var(--red); color: #fff; font: 400 18px/1 var(--display); letter-spacing: .03em; text-decoration: none; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
 .start-big::before, .card .start::before { content: ""; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #ffd1d4 40%, #ff8d93); animation: lamp 1.1s steps(2) infinite; }
 .start-big:hover, .card .start:hover { background: #b3141d; }
+.start-big:disabled { background: #7d1118; cursor: default; }
 @keyframes lamp { 50% { opacity: .35; } }
 html:not(.at-door) .door { display: none; }
 

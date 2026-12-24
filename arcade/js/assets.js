@@ -7,7 +7,7 @@ import { GLTFLoader } from '../vendor/fx.min.js';
 
 const BASE = new URL('../assets/', import.meta.url).href;
 export const assetUrl = p => BASE + p;
-export const loadImage = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+export const loadImage = src => new Promise(res => { const im = new Image(); im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => res(im), () => res(im)); im.onerror = () => res(null); im.src = src; });
 export async function loadTexture(path, repeat, srgb = true) {
   const img = await loadImage(assetUrl(path)); if (!img) return null;
   const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8;
