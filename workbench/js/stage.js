@@ -62,10 +62,10 @@ void main() {
 
 // the photograph, cropped to whatever part of it the window shows
 const PLATE_FS = /* glsl */`
-uniform sampler2D tOff, tOn, tGate;
+uniform sampler2D tOff, tOn, tGate, tGateOpen;
 uniform vec4 uRect, uGateRect;   // the part of the plate in view (u0, v0, du, dv; v from the top); where the close-up sits in the wide plate
 uniform vec2 uRes;
-uniform float uPower, uGate, uDim, uHasOn;
+uniform float uPower, uGate, uDim, uHasOn, uLid;
 void main() {
   vec2 s = gl_FragCoord.xy / uRes;
   vec2 uv = vec2(uRect.x + s.x * uRect.z, uRect.y + (1. - s.y) * uRect.w);
@@ -76,7 +76,7 @@ void main() {
   if (uGate > .001) {
     vec2 g = (uv - uGateRect.xy) / uGateRect.zw + .5;
     vec2 e = smoothstep(vec2(0.), vec2(.06), g) * smoothstep(vec2(0.), vec2(.06), 1. - g);
-    vec3 close = texture2D(tGate, vec2(g.x, 1. - g.y)).rgb;
+    vec3 close = mix(texture2D(tGate, vec2(g.x, 1. - g.y)).rgb, texture2D(tGateOpen, vec2(g.x, 1. - g.y)).rgb, uLid);
     col = mix(col, close, uGate * mix(e.x * e.y, 1., smoothstep(.85, 1., uGate)) * step(0., min(g.x, g.y)) * step(max(g.x, g.y), 1.));
   }
   vec2 q = s - .5;
@@ -100,7 +100,7 @@ export async function createStage(canvas, { phone, calm }) {
 
   // ---- the plate ----
   const plateU = {
-    tOff: { value: black }, tOn: { value: black }, tGate: { value: black }, uHasOn: { value: 0 },
+    tOff: { value: black }, tOn: { value: black }, tGate: { value: black }, tGateOpen: { value: black }, uLid: { value: 0 }, uHasOn: { value: 0 },
     uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uGateRect: { value: new THREE.Vector4(0.5, 0.5, 1, 1) }, uRes: { value: new THREE.Vector2(1, 1) },
     uPower: { value: 0 }, uGate: { value: 0 }, uDim: { value: 0 },
   };
@@ -153,7 +153,7 @@ export async function createStage(canvas, { phone, calm }) {
   // ---- which photograph, and what part of it ----
   // The rig no longer moves a camera through a room: it chooses the part of the plate in view.
   const rig = { gate: 0, gateTo: 0, close: 0, closeTo: 0, sway: new THREE.Vector2(), shift: new THREE.Vector2(), shiftTo: new THREE.Vector2(), yawTo: 0, pitchTo: 0, zoomTo: 1, yawVel: 0, basePitch: 0 };
-  let W = 1, H = 1, P = PLATES.wide, portrait = false, power = 0, powerTo = 0, loaded = {}, want = null;
+  let W = 1, H = 1, P = PLATES.wide, portrait = false, power = 0, powerTo = 0, lid = 0, lidTo = 0, loaded = {}, want = null;
   const rect = new THREE.Vector4(), benchRect = new THREE.Vector4(), gateRect = new THREE.Vector4();
 
   // the widest crop of a plate that fills the window and still shows its safe area
@@ -171,12 +171,12 @@ export async function createStage(canvas, { phone, calm }) {
     want = name;
     if (!loaded[name]) {
       const p = PLATES[name];
-      loaded[name] = Promise.all([load(p.off), load(p.on), load(p.gate)]).then(([off, on, gate]) => ({ off, on, gate }));
+      loaded[name] = Promise.all([load(p.off), load(p.on), load(p.gate), load(p.gateOpen)]).then(([off, on, gate, open]) => ({ off, on, gate, open }));
     }
     const t = await loaded[name];
     if (want !== name) return;
     P = PLATES[name];
-    plateU.tOff.value = t.off || black; plateU.tOn.value = t.on || t.off || black; plateU.uHasOn.value = t.on ? 1 : 0; plateU.tGate.value = t.gate || black;
+    plateU.tOff.value = t.off || black; plateU.tOn.value = t.on || t.off || black; plateU.uHasOn.value = t.on ? 1 : 0; plateU.tGate.value = t.gate || black; plateU.tGateOpen.value = t.open || t.gate || black;
     size.set(P.table[0], P.table[1]); GLASS.value.set(P.table[0] / 2, P.table[1] / 2);
     camera.fov = P.cam.fov; camera.aspect = P.aspect;
     camera.position.fromArray(P.cam.pos); camera.lookAt(new THREE.Vector3().fromArray(P.cam.look));
@@ -210,6 +210,7 @@ export async function createStage(canvas, { phone, calm }) {
     const ease = k => 1 - Math.exp(-k * dt);
     rig.gate += (rig.gateTo - rig.gate) * ease(calm ? 40 : 1.7);
     rig.close += (rig.closeTo - rig.close) * ease(2.5);
+    lid += (lidTo - lid) * ease(calm ? 40 : 7); plateU.uLid.value = lid;
     rig.shift.lerp(rig.shiftTo, ease(3));
     const g = rig.gate * rig.gate * (3 - 2 * rig.gate);
 
@@ -264,5 +265,6 @@ export async function createStage(canvas, { phone, calm }) {
     renderer, scene, camera, rig, size, tableU, frame, resize, lowerQuality, toScreen, fromScreen,
     get portrait() { return portrait; }, get plate() { return P; }, get rect() { return rect; },
     setPower(v, now) { powerTo = v; if (now) power = v; }, get power() { return power; },
+    setLid(open, now) { lidTo = open ? 1 : 0; if (now) lid = lidTo; },
   };
 }

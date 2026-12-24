@@ -113,7 +113,14 @@ export async function scanProject(project, site) {
     if (win.location.href === 'about:blank') return null;
     if (!win.location.pathname.includes('/projects/')) return null;           // sent away: this device has no pass
     win.document.querySelectorAll('audio, video').forEach(m => { m.muted = true; });
-    await sleep(project.table?.settle ?? 1200);                                // let the app draw itself
+    // let the app draw itself: either for as long as the project says, or until its page has stopped changing
+    if (project.table?.settle != null) await sleep(project.table.settle);
+    else await new Promise(res => {
+      const t0 = performance.now(); let last = t0;
+      const mo = new win.MutationObserver(() => { last = performance.now(); });
+      mo.observe(win.document.documentElement, { childList: true, subtree: true, characterData: true });
+      const iv = setInterval(() => { const now = performance.now(); if ((now - t0 > 1200 && now - last > 900) || now - t0 > 9000) { clearInterval(iv); mo.disconnect(); res(); } }, 150);
+    });
     try { await Promise.race([win.document.fonts.ready, sleep(1500)]); } catch {}
     const plan = capture(win, W, H, skip);
     // the pictures a page shows of its app are often further down than the first screenful
