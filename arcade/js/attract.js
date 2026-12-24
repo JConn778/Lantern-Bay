@@ -1,73 +1,77 @@
-// The attract loop: what a cabinet's screen plays while it waits for a coin.
-// Three acts on repeat: the title card, a demo reel of the real app (screens captured
-// when the site was built), and how to play (the project's own blurb and tags).
-import { FONT, drawPattern, drawIcon, seeded, wrapLines, makeCanvas } from './art.js';
+// The attract loop: what a cabinet's screen plays while it waits for a coin, run the way
+// the machines ran it. Title with the maker's legal lines, a demo (screens captured from the
+// real app when the site was built), the high-score table, a tips page, and round again,
+// with the credit counter fixed in one corner throughout. Each maker's board has its own
+// resolution, drawn at that size and stretched to the 4:3 tube, as on the real hardware.
+import { makeCanvas, seeded, wrapLines } from './art.js';
+import { drawLogo, MAKERS } from './logo.js';
+import { tileText } from './tilefont.js';
 
-const ACTS = [['title', 6], ['demo', 12], ['howto', 8]];
+const BOARDS = [[400, 254], [384, 224], [320, 224]]; // per maker
+const ACTS = [['title', 7], ['demo', 12], ['scores', 6], ['tips', 8]];
 
 export class Attract {
   constructor(project, preset) {
-    this.p = project; this.s = preset;
-    this.w = preset.vertical ? 288 : 384; this.h = preset.vertical ? 384 : 288;
-    this.canvas = makeCanvas(this.w, this.h);
-    this.g = this.canvas.getContext('2d');
-    this.frames = []; this.offset = seeded(project.slug + 'att')() * 20;
-    this.bg = makeCanvas(this.w, this.h);
-    drawPattern(this.bg.getContext('2d'), preset.pattern, this.w, this.h, preset.colors, seeded(preset.seed + 'screen'));
-    this.coin = 0; this.credits = 0;
+    this.p = project; this.s = preset; this.maker = MAKERS[preset.maker % 3];
+    const [bw, bh] = BOARDS[preset.maker % 3];
+    this.w = preset.vertical ? 224 : bw; this.h = preset.vertical ? 288 : bh;
+    this.canvas = makeCanvas(this.w, this.h); this.g = this.canvas.getContext('2d');
+    this.frames = []; this.art = null; this.logo = null;
+    const r = seeded(project.slug + 'att'); this.offset = r() * 30; this.coin = 0; this.credits = 0;
+    // the default score table: initials taken from the project's own words, as developers' were
+    const words = `${project.title} ${(project.tags || []).join(' ')}`.toUpperCase().replace(/[^A-Z ]/g, '').split(/\s+/).filter(w => w.length > 2);
+    this.scores = Array.from({ length: 8 }, (_, i) => [(words[i % Math.max(1, words.length)] || 'AAA').slice(0, 3), Math.round((90 - i * 9 - r() * 6) * 1000 / 50) * 50]);
   }
   addFrame(img) { this.frames.push(img); }
+  setArt(img) { this.art = img; this.logo = null; }
   insertCoin(t) { this.coin = t; this.credits++; }
 
+  titleCard() { // drawn once, at board resolution, then reused: a title screen is a fixed bitmap
+    const { w, h, s } = this, c = makeCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    if (this.art) { const sc = Math.max(w / this.art.width, h / this.art.height); g.globalAlpha = .5; g.drawImage(this.art, (w - this.art.width * sc) / 2, (h - this.art.height * sc) * .35, this.art.width * sc, this.art.height * sc); g.globalAlpha = 1; }
+    drawLogo(g, s.marquee, { x: w * .06, y: h * .2, w: w * .88, h: h * .36 }, s.voice);
+    tileText(g, `(C) ${s.year} ${this.maker.full}`, w / 2, h - 50, '#fff', 'plain', 1, 'center');
+    tileText(g, 'ALL RIGHTS RESERVED', w / 2, h - 38, '#fff', 'plain', 1, 'center');
+    return c;
+  }
+
   draw(t, still) {
-    const { g, w, h, s, p } = this, px = FONT.pixel;
-    g.imageSmoothingEnabled = false;
-    const acts = this.frames.length ? ACTS : [ACTS[0], ACTS[2]];
+    const { g, w, h, s, p } = this; g.imageSmoothingEnabled = false;
+    const acts = this.frames.length ? ACTS : ACTS.filter(a => a[0] !== 'demo');
     const total = acts.reduce((a, b) => a + b[1], 0);
-    let tt = still ? 0 : (t + this.offset) % total, act = acts[0][0], at = 0;
+    let tt = still ? 0 : (t + this.offset) % total, act = 'title', at = 0;
     for (const [name, len] of acts) { if (tt < len) { act = name; at = tt; break; } tt -= len; }
-    const title = (s.marquee || p.title).toUpperCase();
-    const blink = still || Math.floor(t * 2) % 2 === 0;
-    const text = (str, x, y, size, col, align = 'center', shadow = '#000') => { g.font = `${size}px ${px}`; g.textAlign = align; g.textBaseline = 'middle'; if (shadow) { g.fillStyle = shadow; g.fillText(str, x + Math.max(1, size / 8), y + Math.max(1, size / 8)); } g.fillStyle = col; g.fillText(str, x, y); };
+    const blink = still || Math.floor(t * 60 / 32) % 2 === 0; // whole frames, as on the hardware
 
     if (act === 'title') {
-      g.drawImage(this.bg, 0, 0); g.fillStyle = 'rgba(4,2,14,.55)'; g.fillRect(0, 0, w, h);
-      // stars streaming past
-      const r = seeded(p.slug + 'stars'); g.fillStyle = '#fff';
-      for (let i = 0; i < 40; i++) { const x = r() * w, sp = 10 + r() * 50, y = (r() * h + t * sp) % h; g.fillRect(x | 0, y | 0, sp > 40 ? 2 : 1, sp > 40 ? 2 : 1); }
-      const bob = still ? 0 : Math.sin(t * 2.2) * 4, drop = Math.min(1, at / .7);
-      drawIcon(g, s.motif, w / 2, h * .3 + bob - (1 - drop) * h * .5, h * .15, s.colors[1], '#000', s.letter);
-      g.font = `20px ${px}`; let size = 20; const lines = wrapLines(g, title, w - 30);
-      while (size > 10 && lines.some(l => { g.font = `${size}px ${px}`; return g.measureText(l).width > w - 24; })) size -= 2;
-      lines.slice(0, 3).forEach((l, i) => {
-        const y = h * .56 + i * (size + 8), hue = still ? 50 : (t * 90 + i * 40) % 360;
-        text(l, w / 2, y, size, `hsl(${hue} 100% 62%)`, 'center', s.colors[1]);
-      });
-      text((p.tags || []).slice(0, 2).join('  ').toUpperCase().slice(0, 34), w / 2, h * .56 + Math.min(3, lines.length) * (size + 8) + 4, 7, '#fff');
+      this.logo = this.logo || this.titleCard(); g.drawImage(this.logo, 0, 0);
     } else if (act === 'demo') {
-      const per = 12 / Math.min(this.frames.length, 4), i = Math.floor(at / per) % this.frames.length, img = this.frames[i], k = (at % per) / per;
-      g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.imageSmoothingEnabled = true;
-      // slow push in on each screen, as if someone were playing
-      const sc = Math.max(w / img.width, h / img.height) * (1 + k * .08), dw = img.width * sc, dh = img.height * sc;
-      g.drawImage(img, (w - dw) / 2, (h - dh) * (.5 - (i % 2 ? -1 : 1) * k * .25 + .0), dw, dh);
-      g.imageSmoothingEnabled = false;
-      if (k < .08) { g.fillStyle = `rgba(255,255,255,${1 - k / .08})`; g.fillRect(0, 0, w, h); }
-      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, 18);
-      text(title.slice(0, 22), 6, 10, 8, s.colors[2] === '#111111' ? '#fff' : s.colors[2], 'left'); if (blink) text('DEMO', w - 6, 10, 8, '#ff2a3c', 'right');
+      const per = 12 / Math.min(this.frames.length, 4), i = Math.floor(at / per) % this.frames.length, img = this.frames[i];
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      const sc = Math.max(w / img.width, h / img.height), dw = img.width * sc, dh = img.height * sc;
+      g.drawImage(img, Math.round((w - dw) / 2), Math.round((h - dh) * Math.min(1, (at % per) / per * 1.1) * .0), dw, dh); // each screen holds still: no camera moves
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, 12);
+      tileText(g, '1UP', 4, 2, '#f44', 'bold'); if (blink) tileText(g, 'INSERT COIN', 36, 2, '#fff', 'bold');
+      tileText(g, 'DEMO', w - 4, 2, '#ff0', 'bold', 1, 'right');
+    } else if (act === 'scores') {
+      g.fillStyle = '#00003a'; g.fillRect(0, 0, w, h);
+      tileText(g, 'TODAYS BEST', w / 2, 14, '#ff0', 'prompt', 2, 'center', '#f80');
+      this.scores.forEach(([ini, sc], i) => { const y = 46 + i * 18, c = ['#f44', '#fa0', '#ff0', '#8f8', '#8ff', '#aaf', '#f8f', '#fff'][i];
+        tileText(g, `${i + 1}`, w / 2 - 92, y, c, 'bold'); tileText(g, ini, w / 2 - 60, y, c, 'bold'); tileText(g, String(sc).padStart(6, '0'), w / 2 + 92, y, c, 'bold', 1, 'right'); });
     } else {
-      g.fillStyle = '#05030f'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = s.colors[1]; g.lineWidth = 2; g.strokeRect(6.5, 6.5, w - 13, h - 13);
-      text('HOW TO PLAY', w / 2, 28, 14, s.colors[1] === '#111111' ? '#fff' : s.colors[1]);
-      g.font = `10px ${px}`; const lines = wrapLines(g, (p.blurb || '').toUpperCase(), w - 32), n = Math.floor(at * 42); let used = 0;
-      const maxLines = Math.floor((h - 116) / 16);
-      lines.slice(0, maxLines).forEach((l, i) => { const show = l.slice(0, Math.max(0, n - used)); used += l.length; if (show) text(show, 16, 52 + i * 16, 10, '#e8f1ff', 'left', null); });
-      (p.tags || []).slice(0, 3).forEach((tag, i) => text('* ' + tag.toUpperCase().slice(0, 26), 16, h - 64 + i * 13, 8, ['#f7f01c', '#19e3ff', '#4dff6a'][i], 'left', null));
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+      tileText(g, 'HOW TO PLAY', w / 2, 12, '#0ff', 'prompt', 2, 'center', '#08f');
+      const cols = Math.floor((w - 24) / 8), words = String(p.blurb || '').toUpperCase().replace(/[^A-Z0-9 .,!?'\-:\/()$&+%]/g, '').split(/\s+/), lines = []; let line = '';
+      for (const wd of words) { if ((line + ' ' + wd).trim().length > cols) { lines.push(line); line = wd; } else line = (line + ' ' + wd).trim(); } if (line) lines.push(line);
+      const shown = Math.floor(at * 30); let used = 0;
+      lines.slice(0, Math.floor((h - 70) / 12)).forEach((l, i) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length; if (part) tileText(g, part, 12, 40 + i * 12, '#fff', 'plain'); });
     }
-    // the line every cabinet shares
-    g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, h - 22, w, 22);
-    const fresh = t - this.coin < 2.5 && this.coin;
-    if (fresh) text('GOOD LUCK!', w / 2, h - 10, 9, '#4dff6a');
-    else if (blink) text(Math.floor(t / 4) % 2 ? 'PRESS START' : 'INSERT COIN', w / 2, h - 10, 9, '#fff');
-    text('CREDIT ' + String(this.credits).padStart(2, '0'), w - 5, h - 10, 6, '#f7f01c', 'right', null);
+    // the credit counter never moves
+    const fresh = this.coin && t - this.coin < 3;
+    g.fillStyle = '#000'; g.fillRect(0, h - 14, w, 14);
+    if (this.credits) { if (blink || fresh) tileText(g, 'PRESS START', w / 2, h - 11, '#8f8', 'bold', 1, 'center'); }
+    else if (blink && act !== 'demo') tileText(g, 'INSERT COIN', w / 2, h - 11, '#fff', 'bold', 1, 'center');
+    tileText(g, `CREDITS ${this.credits}`, w - 4, h - 11, '#ff0', 'bold', 1, 'right');
   }
 }

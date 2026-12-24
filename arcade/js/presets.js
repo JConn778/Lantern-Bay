@@ -1,72 +1,57 @@
-// What each project's cabinet looks and sounds like.
+// What each project's cabinet looks like. The reasoning and sources are in arcade/STYLE.md.
 //
 // Order of say:
 //   1. the project's own `arcade` key (lantern.json in its repo, or its entry in projects.json)
-//   2. the house preset below for its island kind, so a project that already has an island
-//      gets a cabinet in the same spirit with no extra work
-//   3. a default worked out from its title and tags: every project gets a good cabinet
+//   2. the house design below, for projects that have had a cabinet designed for them
+//   3. the default: a plain black conversion-kit cabinet with a lettered marquee, a bezel
+//      card and no side art, which is what most real machines of the decade were
 //
 // Keys a project may set under "arcade" (all optional):
 //   form      "upright" | "deluxe" | "lowboy" | "darts" | "podium"
-//   colors    three CSS colours: body, accent, highlight
-//   pattern   "stripes" "bolts" "grid" "checker" "confetti" "flames" "waves" "halftone" "stars"
-//   motif     "knight" "dart" "football" "torch" "magnifier" "house" "burst" "briefcase" "columns"
-//             "pricetag" "star" "ticket" "bubbles" "trophy" "bolt"   (anything else: the title's initial)
-//   controls  "stick" | "trackball" | "buzzers" | "keys" | "spinner"
+//   body      laminate colour of the cabinet (CSS colour); tmold: "black" | "red" | "yellow"
+//   side      "decal" (art on the upper side, bare cabinet below) | "full" | "none"
+//   voice     a lettering recipe from js/logo.js; plate: what the title sits on
+//             ("scroll", "sign", or a CSS colour for a solid printed band)
+//   maker     0, 1 or 2 (the fictional manufacturers); year: the year in the legal line
 //   marquee   the words on the marquee (defaults to the short name)
+//   controls  "stick" | "trackball" | "buzzers" | "keys" | "spinner"
 //   vertical  true for a tall screen (the default for phone apps)
-//   music     path of an mp3, relative to the project's site/, played in place of the house tune
-//   screens   image paths, relative to the project's site/, shown in the attract loop
-//             ahead of the automatic captures
-//   sideArt, marqueeArt   image paths, relative to site/, used in place of the house prints
-import { seeded, PATTERN_NAMES, NEON } from './art.js';
+//   sideArt, marqueeArt   image paths, relative to site/, used in place of the house art
+//   screens   image paths, relative to site/, shown in the attract loop first
+//   music     path of an mp3, relative to site/, played in place of the house tune
+import { seeded } from './art.js';
+import { VOICE_NAMES } from './logo.js';
 
 const HOUSE = {
-  stadium:     { form: 'deluxe',  colors: ['#7a0d16', '#ffc21a', '#ffffff'], pattern: 'stripes',  motif: 'trophy',    controls: 'trackball' },
-  halftime:    { form: 'deluxe',  colors: ['#0b5a2a', '#ffffff', '#f7f01c'], pattern: 'stripes',  motif: 'football',  controls: 'trackball' },
-  chessgarden: { form: 'lowboy',  colors: ['#10131a', '#e9e1c6', '#4dff6a'], pattern: 'checker',  motif: 'knight',    controls: 'spinner' },
-  mansion:     { form: 'upright', colors: ['#0d3b2a', '#f0c24a', '#ffffff'], pattern: 'stars',    motif: 'briefcase', controls: 'buzzers' },
-  boardwalk:   { form: 'upright', colors: ['#ff4fa3', '#19e3ff', '#fff36b'], pattern: 'waves',    motif: 'ticket',    controls: 'stick' },
-  focus:       { form: 'upright', colors: ['#3a1a7a', '#ff7a1a', '#ffffff'], pattern: 'halftone', motif: 'bubbles',   controls: 'keys' },
-  sorting:     { form: 'upright', colors: ['#1b3fd6', '#f7f01c', '#ff2fa8'], pattern: 'confetti', motif: 'star',      controls: 'stick' },
-  stoa:        { form: 'podium',  colors: ['#e8e4da', '#1d3fae', '#c9973f'], pattern: 'grid',     motif: 'columns',   controls: 'keys' },
-  comic:       { form: 'upright', colors: ['#f7d11c', '#e3202b', '#111111'], pattern: 'halftone', motif: 'burst',     controls: 'stick' },
-  flipyard:    { form: 'upright', colors: ['#ff7a1a', '#0fb5a6', '#fff7d6'], pattern: 'bolts',    motif: 'pricetag',  controls: 'stick' },
-  tribal:      { form: 'upright', colors: ['#12381c', '#ff7a1a', '#f7f01c'], pattern: 'flames',   motif: 'torch',     controls: 'stick' },
-  lookout:     { form: 'upright', colors: ['#0f2a2e', '#ffb22e', '#4dff6a'], pattern: 'grid',     motif: 'magnifier', controls: 'keys' },
-  trivianight: { form: 'podium',  colors: ['#c4127a', '#f7f01c', '#19e3ff'], pattern: 'stars',    motif: '?',         controls: 'buzzers' },
-  dartmap:     { form: 'darts',   colors: ['#10204f', '#ff2a3c', '#f4f6ff'], pattern: 'grid',     motif: 'dart',      controls: 'buzzers' },
-  househalf:   { form: 'upright', colors: ['#0e6a6a', '#ff8b5a', '#fff2cf'], pattern: 'waves',    motif: 'house',     controls: 'stick' },
+  'scout':                   { year: 1995, maker: 2, form: 'upright', body: '#123a26', tmold: 'black',  side: 'decal', voice: 'routed',  plate: 'sign',    band: .28, controls: 'keys' },
+  'survivor-fantasy-league': { year: 1993, maker: 0, form: 'upright', body: '#0b0b0d', tmold: 'red',    side: 'full',  voice: 'stone',   plate: '#0b0b0d', band: .30, controls: 'stick' },
+  'mutha-flippin':           { year: 1991, maker: 1, form: 'upright', body: '#1c3fae', tmold: 'yellow', side: 'full',  voice: 'block',   plate: '#f2c21a', band: .06, controls: 'stick' },
+  'stoic-bot':               { year: 1991, maker: 1, form: 'podium',  body: '#0b0b0d', tmold: 'black',  side: 'decal', voice: 'incised', plate: '#d9c39a', band: .22, controls: 'keys' },
+  'playoff-by-committee':    { year: 1994, maker: 0, form: 'deluxe',  body: '#0b0b0d', tmold: 'black',  side: 'full',  voice: 'varsity', plate: null,      band: .30, controls: 'trackball' },
+  'chess-coach':             { year: 1989, maker: 2, form: 'lowboy',  body: '#0b0b0d', tmold: 'black',  side: 'decal', voice: 'scroll',  plate: 'scroll',  band: .50, controls: 'spinner' },
+  'friendbets':              { year: 1990, maker: 0, form: 'upright', body: '#0b0b0d', tmold: 'red',    side: 'full',  voice: 'chisel',  plate: null,      band: .42, controls: 'stick' },
+  'fauxcus':                 { year: 1990, maker: 1, form: 'upright', body: '#c01a22', tmold: 'black',  side: 'decal', voice: 'fatserif', plate: '#f2c21a', band: .22, controls: 'buzzers' },
+  'faves-n-saves':           { year: 1990, maker: 2, form: 'upright', body: '#b9a6dc', tmold: 'black',  side: 'full',  voice: 'ice',     plate: '#ffffff', band: .30, controls: 'stick' },
+  'comic-escape':            { year: 1990, maker: 0, form: 'upright', body: '#e9e6dc', tmold: 'yellow', side: 'decal', voice: 'toon',    plate: '#f2c21a', band: .08, controls: 'stick' },
+  'mark-tank':               { year: 1995, maker: 1, form: 'upright', body: '#0b0b0d', tmold: 'black',  side: 'none',  voice: 'techno',  field: '#a9cdea', ink: '#e8286e', controls: 'buzzers' },
+  'trivi-ya':                { year: 1990, maker: 2, form: 'podium',  body: 'wood',    tmold: 'black',  side: 'decal', voice: 'tiles',   plate: '#141414', band: .18, controls: 'buzzers' },
+  'wanderlust-weaver':       { year: 1993, maker: 0, form: 'darts',   body: '#0b0b0d', tmold: 'black',  side: 'decal', voice: 'speed',   plate: '#12246e', band: .40, controls: 'buzzers' },
+  'home-harmony-hub':        { year: 1992, maker: 1, form: 'upright', body: '#0b0b0d', tmold: 'black',  side: 'decal', voice: 'roman',   plate: '#1c3a9a', band: .12, controls: 'stick' },
+  'benito-bowl':             { year: 1996, maker: 0, form: 'deluxe',  body: '#0b0b0d', tmold: 'red',    side: 'full',  voice: 'steel',   plate: '#c8141e', band: .50, controls: 'trackball' },
 };
-
-// words in a project's tags and title that hint at a motif, for projects with no preset
-const HINTS = [
-  [/chess/, 'knight'], [/football|bowl|kickoff/, 'football'], [/trivia|quiz/, '?'], [/travel|flight|trip/, 'dart'],
-  [/search|rank|seo|track/, 'magnifier'], [/home|house|room/, 'house'], [/comic|draw/, 'burst'], [/league|playoff|champ/, 'trophy'],
-  [/price|resale|shop|inventory/, 'pricetag'], [/bet|wager|ticket/, 'ticket'], [/chat|persona|talk|focus/, 'bubbles'],
-  [/philosophy|history|citation/, 'columns'], [/pitch|invest|negotiat|business/, 'briefcase'], [/fav|saved|star/, 'star'], [/survivor|camp|fire/, 'torch'],
-];
-const PALETTES = [
-  ['#2a0f6b', NEON.pink, NEON.cyan], ['#06304a', NEON.yellow, NEON.pink], ['#5a0a2e', NEON.orange, NEON.yellow],
-  ['#0a3a2a', NEON.green, NEON.white], ['#141a5e', NEON.cyan, NEON.orange], ['#3b0b52', NEON.yellow, NEON.green],
-];
+// colour fields a kit marquee was printed on
+const FIELDS = ['#12246e', '#7a0d16', '#0e3a2a', '#141414', '#3a1a6a', '#b0420c'];
 
 export function presetFor(project) {
-  const words = `${project.title} ${(project.tags || []).join(' ')}`.toLowerCase();
-  const r = seeded(project.slug);
+  const words = `${project.title} ${(project.tags || []).join(' ')}`.toLowerCase(), r = seeded(project.slug);
   const pick = a => a[Math.floor(r() * a.length)];
-  const base = {
-    form: pick(['upright', 'upright', 'upright', 'podium', 'deluxe']),
-    colors: pick(PALETTES), pattern: pick(PATTERN_NAMES),
-    motif: (HINTS.find(([re]) => re.test(words)) || [])[1] || 'letter',
-    controls: pick(['stick', 'stick', 'trackball', 'buzzers', 'keys']),
-  };
-  const house = HOUSE[project.island && project.island.kind] || {};
-  const own = project.arcade && typeof project.arcade === 'object' ? project.arcade : {};
-  const p = { ...base, ...house, ...own };
-  if (!Array.isArray(p.colors) || p.colors.length < 3) p.colors = base.colors;
+  const kit = { year: 1989 + Math.floor(r() * 8), maker: Math.floor(r() * 3), form: 'upright', body: '#0b0b0d', tmold: 'black', side: 'none',
+    voice: pick(['fire', 'chrome', 'block', 'speed', 'techno', 'slab', 'ice', 'steel']), field: pick(FIELDS), controls: pick(['stick', 'stick', 'buzzers', 'trackball']) };
+  const house = HOUSE[project.slug] || {}, own = project.arcade && typeof project.arcade === 'object' ? project.arcade : {};
+  const p = { ...kit, ...house, ...own };
+  if (!VOICE_NAMES.includes(p.voice)) p.voice = kit.voice;
+  p.house = !!HOUSE[project.slug];
   p.marquee = String(own.marquee || project.short || project.title);
-  p.letter = (p.marquee.match(/[A-Za-z0-9]/) || ['?'])[0].toUpperCase();
   p.vertical = own.vertical ?? (p.form !== 'darts' && /phone|mobile/.test(words));
   p.seed = project.slug;
   return p;

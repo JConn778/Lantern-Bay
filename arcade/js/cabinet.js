@@ -2,7 +2,7 @@
 // side profile, printed side panels, T-moulding, a backlit marquee over a speaker grille,
 // a control panel, a steel coin door and a curved CRT behind glass.
 import * as THREE from '../../vendor/three.min.js';
-import { sidePanel, marqueeArt, panelArt, dartboard, toTexture, glow } from './art.js';
+import { sidePanel, marqueeArt, panelArt, bezelCard, dartboard, toTexture, glow } from './art.js';
 import { Attract } from './attract.js';
 
 // Side profiles, as (depth, height) points going round from the back foot. Depth is positive
@@ -22,20 +22,15 @@ uniform sampler2D map; uniform float time; uniform float lines; uniform float po
 varying vec2 vUv;
 void main(){
   vec2 p = vUv * 2.0 - 1.0;
-  p *= 1.0 + dot(p, p) * 0.045;                 // the tube bulges, so the picture pinches at the corners
+  p *= 1.0 + dot(p, p) * 0.03;                  // the tube bulges, so the picture pinches at the corners
   vec2 uv = p * 0.5 + 0.5;
-  float edge = smoothstep(1.0, 0.94, max(abs(p.x), abs(p.y)));
-  float off = 0.0016 * (1.0 + dot(p, p));
-  vec3 c = vec3(texture2D(map, uv + vec2(off, 0.0)).r, texture2D(map, uv).g, texture2D(map, uv - vec2(off, 0.0)).b);
-  c = pow(c, vec3(2.2));
-  float scan = 0.74 + 0.26 * sin(uv.y * lines * 6.28318);
-  float mask = 0.92 + 0.08 * sin(uv.x * lines * 1.3333 * 6.28318);
-  float roll = 1.0 + (1.0 - calm) * 0.04 * sin(uv.y * 9.0 - time * 5.0);
-  float flick = 1.0 + (1.0 - calm) * 0.02 * sin(time * 53.0);
-  c *= scan * mask * roll * flick * edge * power;
-  c += vec3(0.010, 0.012, 0.016) * edge;        // a dark tube is never quite black
-  float vig = 1.0 - 0.3 * dot(p, p);
-  gl_FragColor = vec4(c * vig, 1.0);
+  float edge = smoothstep(1.0, 0.97, max(abs(p.x), abs(p.y)));
+  vec3 c = pow(texture2D(map, uv).rgb, vec3(2.2));
+  float scan = 0.84 + 0.16 * sin(uv.y * lines * 6.28318);   // 15 kHz: visible gaps between lines, not black bars
+  float mask = 0.95 + 0.05 * sin(uv.x * lines * 4.0 * 6.28318);
+  c *= scan * mask * edge * power;
+  c += vec3(0.010, 0.012, 0.014) * edge;        // a dark tube is never quite black
+  gl_FragColor = vec4(c * (1.0 - 0.18 * dot(p, p)), 1.0);
 }`;
 
 const std = (color, rough = .6, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
@@ -51,15 +46,15 @@ function onEdge(obj, f, lift = 0, along = 0) {
 
 // `tex` holds the room's shared photographs: coin door and speaker grille
 export function buildCabinet(project, preset, tex) {
-  const F = FORMS[preset.form] || FORMS.upright, w = F.w, group = new THREE.Group(), c = preset.colors;
-  shared.laminate = shared.laminate || std('#0c0c0f', .58);
+  const F = FORMS[preset.form] || FORMS.upright, w = F.w, group = new THREE.Group();
+  const laminate = std(preset.body === 'wood' ? '#5e3e20' : preset.body, .55), TM = { black: '#0c0c0e', red: '#c01a1a', yellow: '#e8c21a' };
   shared.metal = shared.metal || std('#8d929c', .35, { metalness: .9 });
   shared.shadow = shared.shadow || toTexture(glow('rgba(0,0,0,1)'));
 
   // body
   const shape = new THREE.Shape(); F.pts.forEach(([z, y], i) => (i ? shape.lineTo(-z, y) : shape.moveTo(-z, y)));
   const body = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false }); body.rotateY(Math.PI / 2); body.translate(-w / 2, 0, 0);
-  group.add(new THREE.Mesh(body, shared.laminate));
+  group.add(new THREE.Mesh(body, laminate));
 
   // printed side panels, cut to the same profile
   const side = new THREE.ShapeGeometry(shape); {
@@ -72,7 +67,7 @@ export function buildCabinet(project, preset, tex) {
   const sideFlip = side.clone(); { const uv = sideFlip.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); }
   for (const sx of [-1, 1]) { const m = new THREE.Mesh(sx > 0 ? side : sideFlip, sideMat); m.position.x = sx * (w / 2 + .003); group.add(m); }
   // T-moulding: the plastic edge strip, in the cabinet's accent colour
-  const trim = std(c[1], .32);
+  const trim = std(TM[preset.tmold] || TM.black, .32);
   for (let i = 0; i < F.pts.length - 1; i++) {
     const f = edgeFrame(F.pts, i); if (f.len < .03) continue;
     for (const sx of [-1, 1]) { const t = onEdge(new THREE.Mesh(new THREE.BoxGeometry(.016, f.len + .012, .014), trim), f, -.004); t.position.x = sx * (w / 2 + .001); group.add(t); }
@@ -89,7 +84,7 @@ export function buildCabinet(project, preset, tex) {
   const tube = new THREE.PlaneGeometry(sw, sh, 10, 10); {
     const pos = tube.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / sw, y = pos.getY(i) / sh; pos.setZ(i, .016 * (1 - 2 * (x * x + y * y))); }
   }
-  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h / 2 }, power: { value: 2.1 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
+  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h }, power: { value: 2.1 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
   group.add(onEdge(new THREE.Mesh(tube, screenMat), sf, .006, along));
   const surround = std('#111114', .8); // the black card surround that frames the tube
   for (const [bw, bh, bx, by] of [[sw + .09, .045, 0, sh / 2 + .022], [sw + .09, .045, 0, -sh / 2 - .022], [.045, sh, sw / 2 + .022, 0], [.045, sh, -sw / 2 - .022, 0]]) {
@@ -98,9 +93,12 @@ export function buildCabinet(project, preset, tex) {
   shared.glass = shared.glass || new THREE.MeshStandardMaterial({ color: '#0a0c10', roughness: .06, metalness: 1, transparent: true, opacity: .2, depthWrite: false, envMapIntensity: 1.2 });
   group.add(onEdge(new THREE.Mesh(new THREE.PlaneGeometry(w - .04, bezelH - .01), shared.glass), sf, .03, along));
 
+  // the instruction card under the glass, at the foot of the bezel
+  if (!F.screenAt && sf.len - sh > .14) { const card = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - .08, sw + .04), (sf.len - sh) / 2 - .035), new THREE.MeshBasicMaterial({ map: bezelCard(preset, project), toneMapped: false })); card.material.color.setScalar(.5); group.add(onEdge(card, sf, .011, -(sh / 2 + (sf.len - sh) / 4) - .004)); }
+
   // marquee, lit from behind, with the speaker grille under its lip
   const mf = edgeFrame(F.pts, F.marquee);
-  const marqueeMat = new THREE.MeshBasicMaterial({ map: marqueeArt(preset, null), toneMapped: false }); marqueeMat.color.setScalar(.78);
+  const marqueeMat = new THREE.MeshBasicMaterial({ map: marqueeArt(preset, null), toneMapped: false }); marqueeMat.color.setScalar(.82);
   group.add(onEdge(new THREE.Mesh(new THREE.PlaneGeometry(w - .05, mf.len - .03), marqueeMat), mf, .004));
   group.add(onEdge(new THREE.Mesh(new THREE.BoxGeometry(w - .02, .018, .02), shared.metal), mf, .008, mf.len / 2 - .009), onEdge(new THREE.Mesh(new THREE.BoxGeometry(w - .02, .018, .02), shared.metal), mf, .008, -mf.len / 2 + .009));
   if (F.marquee > F.screen + 1 && tex.grille) { const gf = edgeFrame(F.pts, F.marquee - 1); if (gf.len > .12) { const gm = new THREE.Mesh(new THREE.PlaneGeometry(w - .06, Math.min(gf.len - .02, (w - .06) / 4)), new THREE.MeshStandardMaterial({ map: tex.grille, roughness: .7 })); group.add(onEdge(gm, gf, .003)); } }
@@ -126,10 +124,6 @@ export function buildCabinet(project, preset, tex) {
   // the floor under and in front: a soft shadow where it stands, a little light where the screen spills
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.3, 2.0), new THREE.MeshBasicMaterial({ map: shared.shadow, transparent: true, opacity: .8, depthWrite: false }));
   contact.rotation.x = -Math.PI / 2; contact.position.set(0, .006, -.02); contact.renderOrder = 1; group.add(contact);
-  shared.spill = shared.spill || toTexture(glow('rgba(150,170,255,1)'));
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), new THREE.MeshBasicMaterial({ map: shared.spill, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false }));
-  spill.rotation.x = -Math.PI / 2; spill.position.set(0, .008, F.front + .75); spill.renderOrder = 2; group.add(spill);
-
   if (F.board) { const b = new THREE.Mesh(new THREE.CircleGeometry(.25, 40), new THREE.MeshStandardMaterial({ map: dartboard(preset), roughness: .9 })); b.position.set(0, F.board, F.front + .006); group.add(b); }
   if (F.stool) { const st = new THREE.Group(); const seat = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .06, 24), std('#7a1616', .45)); seat.position.y = .56; const leg = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .54, 10), shared.metal); leg.position.y = .28; const foot = new THREE.Mesh(new THREE.CylinderGeometry(.17, .19, .025, 24), shared.metal); foot.position.y = .013; st.add(seat, leg, foot); st.position.set(0, 0, F.front + .5); group.add(st); }
 
@@ -138,7 +132,7 @@ export function buildCabinet(project, preset, tex) {
   const hit = new THREE.Mesh(new THREE.BoxGeometry(w, top, .9), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(0, top / 2, 0); group.add(hit);
   return {
     // the printed art arrives after the cabinet is standing
-    setArt(sideImg, marqueeImg) { if (sideImg) { sideMat.map.dispose(); sideMat.map = sidePanel(preset, sideImg); sideMat.needsUpdate = true; } marqueeMat.map.dispose(); marqueeMat.map = marqueeArt(preset, sideImg, marqueeImg); marqueeMat.needsUpdate = true; },
+    setArt(sideImg, marqueeImg) { attract.setArt(sideImg); if (sideImg) { sideMat.map.dispose(); sideMat.map = sidePanel(preset, sideImg); sideMat.needsUpdate = true; } marqueeMat.map.dispose(); marqueeMat.map = marqueeArt(preset, sideImg, marqueeImg); marqueeMat.needsUpdate = true; },
     group, hit, attract, screenTex, screenMat, marqueeMat, slotMat, buttons, project, preset,
     eye: { y: Math.min(1.6, sf.y + (F.screenAt ? along : 0) + .2), dist: preset.form === 'deluxe' ? 1.6 : 1.3, lookY: F.screenAt || sf.y - .08 },
     width: w, depthFront: F.front,

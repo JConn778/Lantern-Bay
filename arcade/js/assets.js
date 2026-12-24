@@ -29,9 +29,9 @@ let manifest = null;
 export async function loadManifest() { manifest = manifest || await fetch(assetUrl('manifest.json')).then(r => r.json()).catch(() => ({ art: [], music: [], defaultArt: 0, defaultMusic: 0 })); return manifest; }
 // which house print and tune a project gets: its own if one was made for it, else one of the spares
 export function houseFiles(slug) {
-  const m = manifest || { art: [], music: [], defaultArt: 0, defaultMusic: 0 }, r = seeded(slug + 'house');
+  const m = manifest || { art: [], music: [], defaultMusic: 0 }, r = seeded(slug + 'house');
   return {
-    side: m.art.includes(slug) ? `art/side-${slug}.jpg` : m.defaultArt ? `art/side-default-${1 + Math.floor(r() * m.defaultArt)}.jpg` : null,
+    art: m.art.includes(slug) ? `art/${slug}.jpg` : null,
     music: m.music.includes(slug) ? `music/${slug}.mp3` : m.defaultMusic ? `music/default-${1 + Math.floor(r() * m.defaultMusic)}.mp3` : null,
   };
 }

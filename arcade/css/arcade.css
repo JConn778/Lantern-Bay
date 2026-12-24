@@ -1,10 +1,20 @@
 /* Quarter Past Midnight: the page around the room.
    The room does the talking. The page is three kinds of printed matter you would find
    stuck to a cabinet: a neon wordmark, black operator buttons, and a yellow instruction card. */
-@font-face { font-family: "Bungee"; src: url("../fonts/bungee.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Press Start 2P"; src: url("../fonts/press-start-2p.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Monoton"; src: url("../fonts/monoton.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "Public Sans"; src: url("../../assets/fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Arimo"; src: url("../fonts/arimo-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Arimo"; src: url("../fonts/arimo-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Arimo"; src: url("../fonts/arimo-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Arimo"; src: url("../fonts/arimo-700i.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Anton"; src: url("../fonts/anton.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Libre Franklin"; src: url("../fonts/franklin-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Libre Franklin"; src: url("../fonts/franklin-900i.woff2") format("woff2"); font-weight: 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "Michroma"; src: url("../fonts/michroma.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Mr Dafoe"; src: url("../fonts/mr-dafoe.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Alfa Slab One"; src: url("../fonts/alfa-slab-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Luckiest Guy"; src: url("../fonts/luckiest-guy.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Cinzel"; src: url("../fonts/cinzel-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "UnifrakturCook"; src: url("../fonts/unifrakturcook.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Courier Prime"; src: url("../fonts/courier-prime-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
   --void: #0a0614;
@@ -15,9 +25,9 @@
   --ink: #14102a;
   --paper: #f4f6ff;
   --red: #e3202b;
-  --display: "Bungee", "Arial Black", sans-serif;
-  --pixel: "Press Start 2P", ui-monospace, monospace;
-  --text: "Public Sans", system-ui, sans-serif;
+  --display: "Anton", "Arimo", sans-serif;
+  --label: "Arimo", sans-serif;
+  --text: "Arimo", sans-serif;
   --gutter: clamp(12px, 2.4vw, 28px);
 }
 * { box-sizing: border-box; }
@@ -33,12 +43,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---- top bar ---- */
 .bar { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: calc(var(--gutter) * .7 + env(safe-area-inset-top)) var(--gutter) 0; pointer-events: none; z-index: 5; }
 .bar > * { pointer-events: auto; }
-.mark { margin: 0; font: 400 clamp(15px, 2vw, 22px)/1 "Monoton", var(--display); letter-spacing: .04em; color: var(--pink); text-shadow: 2px 2px 0 #000; }
+.mark { margin: 0; font: 400 clamp(20px, 2.4vw, 28px)/1 "Mr Dafoe", cursive; color: var(--pink); text-shadow: 2px 2px 0 #000; }
 .bar-right { display: flex; align-items: center; gap: 8px; }
-.bar button { min-height: 40px; padding: 8px 14px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: rgba(10, 6, 20, .82); font: 400 13px/1 var(--display); letter-spacing: .04em; white-space: nowrap; }
+.bar button { min-height: 40px; padding: 8px 14px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: rgba(10, 6, 20, .82); font: 700 13px/1 var(--label); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .bar button:hover { background: var(--cyan); color: var(--ink); }
 .bar button[aria-pressed="false"] { border-color: #6d6a86; color: #b9b6cf; }
-.tokens { margin: 0 4px 0 0; font: 400 10px/1 var(--pixel); color: var(--yellow); }
+.tokens { margin: 0 4px 0 0; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--yellow); }
 .at-door .bar-right { visibility: hidden; }
 .at-door .mark { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -68,10 +78,10 @@ html:not(.at-door) .door { display: none; }
 .card { position: fixed; left: var(--gutter); bottom: calc(clamp(12px, 3.2vh, 30px) + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 2 * var(--gutter))); padding: 16px 20px 18px; background: var(--yellow); color: var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px var(--ink), 0 18px 40px rgba(0, 0, 0, .65); z-index: 4; }
 .card h2 { margin: 0 0 6px; font: 400 clamp(20px, 3.2vw, 28px)/1.05 var(--display); text-wrap: balance; }
 .card .blurb { margin: 0 0 8px; font-size: 15px; line-height: 1.45; max-width: 62ch; }
-.card .tags { margin: 0 0 14px; font: 400 9px/1.7 var(--pixel); color: #5a2a00; }
+.card .tags { margin: 0 0 14px; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: #5a2a00; }
 .card .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.card .key { font: 400 9px/1.6 var(--pixel); color: #4a3d00; }
-.card .closed { margin: 0; font: 400 11px/1.6 var(--pixel); color: var(--red); }
+.card .key { font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: #4a3d00; }
+.card .closed { margin: 0; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--red); }
 @media (max-width: 900px) { .card { left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--gutter))); padding: 12px 16px 14px; } .card .tags, .card .key { display: none; } .card .blurb { font-size: 14px; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
 
 /* ---- floor guide ---- */
@@ -81,7 +91,7 @@ html:not(.at-door) .door { display: none; }
 .guide ol { margin: 0; padding: 0; list-style: none; counter-reset: cab; }
 .guide li { counter-increment: cab; padding: 14px 0; border-top: 2px dashed #3b2f66; }
 .guide h3 { margin: 0 0 4px; font: 400 17px/1.15 var(--display); }
-.guide h3::before { content: counter(cab, decimal-leading-zero) " "; font: 400 10px/1 var(--pixel); color: var(--cyan); }
+.guide h3::before { content: counter(cab, decimal-leading-zero) " "; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--cyan); }
 .guide p { margin: 0 0 10px; font-size: 14.5px; color: #dcd8f0; }
 .guide .acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .guide .acts > * { min-height: 40px; display: inline-flex; align-items: center; padding: 8px 12px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: none; color: var(--paper); font: 400 12px/1 var(--display); text-decoration: none; }
@@ -89,7 +99,7 @@ html:not(.at-door) .door { display: none; }
 .guide .acts > :hover { background: var(--cyan); color: var(--ink); border-color: var(--cyan); }
 
 /* ---- small things ---- */
-.help { position: fixed; left: var(--gutter); bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); margin: 0; max-width: 34ch; padding: 10px 12px 8px; background: rgba(10, 6, 20, .86); border-left: 3px solid var(--cyan); font: 400 9px/1.9 var(--pixel); color: #e8e4ff; transition: opacity .6s; z-index: 2; pointer-events: none; }
+.help { position: fixed; left: var(--gutter); bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); margin: 0; max-width: 34ch; padding: 10px 12px 8px; background: rgba(10, 6, 20, .86); border: 1px solid #55546a; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: #e8e4ff; transition: opacity .6s; z-index: 2; pointer-events: none; }
 .help.gone { opacity: 0; }
 .has-card .help { opacity: 0; }
 .crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; mix-blend-mode: difference; opacity: 0; pointer-events: none; z-index: 2; }
@@ -97,13 +107,13 @@ html:not(.at-door) .door { display: none; }
 .stick { position: fixed; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(10, 6, 20, .35); display: none; pointer-events: none; z-index: 2; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--red); border-bottom: 4px solid #8d0f17; }
 .stick.on { display: block; }
-.noscript { position: fixed; inset: auto 0 20vh; text-align: center; font: 400 12px/1.8 var(--pixel); }
+.noscript { position: fixed; inset: auto 0 20vh; text-align: center; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; }
 
 /* ---- no WebGL: the same door, then the floor guide as the whole page ---- */
 .no-gl #room, .no-gl .help, .no-gl #guide-toggle { display: none; }
 .no-gl body { overflow: auto; background: radial-gradient(120% 80% at 50% 0, #2a0f6b, var(--void) 70%); }
 .no-gl.at-door .door { position: static; min-height: 100vh; align-content: center; }
-.no-gl.at-door .door-title { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 8px; font: 400 clamp(30px, 8vw, 72px)/1.05 "Monoton", var(--display); color: var(--pink); text-shadow: 3px 3px 0 #000; }
+.no-gl.at-door .door-title { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 8px; font: 400 clamp(40px, 9vw, 84px)/1.05 "Mr Dafoe", cursive; color: var(--pink); text-shadow: 3px 3px 0 #000; }
 .no-gl .guide { position: static; width: auto; max-width: 720px; margin: 0 auto; border: 0; background: none; overflow: visible; }
 .no-gl .guide [data-walk] { display: none; }
 

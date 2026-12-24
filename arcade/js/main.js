@@ -77,7 +77,7 @@ if (!renderer || new URLSearchParams(location.search).has('plain')) {
   root.classList.add('no-gl');
   await doorOpened; root.classList.remove('at-door'); guide.hidden = false;
 } else {
-  await Promise.all(['24px "Bungee"', '16px "Press Start 2P"', '48px "Monoton"'].map(f => document.fonts.load(f).catch(() => {})));
+  await Promise.all(['900 italic 24px "Libre Franklin"', '900 24px "Libre Franklin"', '24px "Anton"', '24px "Michroma"', '24px "Mr Dafoe"', '24px "Alfa Slab One"', '24px "Luckiest Guy"', '900 24px "Cinzel"', '700 24px "UnifrakturCook"', '700 24px "Arimo"', '700 24px "Courier Prime"'].map(f => document.fonts.load(f).catch(() => {})));
   run().catch(e => { console.error(e); root.classList.add('no-gl'); doorOpened.then(() => { root.classList.remove('at-door'); guide.hidden = false; }); });
 }
 
@@ -97,7 +97,7 @@ async function run() {
   const shots = { list: {}, loaded: new Set() };
   const cabs = projects.map((p, i) => {
     const slot = room.slots[i], preset = presetFor(p), cab = buildCabinet(p, preset, tex), house = houseFiles(p.slug);
-    if (house.side) loadImage(assetUrl(house.side)).then(img => { cab.houseSide = img; cab.setArt(img); }); else cab.setArt(null);
+    if (house.art) loadImage(assetUrl(house.art)).then(img => { cab.houseSide = img; cab.setArt(img); }); else cab.setArt(null);
     cab.group.position.set(slot.x, 0, slot.z); cab.group.rotation.y = slot.rot; scene.add(cab.group);
     cab.index = i; cab.slot = slot;
     cab.view = { x: slot.x + slot.face * (cab.depthFront + cab.eye.dist), z: slot.z, yaw: slot.face * Math.PI / 2, pitch: Math.atan2(cab.eye.lookY - cab.eye.y, cab.eye.dist) * .8, y: cab.eye.y };
