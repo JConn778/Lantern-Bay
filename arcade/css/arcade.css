@@ -1,0 +1,115 @@
+/* Quarter Past Midnight: the page around the room.
+   The room does the talking. The page is three kinds of printed matter you would find
+   stuck to a cabinet: a neon wordmark, black operator buttons, and a yellow instruction card. */
+@font-face { font-family: "Bungee"; src: url("../fonts/bungee.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Press Start 2P"; src: url("../fonts/press-start-2p.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Monoton"; src: url("../fonts/monoton.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("../../assets/fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --void: #0a0614;
+  --uv: #2a0f6b;
+  --pink: #ff2fa8;
+  --cyan: #19e3ff;
+  --yellow: #ffe94a;
+  --ink: #14102a;
+  --paper: #f4f6ff;
+  --red: #e3202b;
+  --display: "Bungee", "Arial Black", sans-serif;
+  --pixel: "Press Start 2P", ui-monospace, monospace;
+  --text: "Public Sans", system-ui, sans-serif;
+  --gutter: clamp(12px, 2.4vw, 28px);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--void); color: var(--paper); overflow: hidden; overscroll-behavior: none; }
+body { font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; }
+#room { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; opacity: 0; transition: opacity .8s; }
+.ready #room { opacity: 1; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- top bar ---- */
+.bar { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: calc(var(--gutter) * .7 + env(safe-area-inset-top)) var(--gutter) 0; pointer-events: none; z-index: 5; }
+.bar > * { pointer-events: auto; }
+.mark { margin: 0; font: 400 clamp(15px, 2vw, 22px)/1 "Monoton", var(--display); letter-spacing: .04em; color: var(--pink); text-shadow: 2px 2px 0 #000; }
+.bar-right { display: flex; align-items: center; gap: 8px; }
+.bar button { min-height: 40px; padding: 8px 14px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: rgba(10, 6, 20, .82); font: 400 13px/1 var(--display); letter-spacing: .04em; white-space: nowrap; }
+.bar button:hover { background: var(--cyan); color: var(--ink); }
+.bar button[aria-pressed="false"] { border-color: #6d6a86; color: #b9b6cf; }
+.tokens { margin: 0 4px 0 0; font: 400 10px/1 var(--pixel); color: var(--yellow); }
+.at-door .bar-right { visibility: hidden; }
+.at-door .mark { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- the door ---- */
+.door { position: fixed; inset: auto 0 0 0; display: grid; justify-items: center; gap: 14px; padding: 0 var(--gutter) calc(clamp(16px, 5vh, 44px) + env(safe-area-inset-bottom)); text-align: center; z-index: 4; }
+.door-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pad { display: flex; align-items: center; gap: clamp(28px, 8vw, 64px); padding: 16px 26px; border-radius: 14px 14px 26px 26px; background: linear-gradient(#3b3a48, #25242f); box-shadow: inset 0 2px 0 #55546a, inset 0 -5px 0 #16151d, 0 14px 30px rgba(0, 0, 0, .6); }
+.dpad { display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px); }
+.dpad button { border: 0; background: #0d0c12; box-shadow: inset 0 2px 0 #2c2b38; position: relative; }
+.dpad button::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border: 7px solid transparent; }
+.dpad [data-k="up"] { grid-area: 1 / 2; border-radius: 6px 6px 0 0; } .dpad [data-k="up"]::after { border-bottom-color: #6d6a86; border-top-width: 0; }
+.dpad [data-k="left"] { grid-area: 2 / 1; border-radius: 6px 0 0 6px; } .dpad [data-k="left"]::after { border-right-color: #6d6a86; border-left-width: 0; }
+.dpad [data-k="right"] { grid-area: 2 / 3; border-radius: 0 6px 6px 0; } .dpad [data-k="right"]::after { border-left-color: #6d6a86; border-right-width: 0; }
+.dpad [data-k="down"] { grid-area: 3 / 2; border-radius: 0 0 6px 6px; } .dpad [data-k="down"]::after { border-top-color: #6d6a86; border-bottom-width: 0; }
+.dpad::before { content: ""; grid-area: 2 / 2; background: #0d0c12; }
+.dpad button:active, .dpad button.hit { background: #1d1b29; }
+.ab { display: flex; gap: 16px; transform: rotate(-18deg); }
+.ab button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--red); color: #ffd9dc; font: 400 15px/1 var(--display); box-shadow: inset 0 3px 0 #ff6b72, inset 0 -4px 0 #8d0f17, 0 3px 0 #0d0c12; }
+.ab button:active, .ab button.hit { transform: translateY(2px); box-shadow: inset 0 2px 0 #ff6b72, inset 0 -2px 0 #8d0f17; }
+.start-big, .card .start { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 22px 11px 14px; border: 0; border-radius: 30px; background: var(--red); color: #fff; font: 400 18px/1 var(--display); letter-spacing: .03em; text-decoration: none; border: 0; border-bottom: 5px solid #8d0f17; box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+.start-big::before, .card .start::before { content: ""; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #ffd1d4 40%, #ff8d93); animation: lamp 1.1s steps(2) infinite; }
+.start-big:hover, .card .start:hover { background: #b3141d; }
+@keyframes lamp { 50% { opacity: .35; } }
+html:not(.at-door) .door { display: none; }
+
+/* ---- instruction card: what you read when you walk up to a cabinet ---- */
+.card { position: fixed; left: var(--gutter); bottom: calc(clamp(12px, 3.2vh, 30px) + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 2 * var(--gutter))); padding: 16px 20px 18px; background: var(--yellow); color: var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px var(--ink), 0 18px 40px rgba(0, 0, 0, .65); z-index: 4; }
+.card h2 { margin: 0 0 6px; font: 400 clamp(20px, 3.2vw, 28px)/1.05 var(--display); text-wrap: balance; }
+.card .blurb { margin: 0 0 8px; font-size: 15px; line-height: 1.45; max-width: 62ch; }
+.card .tags { margin: 0 0 14px; font: 400 9px/1.7 var(--pixel); color: #5a2a00; }
+.card .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.card .key { font: 400 9px/1.6 var(--pixel); color: #4a3d00; }
+.card .closed { margin: 0; font: 400 11px/1.6 var(--pixel); color: var(--red); }
+@media (max-width: 900px) { .card { left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--gutter))); padding: 12px 16px 14px; } .card .tags, .card .key { display: none; } .card .blurb { font-size: 14px; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
+
+/* ---- floor guide ---- */
+.guide { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: calc(74px + env(safe-area-inset-top)) var(--gutter) 28px; background: rgba(10, 6, 20, .95); border-left: 3px solid var(--pink); overflow-y: auto; overscroll-behavior: contain; z-index: 3; }
+.guide h2 { margin: 0 0 4px; font: 400 26px/1 var(--display); color: var(--yellow); }
+.guide-note { margin: 0 0 16px; color: #cfc9ea; font-size: 15px; }
+.guide ol { margin: 0; padding: 0; list-style: none; counter-reset: cab; }
+.guide li { counter-increment: cab; padding: 14px 0; border-top: 2px dashed #3b2f66; }
+.guide h3 { margin: 0 0 4px; font: 400 17px/1.15 var(--display); }
+.guide h3::before { content: counter(cab, decimal-leading-zero) " "; font: 400 10px/1 var(--pixel); color: var(--cyan); }
+.guide p { margin: 0 0 10px; font-size: 14.5px; color: #dcd8f0; }
+.guide .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.guide .acts > * { min-height: 40px; display: inline-flex; align-items: center; padding: 8px 12px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: none; color: var(--paper); font: 400 12px/1 var(--display); text-decoration: none; }
+.guide .acts > a { border-color: var(--red); background: var(--red); }
+.guide .acts > :hover { background: var(--cyan); color: var(--ink); border-color: var(--cyan); }
+
+/* ---- small things ---- */
+.help { position: fixed; left: var(--gutter); bottom: calc(var(--gutter) + env(safe-area-inset-bottom)); margin: 0; max-width: 34ch; padding: 10px 12px 8px; background: rgba(10, 6, 20, .86); border-left: 3px solid var(--cyan); font: 400 9px/1.9 var(--pixel); color: #e8e4ff; transition: opacity .6s; z-index: 2; pointer-events: none; }
+.help.gone { opacity: 0; }
+.has-card .help { opacity: 0; }
+.crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; mix-blend-mode: difference; opacity: 0; pointer-events: none; z-index: 2; }
+.locked .crosshair { opacity: .8; }
+.stick { position: fixed; width: 104px; height: 104px; margin: -52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(10, 6, 20, .35); display: none; pointer-events: none; z-index: 2; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--red); border-bottom: 4px solid #8d0f17; }
+.stick.on { display: block; }
+.noscript { position: fixed; inset: auto 0 20vh; text-align: center; font: 400 12px/1.8 var(--pixel); }
+
+/* ---- no WebGL: the same door, then the floor guide as the whole page ---- */
+.no-gl #room, .no-gl .help, .no-gl #guide-toggle { display: none; }
+.no-gl body { overflow: auto; background: radial-gradient(120% 80% at 50% 0, #2a0f6b, var(--void) 70%); }
+.no-gl.at-door .door { position: static; min-height: 100vh; align-content: center; }
+.no-gl.at-door .door-title { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 8px; font: 400 clamp(30px, 8vw, 72px)/1.05 "Monoton", var(--display); color: var(--pink); text-shadow: 3px 3px 0 #000; }
+.no-gl .guide { position: static; width: auto; max-width: 720px; margin: 0 auto; border: 0; background: none; overflow: visible; }
+.no-gl .guide [data-walk] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .start-big::before, .card .start::before { animation: none; }
+  .help { transition: none; }
+}
+
+@media (max-width: 520px) { .bar button { padding: 8px 10px 7px; font-size: 11px; } .mark { font-size: 13px; max-width: 9.5em; line-height: 1.15; } }

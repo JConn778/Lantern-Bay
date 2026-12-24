@@ -109,7 +109,7 @@ entry = {
   "source": f"https://github.com/{sys.argv[2]}",
   "rev": sys.argv[3],
 }
-for key in ("play", "short", "island"):
+for key in ("play", "short", "island", "arcade"):
     if meta.get(key): entry[key] = meta[key]
 if "island" in entry:  # model asset paths are relative to the project's site/
     entry["island"] = {k: (f"projects/{slug}/{v}" if isinstance(v, str) and k != "kind" else v)
@@ -136,7 +136,7 @@ for line in open(extra):
         # supplies the page, cover and text; the placeholder keeps its island model,
         # board name and the keeper's note on the chart unless the repo sets its own.
         local = by_slug[src["slug"]]
-        for key in ("short", "island", "note"):
+        for key in ("short", "island", "note", "arcade"):
             if key in local and key not in src:
                 src[key] = local[key]
         # The card's "Launch the app" link: the repo's own `app` wins; otherwise the
@@ -223,4 +223,11 @@ PY
   echo "anonymity check passed"
 else
   echo "::warning::LANTERN_BLOCKLIST not set, anonymity check skipped"
+fi
+
+# 5. The arcade (arcade/): each cabinet's attract loop is captured from the pages just
+# built, after the anonymity check so a page that was left out is never recorded.
+# A capture problem only costs the previews, never the build.
+if [ -d "$dist/arcade" ] && command -v node >/dev/null 2>&1; then
+  node tools/arcade/capture.mjs "$dist" || echo "::warning::arcade: screen capture failed; cabinets fall back to their title cards"
 fi

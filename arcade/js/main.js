@@ -1,0 +1,298 @@
+// Quarter Past Midnight: an arcade where every cabinet is one of the projects.
+// Reads the same projects.json the bay does, so a new project gets a cabinet with no work
+// here, and a changed project shows its current name, blurb, tags, link and captured screens.
+import * as THREE from '../../vendor/three.min.js';
+import { buildRoom } from './room.js';
+import { buildCabinet } from './cabinet.js';
+import { presetFor } from './presets.js';
+import { makeSound } from './music.js';
+import { loadTexture, loadImage, loadManifest, houseFiles, assetUrl } from './assets.js';
+
+const $ = s => document.querySelector(s);
+const root = document.documentElement;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const low = coarse || Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const sound = makeSound();
+
+// ---------- the door ----------
+// Ten presses every child of the 90s knows. Until they are made, nothing past the doors loads.
+// Nothing on the page says so: no prompt, no progress lights. You know it or you were told.
+// A keyboard is all a desktop visitor gets; a phone has no keys, so it gets an unlabelled pad.
+const CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
+const door = { at: 0, open: false, waiters: [] };
+$('#pad').hidden = !coarse;
+function press(k) {
+  if (door.open) return;
+  sound.start(assetUrl('music/room.mp3'));
+  const btn = document.querySelector(`#pad [data-k="${k}"]`); if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 120); }
+  if (k === CODE[door.at]) { door.at++; sound.blip(door.at); }
+  else { // a wrong press starts the count again (a run of ups is forgiven)
+    const was = door.at; door.at = k === 'up' ? (was === 2 ? 2 : 1) : 0;
+    if (was > 0 || k !== 'up') sound.buzz(); else sound.blip(1);
+  }
+  if (door.at === CODE.length) unlock(true);
+}
+function unlock(fresh) {
+  if (door.open) return; door.open = true;
+  store.set('qpm-door', '1');
+  // the captured screens are only served to a browser that has been through the door
+  document.cookie = `qpm_door=open; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  sound.start(assetUrl('music/room.mp3')); if (fresh) sound.fanfare(); sound.door();
+  $('#pad').hidden = true; $('#walk-in').hidden = true;
+  door.waiters.forEach(f => f());
+}
+addEventListener('keydown', e => { if (!door.open && KEYS[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); press(KEYS[e.key]); } });
+$('#pad').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+if (store.get('qpm-door')) { // someone who has the code already just walks in (sound needs the press)
+  $('#pad').hidden = true;
+  const walk = $('#walk-in'); walk.hidden = false; walk.addEventListener('click', () => unlock(false));
+}
+const doorOpened = new Promise(res => door.waiters.push(res));
+
+// ---------- projects ----------
+const projects = await fetch('../projects.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => []);
+projects.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))); // oldest by the door, as in the bay
+const link = p => { const u = p.app ?? p.href; return u ? (/^https?:/.test(u) ? u : '../' + u) : null; };
+
+// The floor guide: every project as a plain list. It is the keyboard and screen-reader
+// way round the room, and the whole page when there is no WebGL.
+$('#guide-list').innerHTML = projects.map((p, i) => `<li><h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p><div class="acts">
+  <button type="button" data-walk="${i}">Walk to it</button>${link(p) ? `<a href="${esc(link(p))}" target="_blank" rel="noopener">Press start<span class="vh"> on ${esc(p.title)} (opens in a new tab)</span></a>` : ''}</div></li>`).join('');
+const guide = $('#guide'), guideBtn = $('#guide-toggle');
+function setGuide(open) { guide.hidden = !open; guideBtn.setAttribute('aria-expanded', String(open)); if (open) { document.exitPointerLock?.(); guide.querySelector('button, a')?.focus(); } }
+guideBtn.addEventListener('click', () => setGuide(guide.hidden));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !guide.hidden) { setGuide(false); guideBtn.focus(); } });
+const soundBtn = $('#sound');
+soundBtn.addEventListener('click', () => { const on = !sound.on; sound.setOn(on); soundBtn.setAttribute('aria-pressed', String(on)); soundBtn.textContent = on ? 'Sound on' : 'Sound off'; });
+
+// ---------- WebGL, or not ----------
+const canvas = $('#room');
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' }); } catch { renderer = null; }
+if (!renderer || new URLSearchParams(location.search).has('plain')) {
+  root.classList.add('no-gl');
+  await doorOpened; root.classList.remove('at-door'); guide.hidden = false;
+} else {
+  await Promise.all(['24px "Bungee"', '16px "Press Start 2P"', '48px "Monoton"'].map(f => document.fonts.load(f).catch(() => {})));
+  run().catch(e => { console.error(e); root.classList.add('no-gl'); doorOpened.then(() => { root.classList.remove('at-door'); guide.hidden = false; }); });
+}
+
+async function run() {
+  // the room's photographs: carpet, ceiling tile, mural, brick, pavement, door, coin door, grille
+  const names = ['carpet', 'ceiling', 'mural', 'brick', 'pavement', 'door', 'coindoor', 'coindoor-glow', 'grille'];
+  const [loaded] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), loadManifest()]);
+  const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
+  if (!tex.carpet || !tex.mural) throw new Error('room textures missing');
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.25 : 1.75));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#040308'); scene.fog = new THREE.FogExp2('#0a0716', .02);
+  const camera = new THREE.PerspectiveCamera(62, 1, .08, 80); camera.rotation.order = 'YXZ';
+  const room = buildRoom(scene, projects.length, low, tex);
+
+  // ----- cabinets -----
+  const shots = { list: {}, loaded: new Set() };
+  const cabs = projects.map((p, i) => {
+    const slot = room.slots[i], preset = presetFor(p), cab = buildCabinet(p, preset, tex), house = houseFiles(p.slug);
+    if (house.side) loadImage(assetUrl(house.side)).then(img => { cab.houseSide = img; cab.setArt(img); }); else cab.setArt(null);
+    cab.group.position.set(slot.x, 0, slot.z); cab.group.rotation.y = slot.rot; scene.add(cab.group);
+    cab.index = i; cab.slot = slot;
+    cab.view = { x: slot.x + slot.face * (cab.depthFront + cab.eye.dist), z: slot.z, yaw: slot.face * Math.PI / 2, pitch: Math.atan2(cab.eye.lookY - cab.eye.y, cab.eye.dist) * .8, y: cab.eye.y };
+    cab.track = sound.addTrack(house.music ? assetUrl(house.music) : '', slot.x, slot.z);
+    cab.hit.userData.cab = cab;
+    return cab;
+  });
+  const targets = () => [...cabs.map(c => c.hit), ...room.clickable];
+
+  // screens captured at build time arrive once the door is open, and only for cabinets you get near
+  doorOpened.then(() => fetch('shots/index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(j => { shots.list = j || {}; }).catch(() => {}));
+  function wantShots(cab) {
+    const slug = cab.project.slug; if (shots.loaded.has(slug)) return; const entry = shots.list[slug];
+    if (!entry && !Object.keys(shots.list).length) return; // manifest not in yet
+    shots.loaded.add(slug);
+    const files = entry ? (entry.frames || []).map(f => `shots/${slug}/${f}`) : (cab.project.cover ? ['../' + cab.project.cover] : []);
+    files.forEach(f => loadImage(f).then(im => im && cab.attract.addFrame(im)));
+    // a project's own art and tune, if its repo supplies them, replace the house ones
+    if (entry && (entry.sideArt || entry.marqueeArt)) Promise.all([entry.sideArt ? loadImage(`shots/${slug}/${entry.sideArt}`) : null, entry.marqueeArt ? loadImage(`shots/${slug}/${entry.marqueeArt}`) : null]).then(([s, m]) => cab.setArt(s || cab.houseSide, m));
+    if (entry && entry.music && cab.track.audio && !cab.track.playing) cab.track.audio.src = `shots/${slug}/${entry.music}`;
+  }
+
+  // reflections: the furnished room, captured once into an environment map, so glass and
+  // laminate pick up the tubes and screens around them
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const reflect = () => { const old = scene.environment; scene.environment = null; const rt = pmrem.fromScene(scene, .02, .1, 60); scene.environment = rt.texture; scene.environmentIntensity = .55; old && old.dispose(); };
+  reflect(); setTimeout(reflect, 4500);
+
+  // ----- post -----
+  const composer = new THREE.EffectComposer(renderer);
+  composer.addPass(new THREE.RenderPass(scene, camera));
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .25 : .32, .5, .9); composer.addPass(bloom);
+  composer.addPass(new THREE.OutputPass());
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 78 : 62; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  // ----- you -----
+  const tallView = innerWidth < innerHeight; // a phone held upright stands further back to take in the sign
+  const me = { x: room.outside.x, y: room.outside.y, z: room.outside.z + (tallView ? 2.6 : 0), yaw: 0, pitch: tallView ? .2 : .06 };
+  let glide = null, phase = 'door', focused = null, moved = false, tokens = 0;
+  const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, look = { id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0 };
+  const ease = t => 1 - Math.pow(1 - t, 3);
+  function glideTo(to, dur, then) {
+    let dy = to.yaw - me.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    glide = { from: { ...me }, to: { ...to, yaw: me.yaw + dy }, t: 0, dur: calm ? .001 : dur, then };
+  }
+  function goTo(cab, then) { glideTo(cab.view, Math.min(1.6, .5 + Math.hypot(cab.view.x - me.x, cab.view.z - me.z) * .11), then); }
+
+  // ----- the instruction card -----
+  const card = $('#card'), help = $('#help');
+  function setFocus(cab) {
+    if (cab === focused) return; focused = cab; sound.setFocus(cab ? cab.track : null);
+    root.classList.toggle('has-card', !!cab);
+    if (!cab) { card.hidden = true; return; }
+    const p = cab.project, url = link(p);
+    card.innerHTML = `<h2>${esc(p.title)}</h2><p class="blurb">${esc(p.blurb)}</p><p class="tags">${esc((p.tags || []).join('  /  '))}</p>
+      <div class="row">${url ? `<a class="start" href="${esc(url)}" target="_blank" rel="noopener">Press start</a><span class="key">${coarse ? 'Opens the app in a new tab' : 'or press Enter. Opens in a new tab'}</span>` : '<p class="closed">Out of order: this one has no page yet.</p>'}</div>`;
+    card.hidden = false;
+    card.querySelector('.start')?.addEventListener('click', () => coinDrop(cab));
+  }
+  function coinDrop(cab) { sound.coin(); cab.attract.insertCoin(clock.elapsedTime); cab.flash = clock.elapsedTime; }
+  function startGame(cab) { const url = link(cab.project); if (!url) return; coinDrop(cab); window.open(url, '_blank', 'noopener'); }
+
+  // ----- input -----
+  function interactAt(nx, ny) {
+    ray.setFromCamera({ x: nx, y: ny }, camera);
+    const h = ray.intersectObjects(targets(), false)[0]; if (!h || h.distance > 14) return false;
+    const { cab, prop } = h.object.userData;
+    if (cab) { if (focused === cab) startGame(cab); else goTo(cab); return true; }
+    if (prop && h.distance < 6) {
+      if (prop.kind === 'change') { tokens += 4; sound.token(); const t = $('#tokens'); t.hidden = false; t.textContent = `TOKENS ${String(tokens).padStart(2, '0')}`; }
+      else if (prop.kind === 'claw') sound.servo();
+      return true;
+    }
+    return false;
+  }
+  const ray = new THREE.Raycaster();
+  addEventListener('keydown', e => {
+    if (phase !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const inUi = e.target.closest?.('.guide, .bar, .card');
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { // step from cabinet to cabinet
+      if (inUi) return; e.preventDefault();
+      const cur = focused ? focused.index : nearest().index - (e.key === 'ArrowRight' ? 1 : 0);
+      goTo(cabs[(cur + (e.key === 'ArrowRight' ? 1 : -1) + cabs.length * 2) % cabs.length]);
+    } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') && focused && !inUi) { e.preventDefault(); startGame(focused); }
+    else if (!inUi || e.target === document.body) keys.add(e.key.toLowerCase());
+    if (['ArrowUp', 'ArrowDown', ' '].includes(e.key) && !inUi) e.preventDefault();
+  });
+  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  addEventListener('blur', () => keys.clear());
+  const nearest = () => cabs.reduce((a, b) => (Math.hypot(b.view.x - me.x, b.view.z - me.z) < Math.hypot(a.view.x - me.x, a.view.z - me.z) ? b : a));
+
+  canvas.addEventListener('pointerdown', e => {
+    if (phase !== 'play') return;
+    if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .4 && stick.id === null) {
+      stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
+      const el = $('#stick'); el.style.left = e.clientX + 'px'; el.style.top = e.clientY + 'px'; el.classList.add('on'); el.firstElementChild.style.transform = '';
+    } else if (look.id === null) { look.id = e.pointerId; look.x = look.sx = e.clientX; look.y = look.sy = e.clientY; look.t = performance.now(); }
+    canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (document.pointerLockElement === canvas) { me.yaw -= e.movementX * .0022; me.pitch = Math.max(-1.1, Math.min(1.1, me.pitch - e.movementY * .0022)); glide = null; return; }
+    if (e.pointerId === stick.id) {
+      let dx = (e.clientX - stick.ox) / 46, dy = (e.clientY - stick.oy) / 46; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      stick.x = dx; stick.y = dy; $('#stick').firstElementChild.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
+    } else if (e.pointerId === look.id) {
+      const k = e.pointerType === 'touch' ? .0052 : .0034;
+      if (Math.hypot(e.clientX - look.sx, e.clientY - look.sy) > 6) { me.yaw -= (e.clientX - look.x) * k; me.pitch = Math.max(-1.1, Math.min(1.1, me.pitch - (e.clientY - look.y) * k)); glide = null; }
+      look.x = e.clientX; look.y = e.clientY;
+    }
+  });
+  const release = e => {
+    if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('#stick').classList.remove('on'); }
+    else if (e.pointerId === look.id) {
+      look.id = null;
+      if (e.type === 'pointerup' && Math.hypot(e.clientX - look.sx, e.clientY - look.sy) < 7 && performance.now() - look.t < 450) { // a tap or click
+        const locked = document.pointerLockElement === canvas;
+        const hit = locked ? interactAt(0, 0) : interactAt((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        if (!hit && !locked && e.pointerType === 'mouse') canvas.requestPointerLock?.();
+      }
+    }
+  };
+  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+  document.addEventListener('pointerlockchange', () => root.classList.toggle('locked', document.pointerLockElement === canvas));
+  $('#guide-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-walk]'); if (!b) return;
+    const cab = cabs[+b.dataset.walk]; setGuide(false);
+    goTo(cab, () => { setFocus(cab); (card.querySelector('.start') || guideBtn).focus(); });
+  });
+
+  // ----- through the doors -----
+  doorOpened.then(() => {
+    room.openDoors(1);
+    setTimeout(() => glideTo({ ...room.inside, yaw: 0, pitch: -.03 }, 3.4, () => {
+      phase = 'play'; root.classList.remove('at-door');
+      help.hidden = false;
+      help.textContent = coarse ? 'Left thumb walks. Drag to look. Tap a cabinet to walk up to it.' : 'W A S D walks. Drag or click to look. Left and right arrows step from cabinet to cabinet.';
+      setTimeout(() => help.classList.add('gone'), 14000);
+    }), calm ? 0 : 500);
+  });
+
+  // ----- every frame -----
+  const clock = new THREE.Clock(); let frame = 0, running = true;
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { clock.getDelta(); sound.resume(); requestAnimationFrame(tick); } else sound.suspend(); });
+  const fwd = new THREE.Vector3();
+  function tick() {
+    if (!running) return; requestAnimationFrame(tick);
+    const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime; frame++;
+
+    if (glide) {
+      glide.t += dt / glide.dur; const k = ease(Math.min(1, glide.t)), a = glide.from, b = glide.to;
+      me.x = a.x + (b.x - a.x) * k; me.z = a.z + (b.z - a.z) * k; me.y = a.y + ((b.y ?? 1.62) - a.y) * k; me.yaw = a.yaw + (b.yaw - a.yaw) * k; me.pitch = a.pitch + (b.pitch - a.pitch) * k;
+      if (glide.t >= 1) { const then = glide.then; glide = null; then && then(); }
+    }
+    if (phase === 'play') {
+      let mx = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + stick.x, mz = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - stick.y;
+      const turn = (keys.has('q') ? 1 : 0) - (keys.has('e') && !focused ? 1 : 0); if (turn) { me.yaw += turn * dt * 1.9; glide = null; }
+      const m = Math.hypot(mx, mz);
+      if (m > .05) {
+        glide = null; if (m > 1) { mx /= m; mz /= m; }
+        const sp = 2.7 * dt, s = Math.sin(me.yaw), c = Math.cos(me.yaw);
+        me.x += (c * mx - s * mz) * sp; me.z += (-s * mx - c * mz) * sp; me.y += (1.62 - me.y) * Math.min(1, dt * 6);
+        if (!moved) { moved = true; setTimeout(() => help.classList.add('gone'), 2500); }
+      }
+      if (!glide) {
+        me.x = Math.max(-room.bounds.x, Math.min(room.bounds.x, me.x)); me.z = Math.max(room.bounds.zMin, Math.min(room.bounds.zMax, me.z));
+        for (const b of room.blocks) { // walk round the air hockey table, not through it
+          const dx = me.x - b.x, dz = me.z - b.z, px = b.hw + .35 - Math.abs(dx), pz = b.hd + .35 - Math.abs(dz);
+          if (px > 0 && pz > 0) { if (px < pz) me.x += Math.sign(dx || 1) * px; else me.z += Math.sign(dz || 1) * pz; }
+        }
+      }
+      // standing in front of a cabinet and facing it: its card comes up
+      let best = null, bd = 1.05; fwd.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
+      for (const cab of cabs) { const d = Math.hypot(cab.view.x - me.x, cab.view.z - me.z); if (d < bd && fwd.x * -cab.slot.face > .55) { bd = d; best = cab; } }
+      if (!glide || best) setFocus(best);
+    }
+    const bob = phase === 'door' && !calm && !glide ? Math.sin(t * .8) * .012 : 0;
+    camera.position.set(me.x, me.y + bob, me.z); camera.rotation.set(me.pitch, me.yaw, 0);
+    sound.listen(me.x, me.z, me.yaw, phase === 'play');
+
+    // screens: only the ones you could be looking at are redrawn, a few times a second
+    fwd.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
+    for (const cab of cabs) {
+      const dx = cab.slot.x - me.x, dz = cab.slot.z - me.z, d = Math.hypot(dx, dz), ahead = (dx * fwd.x + dz * fwd.z) / (d || 1);
+      const vis = d < (low ? 8 : 12) && (ahead > .15 || d < 2.5);
+      if (vis && phase === 'play') wantShots(cab);
+      const every = cab === focused ? 2 : d < 5 ? 4 : 8;
+      if (vis && (frame + cab.index) % every === 0) { cab.attract.draw(calm ? Math.floor(t / 4) * 4 : t, false); cab.screenTex.needsUpdate = true; }
+      cab.screenMat.uniforms.time.value = t; cab.screenMat.uniforms.calm.value = calm ? 1 : 0;
+      const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = fl < .6 && Math.floor(fl * 14) % 2 ? 5 : 1.6;
+    }
+    room.tick(t, calm, dt);
+    composer.render(dt);
+  }
+  requestAnimationFrame(tick); root.classList.add('ready');
+  // for the capture script and tests
+  window.__arcade = { me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
+}
