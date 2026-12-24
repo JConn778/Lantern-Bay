@@ -7,13 +7,15 @@ import { buildCabinet, cabinetWidth } from './cabinet.js';
 import { presetFor } from './presets.js';
 import { makeSound } from './music.js';
 import { loadTexture, loadImage, loadManifest, houseFiles, assetUrl } from './assets.js';
+import { GTAOPass } from '../vendor/fx.min.js';
 
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
-const low = coarse || Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+const ask = new URLSearchParams(location.search).get('q'); // ?q=high or ?q=low pins the picture quality
+const low = ask === 'low' || ask !== 'high' && (coarse || Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4));
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const sound = makeSound();
 
@@ -84,11 +86,17 @@ if (!renderer || new URLSearchParams(location.search).has('plain')) {
 async function run() {
   // the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
   const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille'];
-  const [loaded] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), loadManifest()]);
+  // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
+  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain'];
+  const [loaded, relief] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), loadManifest()]);
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
+  tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.low = low;
+  for (const t of [...loaded, ...relief]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (!tex.carpet || !tex.wallcarpet || !tex.mallfloor || !tex.mallceil) throw new Error('room textures missing');
-  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.25 : 1.75));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  // real shadows from the track spots. Nothing in the room moves, so they are drawn once and kept
+  renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050506'); scene.fog = new THREE.FogExp2('#08080a', .014);
   const camera = new THREE.PerspectiveCamera(62, 1, .08, 80); camera.rotation.order = 'YXZ';
   const presets = projects.map(presetFor);
@@ -124,12 +132,29 @@ async function run() {
   // reflections: the furnished room, captured once into an environment map, so glass and
   // laminate pick up the tubes and screens around them
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const reflect = () => { const old = scene.environment; scene.environment = null; const rt = pmrem.fromScene(scene, .02, .1, 60); scene.environment = rt.texture; scene.environmentIntensity = .55; old && old.dispose(); };
+  const probeRT = new THREE.WebGLCubeRenderTarget(low ? 128 : 256, { type: THREE.HalfFloatType }), probe = new THREE.CubeCamera(.1, 60, probeRT);
+  probe.position.set(2.15, 1.45, room.zFront - 5); // head height in the right-hand aisle, among the machines
+  const reflect = () => { const old = scene.environment; scene.environment = null; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; old && old.dispose(); renderer.shadowMap.needsUpdate = true; };
+  // everything solid throws and takes a shadow
+  scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
   reflect(); setTimeout(reflect, 4500);
 
   // ----- post -----
-  const composer = new THREE.EffectComposer(renderer);
+  // drawn at four samples a pixel so edges are clean, then contact shading where surfaces meet
+  const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType }));
   composer.addPass(new THREE.RenderPass(scene, camera));
+  let gtao = null;
+  if (!low) {
+    gtao = new GTAOPass(scene, camera, 4, 4);
+    gtao.updateGtaoMaterial({ radius: .4, distanceExponent: 1.3, thickness: 1.4, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+    // glass, nets and light cones are not solid: keep them out of the shading pass
+    const draw = gtao.render.bind(gtao); let ghosts = null;
+    gtao.render = (...a) => { ghosts = ghosts || []; if (!ghosts.done) { ghosts.length = 0; scene.traverse(o => { const mt = o.material; if (o.isMesh && mt && !Array.isArray(mt) && mt.transparent) ghosts.push(o); }); ghosts.done = performance.now() > settled; }
+      const was = ghosts.map(o => o.visible); for (const o of ghosts) o.visible = false; draw(...a); ghosts.forEach((o, i) => { o.visible = was[i]; }); };
+    composer.addPass(gtao);
+  }
+  const settled = performance.now() + 9000;
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), low ? .18 : .22, .45, .93); composer.addPass(bloom);
   composer.addPass(new THREE.OutputPass());
   function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 84 : 62; camera.updateProjectionMatrix(); }
@@ -145,7 +170,22 @@ async function run() {
     let dy = to.yaw - me.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     glide = { from: { ...me }, to: { ...to, yaw: me.yaw + dy }, t: 0, dur: calm ? .001 : dur, then };
   }
-  function goTo(cab, then) { glideTo(cab.view, Math.min(1.6, .5 + Math.hypot(cab.view.x - me.x, cab.view.z - me.z) * .11), then); }
+  // walking to a cabinet goes round the island of machines in the middle, not through it
+  function goTo(cab, then) {
+    const to = cab.view, b = room.island, hw = b.hw + .45, z1 = b.z + b.hd + .95, z2 = b.z - b.hd - .95, pts = [];
+    let hit = false; for (let k = 1; k < 16 && !hit; k++) { const x = me.x + (to.x - me.x) * k / 16, z = me.z + (to.z - me.z) * k / 16; hit = Math.abs(x) < hw && z < z1 - .4 && z > z2 + .4; }
+    if (hit) {
+      const ze = Math.abs(me.z - z1) + Math.abs(to.z - z1) < Math.abs(me.z - z2) + Math.abs(to.z - z2) ? z1 : z2;
+      if (me.z < z1 && me.z > z2) pts.push({ x: me.x, z: ze }); // out of this aisle first
+      pts.push({ x: Math.sign(to.x || 1) * Math.max(hw + .2, Math.abs(to.x)), z: ze });
+    }
+    const leg = k => {
+      if (k === pts.length) return glideTo(to, Math.min(1.6, .5 + Math.hypot(to.x - me.x, to.z - me.z) * .11), then);
+      const p = pts[k], d = Math.hypot(p.x - me.x, p.z - me.z);
+      glideTo({ x: p.x, y: 1.62, z: p.z, yaw: Math.atan2(me.x - p.x, me.z - p.z), pitch: -.03 }, .3 + d * .2, () => leg(k + 1));
+    };
+    leg(0);
+  }
 
   // ----- the instruction card -----
   const card = $('#card'), help = $('#help');
@@ -242,12 +282,26 @@ async function run() {
   });
 
   // ----- every frame -----
-  const clock = new THREE.Clock(); let frame = 0, running = true;
+  const clock = new THREE.Clock(); let frame = 0, running = true, slow = 1 / 60, steppedAt = 0, step = low ? 2 : 0, bad = 0;
+  const steps = [
+    () => { if (gtao) gtao.enabled = false; },                                   // contact shading
+    () => { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); }); }, // shadows
+    () => { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); resize(); }, // sharpness
+    () => { room.cheap(); },                                                       // the mall floor's reflection, the light beams
+    () => { renderer.setPixelRatio(1); resize(); bloom.enabled = false; },
+  ];
+  function stepDown() { if (step < steps.length) steps[step++](); }
   document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { clock.getDelta(); sound.resume(); requestAnimationFrame(tick); } else sound.suspend(); });
   const fwd = new THREE.Vector3();
   function tick() {
     if (!running) return; requestAnimationFrame(tick);
-    const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime; frame++;
+    const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime; frame++;
+    // if the machine cannot hold a steady picture, give up the costliest effect, one step at a time
+    if (!ask && frame > 20) {
+      if (raw < .25) slow = slow * .96 + raw * .04;             // a steady low frame rate
+      bad = raw > .08 ? bad + 1 : 0;                           // or several very long frames in a row, which is not a loading hitch
+      if ((slow > 1 / 26 && t - steppedAt > 3) || bad >= 5) { steppedAt = t; slow = 1 / 60; bad = 0; stepDown(); }
+    }
 
     if (glide) {
       glide.t += dt / glide.dur; const k = ease(Math.min(1, glide.t)), a = glide.from, b = glide.to;
@@ -266,7 +320,7 @@ async function run() {
       }
       if (!glide) {
         me.x = Math.max(-room.bounds.x, Math.min(room.bounds.x, me.x)); me.z = Math.max(room.bounds.zMin, Math.min(room.bounds.zMax, me.z));
-        for (const b of room.blocks) { // walk round the air hockey table, not through it
+        for (const b of room.blocks) { // walk round the island and the big games, not through them
           const dx = me.x - b.x, dz = me.z - b.z, px = b.hw + .35 - Math.abs(dx), pz = b.hd + .35 - Math.abs(dz);
           if (px > 0 && pz > 0) { if (px < pz) me.x += Math.sign(dx || 1) * px; else me.z += Math.sign(dz || 1) * pz; }
         }
@@ -296,5 +350,5 @@ async function run() {
   }
   requestAnimationFrame(tick); root.classList.add('ready');
   // for the capture script and tests
-  window.__arcade = { me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
+  window.__arcade = { get quality() { return step; }, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
 }
