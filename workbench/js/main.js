@@ -49,8 +49,7 @@ if (!webglOK() || !projects.length) {
 // ---------- the scene ----------
 const { createStage, MAX_PADS } = await import('./stage.js');
 const { Holo, setLabelFont } = await import('./holo.js');
-const { scanProject, placeholder } = await import('./scan.js');
-const { createScreens } = await import('./screens.js');
+const { islandModel } = await import('./island.js');
 const FONT = '"Chakra Petch", sans-serif';
 await Promise.race([Promise.all([document.fonts.load(`500 40px ${FONT}`), document.fonts.load(`600 40px ${FONT}`), document.fonts.load(`300 40px ${FONT}`)]), new Promise(r => setTimeout(r, 2500))]);
 setLabelFont(FONT);
@@ -58,21 +57,20 @@ setLabelFont(FONT);
 const canvas = $('#bench');
 const stage = await createStage(canvas, { phone, calm });
 const { scene, camera, rig, tableU } = stage;
-const screens = createScreens(scene);
 const sound = createSound(), voice = createVoice();
 await stage.resize(innerWidth, innerHeight);
 
 const say = t => { $('#say').textContent = ''; requestAnimationFrame(() => { $('#say').textContent = t; }); };
 const firstSentence = s => (String(s).match(/^.*?[.!?](\s|$)/)?.[0] || String(s)).trim();
 
-// every project starts as a slab made from what the gallery says about it; once the bench
-// is on, each is read from its own page in turn and redrawn as its real interface
-const holos = projects.map((p, i) => {
-  const h = new Holo(p, placeholder(p), { accent: p.table?.accent });
+// every project's hologram is its island from the bay: the model that says what it is, on its own land
+const holos = [];
+for (const [i, p] of projects.entries()) {
+  const h = new Holo(p, islandModel(p, i), { accent: p.table?.accent });
   h.index = i; h.root.visible = false;
-  scene.add(h.root);
-  return h;
-});
+  scene.add(h.root); holos.push(h);
+  if (i % 3 === 2) await new Promise(r => setTimeout(r));   // let the page breathe while they are made
+}
 
 // ---------- where things stand ----------
 const STAGE_R = () => tableU.uStage.value;
@@ -81,7 +79,7 @@ function layout() {
   const { size, portrait } = stage;
   const n = holos.length;
   tableU.uStage.value = portrait ? 1.25 : 1.5;
-  focusSize = portrait ? 1.9 : 3.0;
+  focusSize = portrait ? 2.5 : 3.9;
   const rx = size.x / 2 - (portrait ? 0.78 : 1.0), rz = size.y / 2 - (portrait ? 0.95 : 0.9);
   // even steps along the ellipse, by arc length
   const pts = [], STEPS = 720; let total = 0; const acc = [0];
@@ -96,14 +94,14 @@ function layout() {
     const a = j / STEPS * 6.2832 + Math.PI; // start at the back, go round
     pts.push(new THREE.Vector2(Math.sin(a) * rx, Math.cos(a) * rz));
   }
-  mini = Math.min(portrait ? 0.6 : 0.8, total / n * 0.52);
+  mini = Math.min(portrait ? 0.9 : 1.12, total / n * 0.78);
   // oldest project front and centre-left, running clockwise, newest beside it
   holos.forEach((h, i) => { h.slot = pts[(i + Math.floor(n / 2)) % n]; });
 }
 layout();
 
 let focused = null, hot = null, sel = -1, stageHot = 0;
-const TIP = 0;
+const TIP = 0.24;   // the open island tips its far side up a little, towards whoever is looking
 const binned = [];
 const onTable = h => h.state !== 'binned' && h.state !== 'leaving' && h.state !== 'off';
 
@@ -141,7 +139,7 @@ function focus(h, { quiet } = {}) {
   focused = h; h.state = h.state === 'building' ? 'building' : 'going'; h.after = 'stage'; h.dest = new THREE.Vector2(0, 0); h.destState = 'stage';
   h.explodeTo = 0; h.idle = 0; h.pitchTo = TIP;
   rig.closeTo = 1;
-  showCard(h); screens.show(h); h.setDetail(true); readNext(h);
+  showCard(h);
   if (!quiet) sound.play('open');
   voice.say(`${h.project.title}. ${firstSentence(h.project.blurb || '')}`);
   say(`${h.project.title} is open at the centre.`);
@@ -149,9 +147,8 @@ function focus(h, { quiet } = {}) {
 }
 function unfocus() {
   if (!focused) return;
-  focused.setDetail(false);
   focused = null; rig.closeTo = 0;
-  hideCard(); screens.hide();
+  hideCard();
 }
 function sendHome(h, { quiet } = {}) {
   const was = h === focused;
@@ -226,8 +223,45 @@ const music = new Audio(); music.preload = 'none';
 const MUSIC = new URL('holo-table-music.mp3', document.baseURI).href;
 function readyMusic() { if (!music.paused) return; if (!music.src) music.src = MUSIC; music.muted = true; music.play().then(() => { if (music.muted) { music.pause(); music.currentTime = 0; music.muted = false; } }).catch(() => { music.muted = false; }); }
 // The record is the only music at the bench. Nothing stands in for it if it cannot play.
-function playRecord() { music.muted = false; music.currentTime = 0; music.play().catch(() => {}); }
-for (const ev of ['playing', 'pause', 'ended']) music.addEventListener(ev, () => sound.hush(!music.paused && !music.muted && !music.ended));
+// It opens with a count-in, and the guitar comes in at RIFF_AT. A greeting is spoken over the
+// count-in, timed to finish just as the guitar arrives: which greeting depends on the hour.
+// After SETTLE seconds the record steps back to a quarter and the table's own noise comes up.
+const RIFF_AT = 5.755, SETTLE = 20;
+const GREETINGS = { morning: 1.4, afternoon: 1.75, evening: 1.59 };       // each line, and how far into its recording the last word ends
+const partOfDay = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening'; };
+const greetings = {};
+function readyGreeting() { const part = partOfDay(); greetings[part] ??= sound.load(new URL(`voice/good-${part}.wav`, document.baseURI).href); return part; }
+let recordWatch = 0, volumeFade = 0;
+function musicLevel(v, secs = 0) {
+  if (sound.level(v, secs)) { music.volume = 1; return; }
+  clearInterval(volumeFade);                                               // not through the sound system: the player's own volume, stepped
+  const from = music.volume, t0 = performance.now();
+  if (!secs) { music.volume = v; return; }
+  volumeFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (secs * 1000)); music.volume = from + (v - from) * k; if (k >= 1) clearInterval(volumeFade); }, 50);
+}
+const record = { greeted: null, settled: false };                           // what has happened to the record that is playing (for the tests, too)
+function playRecord() {
+  const part = readyGreeting(), line = greetings[part];
+  sound.wire(music);
+  music.muted = false; music.currentTime = 0;
+  musicLevel(1); sound.ambience(0.25, 0.4);
+  record.greeted = null; record.settled = false;
+  clearInterval(recordWatch);
+  recordWatch = setInterval(() => {
+    if (music.paused) return;
+    const t = music.currentTime;
+    // set going a second or so ahead, to begin at the moment that makes its last word end as the guitar comes in
+    const begin = RIFF_AT - GREETINGS[part] - 0.04;
+    if (record.greeted === null && t >= begin - 1.2) {
+      record.greeted = false;
+      if (t < begin + 0.2) line.then(b => { const now = music.currentTime; if (sound.speak(b, begin - now)) { record.greeted = part; record.greetedAt = Math.max(now, begin); say(`Good ${part}, Sir.`); } });
+    }
+    if (!record.settled && t >= SETTLE) { record.settled = true; musicLevel(0.25, 2.5); sound.ambience(3.2, 3); }
+    if (record.settled) clearInterval(recordWatch);
+  }, 15);
+  music.play().catch(() => {});
+}
+function stopRecord() { clearInterval(recordWatch); clearInterval(volumeFade); music.pause(); music.currentTime = 0; sound.ambience(1, 1); }
 function setSound(v) { sound.set(v); soundBtn.setAttribute('aria-pressed', String(v)); gate.setKnob(v); if (!v) music.pause(); else if (powered && music.src && !music.ended) music.play().catch(() => {}); }
 soundBtn.addEventListener('click', () => { const v = !sound.on; setSound(v); if (v && music.paused) sound.play(powered ? 'open' : 'clunk'); });
 if (!voice.ok) voiceBtn.hidden = true;
@@ -243,14 +277,14 @@ function castTo(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 +
 function tableAt(x, y) { castTo(x, y); return ray.ray.intersectPlane(plane, hitV) ? new THREE.Vector2(hitV.x, hitV.z) : null; }
 function pick(x, y) {
   castTo(x, y);
-  // the slabs themselves, nearest first: what you see is what you take
+  // the islands themselves, nearest first: what you see is what you take
   const live = holos.filter(h => onTable(h) && !(h.state === 'building' && h.t < 0.4));
   // (the small ones before the open one, which is big enough to stand in front of half the bench)
   const small = live.filter(h => h !== focused);
-  const hit = ray.intersectObjects(small.map(h => h.sheets[1]), false)[0];
-  if (hit) return { type: 'body', holo: small.find(h => h.sheets[1] === hit.object) };
-  if (focused) { const p = screens.pick(ndc, camera); if (p) return { type: 'panel', panel: p }; }
-  if (focused && live.includes(focused) && ray.intersectObject(focused.sheets[1], false)[0]) return { type: 'body', holo: focused };
+  for (const h of live) h.hit.updateWorldMatrix(true, false);
+  const hit = ray.intersectObjects(small.map(h => h.hit), false)[0];
+  if (hit) return { type: 'body', holo: small.find(h => h.hit === hit.object) };
+  if (focused && live.includes(focused) && ray.intersectObject(focused.hit, false)[0]) return { type: 'body', holo: focused };
   // then the rings they stand on (easier to hit on a phone), the small ones before the open one
   const onGlass = ray.ray.intersectPlane(plane, hitV) ? hitV.clone() : null;
   if (onGlass) {
@@ -272,7 +306,7 @@ function pDown(id, x, y) {
     p.mode = 'pinch'; spinning.mode = 'pinch'; p.holo = spinning.holo = focused;
     const d = Math.hypot(x - spinning.x, y - spinning.y);
     p.pinch = spinning.pinch = { d0: Math.max(30, d), a0: Math.atan2(y - spinning.y, x - spinning.x), e0: focused.explodeTo, yaw0: focused.yaw };
-  } else if (hit?.type === 'panel') { p.mode = 'panel'; p.panel = hit.panel; }
+  }
   else if (hit && hit.holo === focused && hit.type === 'body' && focused.state === 'stage') { p.mode = 'spin'; p.holo = focused; focused.yawVel = 0; focused.idle = 0; }
   else if (hit) {
     const h = hit.holo, at = tableAt(x, y) || h.pos.clone();
@@ -315,9 +349,8 @@ function pUp(id) {
       if (h === focused) { h.state = 'going'; h.dest = new THREE.Vector2(); h.destState = 'stage'; }
       else focus(h);
     } else { h.state = 'free'; h.vel.clampLength(0, 16); sound.play('drop'); }
-  } else if (p.mode === 'panel' && click) { sound.play('panel'); screens.toggle(p.panel); }
+  }
   else if (p.mode === 'pinch') { for (const q of pointers.values()) if (q.mode === 'pinch') { q.mode = 'spin'; } }
-  else if (p.mode === 'orbit' && click && screens.zoomed) screens.unzoom();
   else if (p.mode === 'gate' && click) {
     if (p.what === 'knob') soundBtn.click();
     else if (p.what === 'wallet' || (p.what === 'stereo' && !powered)) openWallet();
@@ -329,8 +362,7 @@ function pHover(x, y) {
   gate.hover(thing);
   if (!powered || thing && !pick(x, y)) { if (hot) hot = null; return thing ? { type: 'gate', what: thing } : null; }
   const hit = pick(x, y);
-  const h = hit && hit.type !== 'panel' ? hit.holo : null;
-  screens.hover(hit?.type === 'panel' ? hit.panel : null);
+  const h = hit ? hit.holo : null;
   if (h !== hot) { hot = h; if (h) sound.play('hover'); }
   return hit;
 }
@@ -344,7 +376,7 @@ canvas.addEventListener('pointermove', e => {
   if (pointers.has(e.pointerId)) pMove(e.pointerId, e.clientX, e.clientY);
   else if (e.pointerType === 'mouse') {
     const hit = pHover(e.clientX, e.clientY);
-    canvas.style.cursor = !hit ? 'default' : hit.type === 'gate' ? 'pointer' : hit.type === 'panel' ? 'zoom-in' : hit.holo === focused && hit.type === 'body' ? 'ew-resize' : 'grab';
+    canvas.style.cursor = !hit ? 'default' : hit.type === 'gate' ? 'pointer' : hit.holo === focused && hit.type === 'body' ? 'ew-resize' : 'grab';
     rig.sway.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
   }
 });
@@ -376,7 +408,7 @@ addEventListener('keydown', e => {
   const onControl = t.closest?.('button, a');
   if (!powered) return;
   if (e.key === 'Escape') {
-    if (screens.zoomed) screens.unzoom(); else if (!indexEl.hidden) openIndex(false); else if (focused) sendHome(focused);
+    if (!indexEl.hidden) openIndex(false); else if (focused) sendHome(focused);
     return;
   }
   if (indexEl.contains(t)) return; // the list is its own keyboard
@@ -470,7 +502,7 @@ function advance(dt, raw = dt, draw = true) {
     const back = focused && !st && h.state !== 'held' ? 0.7 : 1; // with a project open, the others step back
     h.sizeTo = st ? focusSize : h.state === 'held' ? mini * 1.18 : mini * (isHot ? 1.12 : 1) * back;
     h.dimTo = back < 1 && !isHot ? 0.42 : 1;
-    h.hoverTo = st ? 0.55 : h.state === 'held' ? 0.4 : isHot ? 0.22 : 0.1;
+    h.hoverTo = st ? (stage.portrait ? 0.5 : 0.72) : h.state === 'held' ? 0.4 : isHot ? 0.22 : 0.1;
     h.lean.lerp(tmp.set(THREE.MathUtils.clamp(h.vel.x * 0.05, -0.4, 0.4), THREE.MathUtils.clamp(h.vel.y * 0.05, -0.4, 0.4)), ease(10));
     // a slab turned edge-on can't be read, so left alone it only sways; one you have spun keeps its spin a while, then comes back to face you
     h.idle += dt;
@@ -505,7 +537,6 @@ function advance(dt, raw = dt, draw = true) {
   sound.slide(fastest);
 
   gate.update(dt);
-  screens.update(dt, time, { camera, rig, portrait: stage.portrait, explode: focused ? focused.u.uExplode.value : 0, calm });
   if (calm) rig.sway.set(0, 0);
   stage.frame(dt, time, draw);
 
@@ -523,29 +554,10 @@ const memory = { get: () => { try { return localStorage.getItem('wb-on'); } catc
 const askRecord = disc => fetch(new URL('record', document.baseURI), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ disc: disc.id }) })
   .then(r => (r.ok ? r.json() : {})).then(j => j.on === true).catch(() => false);
 
-// reading the projects: one at a time, out of sight, the open one first
-const unread = new Set(), reading = new Set();
-let readers = 0;
-async function readNext(first) {
-  if (!powered || !pass) return;
-  const h = first && unread.has(first) ? first : [...unread][0];
-  if (!h || readers >= (first ? 2 : 1) || reading.has(h)) return;
-  unread.delete(h); reading.add(h); readers++;
-  const plan = await scanProject(h.project, SITE);
-  readers--; reading.delete(h);
-  if (plan && powered) {
-    const fine = h.detail;
-    h.setPlan(plan); if (fine) h.setDetail(true);
-    if (onTable(h)) { if (h.state === 'rest' || h.state === 'stage') { const st = h.state; h.assemble(st); } sound.play('tick'); }
-    if (h === focused) screens.show(h);
-  }
-  readNext();
-}
 let powered = false, misses = 0;
 
 function powerOn({ instant } = {}) {
   powered = true;
-  unread.clear(); holos.forEach(h => { if (!h.plan.real) unread.add(h); }); setTimeout(readNext, instant ? 1200 : 4200);
   root.classList.remove('is-gate'); gatebar.hidden = true;
   rig.gateTo = 0; if (instant) rig.gate = 0;
   stage.setPower(1, instant); gate.setLamp(0.3);
@@ -558,8 +570,8 @@ function powerOn({ instant } = {}) {
 }
 async function powerOff() {
   if (!powered || gate.busy) return;
-  powered = false; memory.set(null); misses = 0; unread.clear();
-  music.pause(); music.currentTime = 0; sound.hush(false);
+  powered = false; memory.set(null); misses = 0;
+  stopRecord();
   unfocus(); openIndex(false); hot = null; sel = -1;
   binned.length = 0;
   for (const h of holos) { if (h.root.visible && h.state !== 'leaving') h.scatter(new THREE.Vector2((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6)); }
@@ -595,7 +607,7 @@ async function putIn(disc) {
   }
 }
 // browsers only let sound start from a tap, and the record starts long after the tap that chose it: so the tap readies both
-const wallet = createWallet({ dialog: walletEl, discs, sound, calm, pick: putIn, touch: () => { readyMusic(); sound.prime(); }, canOpen: () => !gate.busy });
+const wallet = createWallet({ dialog: walletEl, discs, sound, calm, pick: putIn, touch: () => { readyMusic(); sound.prime(); readyGreeting(); }, canOpen: () => !gate.busy });
 function openWallet() { gate.warm(); wallet.open(); }
 $('#wallet-btn').addEventListener('click', openWallet);
 
@@ -614,4 +626,4 @@ else { rig.gate = rig.gateTo = 1; gatebar.hidden = false; gate.setLamp(1); }
 requestAnimationFrame(t => { last = t; tick(t); });
 
 // for the browser tests, and for anyone curious in the console
-window.__bench = { wallet, music, warp(sec) { for (let i = 0; i < sec * 30; i++) advance(1 / 30, 1 / 30, false); }, holos, focus, bin, restore, sendHome, setApart, reset, stage, screens, gate, discs, powerOn, powerOff, openWallet, pDown, pMove, pUp, get focused() { return focused; }, get powered() { return powered; }, get pass() { return pass; }, unread, reading, readNext };
+window.__bench = { wallet, music, sound, record, RIFF_AT, warp(sec) { for (let i = 0; i < sec * 30; i++) advance(1 / 30, 1 / 30, false); }, holos, focus, bin, restore, sendHome, setApart, reset, stage, gate, discs, powerOn, powerOff, openWallet, pDown, pMove, pUp, get focused() { return focused; }, get powered() { return powered; }, get pass() { return pass; } };

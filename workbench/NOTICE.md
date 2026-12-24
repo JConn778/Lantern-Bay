@@ -11,6 +11,9 @@
 The photographs and films in `plates/` and the hand-lettered discs in `discs/` (those
 marked `"burned"` in `discs.json`) were generated for this page.
 
+The spoken greetings in `voice/` were generated for this page with a stock synthetic
+voice. They are not a recording or an imitation of any person or character.
+
 The album covers in `discs/` are the property of their respective owners. They are shown
 small, to identify the records in the wallet, and are not licensed for redistribution.
 Removing a cover file and its `art` entry in `discs.json` leaves that sleeve with a

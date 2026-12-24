@@ -2,7 +2,7 @@
 // slides and the room's hum. There is no music in here; the only music is the record.
 // Off until the visitor turns it on.
 export function createSound() {
-  let ctx = null, master = null, hum = null, noiseBuf = null, on = false, slide = null, quiet = false;
+  let ctx = null, master = null, amb = null, noiseBuf = null, on = false, slide = null, ambLevel = 1, musicGain = null, musicLevel = 1;
 
   function start() {
     if (ctx) return;
@@ -12,14 +12,20 @@ export function createSound() {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
-    // the room tone: two low voices a hair apart, breathing slowly
-    hum = ctx.createGain(); hum.gain.value = quiet ? 0 : 0.05; hum.connect(master);
+    // the table's own noise: everything below goes through one fader, so it can step back for the record and come up after
+    amb = ctx.createGain(); amb.gain.value = ambLevel; amb.connect(master);
+    // two low voices a hair apart, breathing slowly
+    const hum = ctx.createGain(); hum.gain.value = 0.05; hum.connect(amb);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.connect(hum);
     for (const f of [55, 55.4, 110.3]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); }
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 60; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
     const air = ctx.createBufferSource(); air.buffer = noiseBuf; air.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
-    const ag = ctx.createGain(); ag.gain.value = 0.006; air.connect(bp); bp.connect(ag); ag.connect(master); air.start();
+    const ag = ctx.createGain(); ag.gain.value = 0.006; air.connect(bp); bp.connect(ag); ag.connect(amb); air.start();
+    // and the projector itself: a thin steady tone with a slow shimmer, only heard once the table's noise is turned up
+    const coil = ctx.createGain(); coil.gain.value = 0.0035; coil.connect(amb);
+    for (const f of [220.4, 330.9, 441.7]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(coil); o.start(); }
+    const sh = ctx.createOscillator(), shg = ctx.createGain(); sh.frequency.value = 0.37; shg.gain.value = 0.0015; sh.connect(shg); shg.connect(coil.gain); sh.start();
 
     // a hologram sliding over glass: noise whose brightness follows its speed
     const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
@@ -78,8 +84,30 @@ export function createSound() {
     },
     prime() { start(); ctx.resume(); },   // from a tap, so the sound can come on later without one
     play(name) { if (on && play[name]) play[name](); },
-    // while the record plays, the room's hum gets out of its way
-    hush(v) { quiet = v; if (hum) hum.gain.setTargetAtTime(v ? 0 : 0.05, ctx.currentTime, 0.3); },
+    // how loud the table's own noise is, against its usual 1: down for the record's opening, up once the record steps back
+    ambience(v, secs = 0.5) { ambLevel = v; if (amb) amb.gain.setTargetAtTime(v, ctx.currentTime, Math.max(0.01, secs / 3)); },
+    // The record goes through here when it can, so its level can be set on every device (a phone ignores a player's own volume).
+    wire(el) {
+      if (musicGain) return true;
+      if (!ctx || ctx.state !== 'running') return false;
+      try { const src = ctx.createMediaElementSource(el); musicGain = ctx.createGain(); musicGain.gain.value = musicLevel; src.connect(musicGain); musicGain.connect(ctx.destination); } catch { musicGain = null; }
+      return !!musicGain;
+    },
+    level(v, secs = 0) {
+      musicLevel = v;
+      if (!musicGain) return false;
+      const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value, t); musicGain.gain.linearRampToValueAtTime(v, t + Math.max(0.02, secs));
+      return true;
+    },
+    // a recorded line: fetched and decoded ahead of time, then spoken on the instant
+    load(url) { start(); return fetch(url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ctx.decodeAudioData(b)).catch(() => null); },
+    // a recorded line, begun `wait` seconds from now by the sound system's own clock (which keeps time however busy the page is)
+    speak(buffer, wait = 0, gain = 1.5) {
+      if (!on || !buffer) return false;
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buffer; g.gain.value = gain; s.connect(g); g.connect(master); s.start(ctx.currentTime + Math.max(0, wait));
+      return true;
+    },
+    get state() { return { ambience: ambLevel, music: musicLevel, wired: !!musicGain, running: ctx?.state === 'running' }; },
     slide(speed) { // call every frame with the fastest moving hologram's speed
       if (!on || !slide) return;
       const k = Math.min(1, speed / 9);
