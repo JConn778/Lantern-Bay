@@ -100,10 +100,13 @@ async function run() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   // real shadows from the track spots. Nothing in the room moves, so they are drawn once and kept
   renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
-  // A rounded edge thinner than a pixel can catch one blinding highlight and sparkle. Cap what a surface
-  // reflects before the samples are averaged; what it gives off (lamps, screens) is left alone
+  // A lit edge thinner than a pixel is caught by some pixels and missed by the next, and shows as a row of
+  // white dots. Where a surface turns sharply within one pixel, hold its light down so the row does not show.
+  // Lamps and screens are not touched
   THREE.ShaderChunk.opaque_fragment = `#ifdef STANDARD
-    outgoingLight = min(outgoingLight - totalEmissiveRadiance, vec3(1.1)) + totalEmissiveRadiance;
+    vec3 turn = fwidth(nonPerturbedNormal);
+    float thin = smoothstep(0.12, 0.6, max(turn.x, max(turn.y, turn.z)));
+    outgoingLight = min(outgoingLight - totalEmissiveRadiance, vec3(mix(1.1, 0.07, thin))) + totalEmissiveRadiance;
   #endif
   ` + THREE.ShaderChunk.opaque_fragment;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050506'); scene.fog = new THREE.FogExp2('#08080a', .014);
