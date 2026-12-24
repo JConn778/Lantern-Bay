@@ -4,13 +4,14 @@
 // is worked out once on the graphics card and kept in a light map. A view of the room from
 // above says how tall everything is, so machines block light that would pass through them.
 // It is redone when the house lights change and now and then as the screens change.
+// Slower machines take one reading from each light and check fewer points along the way.
 import * as THREE from '../../vendor/three.min.js';
 import { FullScreenQuad } from '../vendor/fx.min.js';
 
 const MAX = 96, AW = 512, AH = 1024;
 const lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
 
-export function makeLightField(renderer, scene, room, sources, W, H) {
+export function makeLightField(renderer, scene, room, sources, W, H, low) {
   const { L, zFront, zBack } = room, d = Math.min(26, (AW - 12) / L), px = m => Math.max(4, Math.round(m * d));
   // where each surface lives in the map, and where it is in the room
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -57,20 +58,22 @@ export function makeLightField(renderer, scene, room, sources, W, H) {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: `precision highp float;
       #define MAX ${MAX}
+      #define SIDE ${low ? 1 : 2}
+      #define STEPS ${low ? 4 : 8}
       uniform vec3 o, U, V, N; uniform int count; uniform float power, gain;
       uniform vec3 ePos[MAX]; uniform vec3 eN[MAX]; uniform vec3 eU[MAX]; uniform vec3 eV[MAX]; uniform vec4 eCol[MAX];
       uniform sampler2D heights; uniform vec4 foot; varying vec2 vUv;
-      float seen(vec3 P, vec3 S) { float v = 1.0; for (int i = 1; i <= 8; i++) { vec3 Q = mix(P, S, float(i) / 10.0); float h = texture2D(heights, (Q.xz - foot.xy) * foot.zw).r; v *= 1.0 - smoothstep(Q.y + 0.03, Q.y + 0.3, h); } return v; }
+      float seen(vec3 P, vec3 S) { float v = 1.0; for (int i = 1; i <= STEPS; i++) { vec3 Q = mix(P, S, float(i) / float(STEPS + 2)); float h = texture2D(heights, (Q.xz - foot.xy) * foot.zw).r; v *= 1.0 - smoothstep(Q.y + 0.03, Q.y + 0.3, h); } return v; }
       void main() {
         vec3 P = o + U * vUv.x + V * vUv.y + N * 0.03, E = vec3(0.0);
         for (int i = 0; i < MAX; i++) { if (i >= count) break;
           float area = 4.0 * length(eU[i]) * length(eV[i]), omni = dot(eN[i], eN[i]) < 0.5 ? 1.0 : 0.0, sum = 0.0;
-          for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
-            vec3 S = ePos[i] + eU[i] * (float(a) - 0.5) + eV[i] * (float(b) - 0.5), dd = S - P; float r2 = dot(dd, dd); vec3 Ld = dd * inversesqrt(r2);
+          for (int a = 0; a < SIDE; a++) for (int b = 0; b < SIDE; b++) {
+            vec3 S = ePos[i] + eU[i] * ((float(a) + 0.5) / float(SIDE) * 2.0 - 1.0) + eV[i] * ((float(b) + 0.5) / float(SIDE) * 2.0 - 1.0), dd = S - P; float r2 = dot(dd, dd); vec3 Ld = dd * inversesqrt(r2);
             float f = max(dot(N, Ld), 0.0) * mix(max(dot(-Ld, eN[i]), 0.0), 1.0, omni) / (r2 + area * 0.3);
             if (f > 0.00002) sum += f * seen(P, S + eN[i] * 0.14);
           }
-          E += eCol[i].rgb * mix(1.0, power, eCol[i].a) * sum * 0.25 * area;
+          E += eCol[i].rgb * mix(1.0, power, eCol[i].a) * sum / float(SIDE * SIDE) * area;
         }
         gl_FragColor = vec4(E * gain, 1.0);
       }` }));

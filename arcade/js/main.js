@@ -141,7 +141,7 @@ async function run() {
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
   // the light the machines themselves throw on the room
-  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H); field.gain = 1.9;
+  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H, low); field.gain = 1.9;
   field.bake(room.power); reflect(); setTimeout(() => { field.bake(room.power, clock.elapsedTime); reflect(); }, 4500);
 
   // ----- post -----
