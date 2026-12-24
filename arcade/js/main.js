@@ -8,6 +8,8 @@ import { presetFor } from './presets.js';
 import { makeSound } from './music.js';
 import { loadTexture, loadImage, loadManifest, houseFiles, assetUrl } from './assets.js';
 import { GTAOPass } from '../vendor/fx.min.js';
+import { makeLightField } from './glow.js';
+import { W as ROOM_W, H as ROOM_H } from './room.js';
 
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
@@ -137,7 +139,9 @@ async function run() {
   const reflect = () => { const old = scene.environment; scene.environment = null; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; old && old.dispose(); renderer.shadowMap.needsUpdate = true; };
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
-  reflect(); setTimeout(reflect, 4500);
+  // the light the machines themselves throw on the room
+  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H); field.gain = 1.9;
+  field.bake(room.power); reflect(); setTimeout(() => { field.bake(room.power, clock.elapsedTime); reflect(); }, 4500);
 
   // ----- post -----
   // drawn at four samples a pixel so edges are clean, then contact shading where surfaces meet
@@ -346,9 +350,10 @@ async function run() {
       const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = fl < .6 && Math.floor(fl * 14) % 2 ? 5 : 1.6;
     }
     room.tick(t, calm, dt);
+    if (frame > 5 && field.due(t, room.power, phase === 'play' && step === 0)) field.bake(room.power, t);
     composer.render(dt);
   }
   requestAnimationFrame(tick); root.classList.add('ready');
   // for the capture script and tests
-  window.__arcade = { get quality() { return step; }, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
+  window.__arcade = { get quality() { return step; }, field, scene, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
 }
