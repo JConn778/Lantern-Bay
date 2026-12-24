@@ -3,6 +3,7 @@
 // fetched from anyone else's server.
 import * as THREE from '../../vendor/three.min.js';
 import { seeded } from './art.js';
+import { GLTFLoader } from '../vendor/fx.min.js';
 
 const BASE = new URL('../assets/', import.meta.url).href;
 export const assetUrl = p => BASE + p;
@@ -13,6 +14,8 @@ export async function loadTexture(path, repeat, srgb = true) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   t.needsUpdate = true; return t;
 }
+// a machine built in Blender (tools/arcade/models), as a scene to copy from
+export const loadModel = name => new Promise(res => new GLTFLoader().load(assetUrl(`models/${name}.glb`), g => res(g.scene), undefined, () => res(null)));
 let manifest = null;
 export async function loadManifest() { manifest = manifest || await fetch(assetUrl('manifest.json')).then(r => r.json()).catch(() => ({ art: [], music: [], defaultArt: 0, defaultMusic: 0 })); return manifest; }
 // which house print and tune a project gets: its own if one was made for it, else one of the spares

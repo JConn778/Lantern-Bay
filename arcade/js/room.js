@@ -63,7 +63,7 @@ export function buildRoom(scene, widths, low, tex) {
   const glowMat = (color, k = 1, dark) => { const m = lit(color, k); glowing.push({ m, on: m.color.clone(), dark }); return m; };
 
   // ----- floor and ceiling -----
-  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.15, L / 1.15), normalMap: tiled(tex.n.carpet, W / 1.15, L / 1.15), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.userData.lm = 'floor'; room.add(floor);
+  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.2, L / 1.2), normalMap: tiled(tex.n.carpet, W / .6, L / .6), normalScale: new THREE.Vector2(1.2, 1.2), aoMap: tiled(tex.arm.carpet, W / .6, L / .6), aoMapIntensity: .5, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.userData.lm = 'floor'; room.add(floor);
   const ceil = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, W / 1.22, L / 1.22), normalMap: tiled(tex.n.mallceil, W / 1.22, L / 1.22), color: '#232327', roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; ceil.userData.lm = 'ceil'; room.add(ceil);
   const dark = std('#0c0c0e', .55), steel = std('#3a3a40', .5, { metalness: .6 });
   for (const [x, z] of [[1.83, zFront - 4.3], [-1.83, zBack + 5.5]]) room.add(box(.58, .02, .58, std('#19191c', .5, { metalness: .5 }), x, H - .011, z)); // air returns
@@ -82,11 +82,12 @@ export function buildRoom(scene, widths, low, tex) {
   }
 
   // ----- walls: ribbed wall carpet to rail height, paint above, one red stripe with a white pinline -----
-  const KH = 1.15, paintMat = std('#1d3684', .82, { normalMap: tiled(tex.n.grain, 34, 12), normalScale: new THREE.Vector2(.12, .12) }), railMat = std('#0f0f12', .5), redMat = std('#c2231c', .75), whiteMat = std('#e4e0d4', .75), baseMat = std('#0a0a0c', .6);
+  const KH = 1.15, paintCol = new THREE.Color('#1d3684').multiplyScalar(1.24), paintMat = std('#1d3684', .82),
+    painted = (w, h, col = paintCol) => new THREE.MeshStandardMaterial({ color: col, map: tiled(tex.paint, w / 2, h / 2), normalMap: tiled(tex.n.paint, w / 2, h / 2), normalScale: new THREE.Vector2(.8, .8), roughnessMap: tiled(tex.arm.paint, w / 2, h / 2), roughness: .9 }), railMat = std('#0f0f12', .5), redMat = std('#c2231c', .75), whiteMat = std('#e4e0d4', .75), baseMat = std('#0a0a0c', .6);
   function wall(x, z, rotY, x0, x1, lm) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; room.add(g);
     const seg = x1 - x0, cx = (x0 + x1) / 2;
-    const lower = flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / 1.1, KH / 1.1), normalMap: tiled(tex.n.wallcarpet, seg / 1.1, KH / 1.1), roughness: 1 }), cx, KH / 2, 0), upper = flat(seg, H - KH, paintMat, cx, KH + (H - KH) / 2, 0); lower.userData.lm = upper.userData.lm = lm;
+    const lower = flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / .62, KH / .62), normalMap: tiled(tex.n.wallcarpet, seg / .62, KH / .62), normalScale: new THREE.Vector2(1.3, 1.3), roughness: 1 }), cx, KH / 2, 0), upper = flat(seg, H - KH, painted(seg, H - KH), cx, KH + (H - KH) / 2, 0); lower.userData.lm = upper.userData.lm = lm;
     g.add(lower, upper,
       box(seg, .05, .024, railMat, cx, KH, .012), box(seg, .11, .006, redMat, cx, 2.08, .003), box(seg, .022, .006, whiteMat, cx, 2.19, .003), box(seg, .1, .012, baseMat, cx, .05, .006));
     return g;
@@ -95,7 +96,7 @@ export function buildRoom(scene, widths, low, tex) {
   wall(-W / 2, 0, Math.PI / 2, -L / 2, L / 2, 'wl'); wall(W / 2, 0, -Math.PI / 2, -L / 2, L / 2, 'wr');
   const back = wall(0, zBack, 0, -W / 2, W / 2, 'wb');
   wall(0, zFront, Math.PI, DW / 2, W / 2, 'wf'); wall(0, zFront, Math.PI, -W / 2, -DW / 2, 'wf');
-  const header = flat(DW, H - DH, paintMat, 0, DH + (H - DH) / 2, zFront); header.rotation.y = Math.PI; header.userData.lm = 'wf'; room.add(header);
+  const header = flat(DW, H - DH, painted(DW, H - DH), 0, DH + (H - DH) / 2, zFront); header.rotation.y = Math.PI; header.userData.lm = 'wf'; room.add(header);
 
   // in the breaks along the walls: a boxed-in pier, or a swing-top bin
   for (const it of house) {
@@ -112,13 +113,12 @@ export function buildRoom(scene, widths, low, tex) {
 
   // ----- the shopfront: an open front onto the mall corridor, closed after hours by a rolling grille -----
   const CH = 3.9, CW = 30, CD = 7.4, FRONT = W + 1.4, zC = zFront + .22;
-  const wallAt = (w, h, x, y, mat) => room.add(flat(w, h, mat, x, y, zC));
-  const bulk = std('#1b2f7a', .85), neutral = std('#cfc8b8', .9), pier = std('#b9b2a2', .9);
+  const wallAt = (w, h, x, y, mat) => room.add(flat(w, h, mat === bulk ? painted(w, h, bulkCol) : mat, x, y, zC));
+  const bulk = std('#1b2f7a', .85), bulkCol = new THREE.Color('#1b2f7a').multiplyScalar(1.24), neutral = std('#cfc8b8', .9), pier = std('#b9b2a2', .9);
   wallAt((FRONT - DW) / 2, CH, -(FRONT + DW) / 4, CH / 2, bulk); wallAt((FRONT - DW) / 2, CH, (FRONT + DW) / 4, CH / 2, bulk); wallAt(DW, CH - DH, 0, DH + (CH - DH) / 2, bulk);
   room.add(box(FRONT, .1, .06, std('#dedacd', .95), 0, DH + .05, zC + .03), box(FRONT, .09, .02, std('#c2231c', .9), 0, DH + .145, zC + .012), box(FRONT, .1, .02, baseMat, 0, .05, zC + .01));
   // the neighbours: dark shop windows behind their own grilles, a plain mall bulkhead above
-  const shut = paint(64, 256, g => { g.fillStyle = '#6f6c64'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 16) { g.fillStyle = '#8b887f'; g.fillRect(0, y + 2, 64, 5); g.fillStyle = '#4c4a45'; g.fillRect(0, y + 13, 64, 3); } });
-  const shutMat = w => new THREE.MeshStandardMaterial({ map: toTexture(shut, [w / 1.2, DH / 1.2]), roughness: .4, metalness: .3 });
+  const shutMat = w => new THREE.MeshStandardMaterial({ map: tiled(tex.shutter, w / 2, DH / 2), normalMap: tiled(tex.n.shutter, w / 2, DH / 2), color: '#9a9aa0', roughness: .55, metalness: .35 });
   for (const sx of [-1, 1]) {
     const w = (CW - FRONT) / 2, x = sx * (FRONT / 2 + w / 2);
     wallAt(w, CH - DH, x, DH + (CH - DH) / 2, neutral); wallAt(w - 1.2, DH, x, DH / 2, shutMat(w - 1.2)); wallAt(.6, DH, x - w / 2 + .3, DH / 2, pier); wallAt(.6, DH, x + w / 2 - .3, DH / 2, pier);
@@ -126,9 +126,9 @@ export function buildRoom(scene, widths, low, tex) {
   const far = flat(CW, DH, shutMat(CW), 0, DH / 2, zC + CD); far.rotation.y = Math.PI; room.add(far);
   for (let x = -CW / 2 + 1.2; x < CW / 2; x += 5.6) { const p = flat(.7, DH, pier, x, DH / 2, zC + CD - .01); p.rotation.y = Math.PI; room.add(p); }
   const farTop = flat(CW, CH - DH, neutral, 0, DH + (CH - DH) / 2, zC + CD); farTop.rotation.y = Math.PI; room.add(farTop);
-  const mallFloor = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallfloor, CW / 1.22, CD / 1.22), normalMap: tiled(tex.n.mallfloor, CW / 1.22, CD / 1.22), normalScale: new THREE.Vector2(.6, .6), roughness: .3, transparent: !low, opacity: low ? 1 : .86 }), 0, -.002, zC + CD / 2); mallFloor.rotation.x = -Math.PI / 2; room.add(mallFloor);
+  const mallFloor = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallfloor, CW / 2, CD / 2), normalMap: tiled(tex.n.mallfloor, CW / 2, CD / 2), normalScale: new THREE.Vector2(.7, .7), roughnessMap: tiled(tex.arm.mallfloor, CW / 2, CD / 2), roughness: 1, transparent: !low, opacity: low ? 1 : .93 }), 0, -.002, zC + CD / 2); mallFloor.rotation.x = -Math.PI / 2; room.add(mallFloor);
   let mirror = null;
-  if (!low) { mirror = new Reflector(new THREE.PlaneGeometry(CW, CD), { textureWidth: 1024, textureHeight: 512, clipBias: .003, color: 0x8a8a8a }); mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -.006, zC + CD / 2); room.add(mirror); }
+  if (!low) { mirror = new Reflector(new THREE.PlaneGeometry(CW, CD), { textureWidth: 1024, textureHeight: 512, clipBias: .003, color: 0x505050 }); mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -.006, zC + CD / 2); room.add(mirror); }
   room.add(box(DW, .012, .25, std('#7d828c', .6, { metalness: .6 }), 0, .004, zFront + .1)); // the aluminium threshold
   const mallCeil = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, CW / 1.22, CD / 1.22), normalMap: tiled(tex.n.mallceil, CW / 1.22, CD / 1.22), roughness: 1 }), 0, CH, zC + CD / 2); mallCeil.rotation.x = Math.PI / 2; room.add(mallCeil);
   // after hours only every third light is left on
@@ -160,7 +160,7 @@ export function buildRoom(scene, widths, low, tex) {
   const hours = paint(256, 320, g => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, 256, 320); g.strokeStyle = '#16161a'; g.lineWidth = 6; g.strokeRect(8, 8, 240, 304); g.fillStyle = '#16161a'; g.textAlign = 'center'; g.font = `700 34px ${GROT}`; g.fillText('HOURS', 128, 64); g.font = `700 22px ${GROT}`; [['MON - SAT', 124], ['10 AM - 9 PM', 154], ['SUNDAY', 218], ['12 NOON - 6 PM', 248]].forEach(([t, y]) => g.fillText(t, 128, y)); });
   room.add(flat(.3, .375, printed(hours), DW / 2 + .5, 1.5, zC + .01));
   // corridor furniture: a slatted bench and a litter bin
-  const oak = std('#7a5630', .6);
+  const oak = new THREE.MeshStandardMaterial({ map: tiled(tex.wood, 3, .25), normalMap: tiled(tex.n.wood, 3, .25), color: '#b08858', roughness: .55 });
   const bench = new THREE.Group(); for (let i = 0; i < 5; i++) bench.add(box(1.8, .03, .07, oak, 0, .44, -.18 + i * .09)); bench.add(box(.05, .44, .44, steel, -.8, .22, 0), box(.05, .44, .44, steel, .8, .22, 0)); bench.position.set(-5.4, 0, zC + 3.6); room.add(bench);
   room.add(box(.5, .9, .5, std('#5a4630', .8), 5.4, .45, zC + .5), box(.54, .06, .54, steel, 5.4, .93, zC + .5));
 
@@ -169,7 +169,7 @@ export function buildRoom(scene, widths, low, tex) {
   const exit = flat(.36, .18, new THREE.MeshBasicMaterial({ map: toTexture(exitFace), toneMapped: false }), 0, DH + .24, zFront - .075); exit.rotation.y = Math.PI; exit.material.color.setScalar(.8); room.add(exit, box(.4, .22, .07, std('#d8d4c8', .5), 0, DH + .24, zFront - .037));
 
   // ----- the back of the room: the change counter, the price board, the change machine, the staff door -----
-  const lam = std('#33363e', .5), top = std('#8a6238', .42), glass = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: .14, roughness: .22, metalness: 0, depthWrite: false });
+  const lam = std('#33363e', .5), top = new THREE.MeshStandardMaterial({ map: tiled(tex.wood, 4, 1), normalMap: tiled(tex.n.wood, 4, 1), color: '#c9a070', roughness: .45 }), glass = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: .14, roughness: .22, metalness: 0, depthWrite: false });
   const cx = -2.55, cz = zBack + 1.0, cw = 2.9;
   room.add(box(cw, .96, .62, lam, cx, .48, cz), box(cw + .06, .04, .7, top, cx, .98, cz), box(cw, .1, .64, baseMat, cx, .05, cz), box(cw - .2, .11, .006, redMat, cx, .82, cz + .314));
   // a glass case let into the counter front, with a few prizes on its shelf

@@ -6,7 +6,7 @@ import { buildRoom } from './room.js';
 import { buildCabinet, cabinetWidth } from './cabinet.js';
 import { presetFor } from './presets.js';
 import { makeSound } from './music.js';
-import { loadTexture, loadImage, loadManifest, houseFiles, assetUrl } from './assets.js';
+import { loadTexture, loadImage, loadManifest, loadModel, houseFiles, assetUrl } from './assets.js';
 import { GTAOPass } from '../vendor/fx.min.js';
 import { makeLightField } from './glow.js';
 import { W as ROOM_W, H as ROOM_H } from './room.js';
@@ -87,13 +87,14 @@ if (!renderer || new URLSearchParams(location.search).has('plain')) {
 
 async function run() {
   // the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
-  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille'];
+  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
   // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
-  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain'];
-  const [loaded, relief] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), loadManifest()]);
+  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
+  const [loaded, relief, pack] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), loadManifest()]);
+  const models = { pinball: await loadModel('pinball') };
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
-  tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.low = low;
-  for (const t of [...loaded, ...relief]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.arm = Object.fromEntries(packs.map((n, i) => [n, pack[i]])); tex.low = low; tex.models = models;
+  for (const t of [...loaded, ...relief, ...pack]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (!tex.carpet || !tex.wallcarpet || !tex.mallfloor || !tex.mallceil) throw new Error('room textures missing');
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -140,7 +141,7 @@ async function run() {
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
   // the light the machines themselves throw on the room
-  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H); field.gain = 1.9;
+  const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources], ROOM_W, ROOM_H, low); field.gain = 1.9;
   field.bake(room.power); reflect(); setTimeout(() => { field.bake(room.power, clock.elapsedTime); reflect(); }, 4500);
 
   // ----- post -----
@@ -286,7 +287,7 @@ async function run() {
   });
 
   // ----- every frame -----
-  const clock = new THREE.Clock(); let frame = 0, running = true, slow = 1 / 60, steppedAt = 0, step = low ? 2 : 0, bad = 0;
+  const clock = new THREE.Clock(); let frame = 0, running = true, slow = 1 / 60, steppedAt = 0, step = low ? 2 : 0, bad = 0, crawl = 0;
   const steps = [
     () => { if (gtao) gtao.enabled = false; },                                   // contact shading
     () => { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; if (o.material) [].concat(o.material).forEach(mt => { mt.needsUpdate = true; }); }); }, // shadows
@@ -301,6 +302,8 @@ async function run() {
     if (!running) return; requestAnimationFrame(tick);
     const raw = clock.getDelta(), dt = Math.min(.05, raw), t = clock.elapsedTime; frame++;
     // if the machine cannot hold a steady picture, give up the costliest effect, one step at a time
+    // a machine that takes a third of a second a frame, twice running, is not having a loading hitch: act at once
+    if (!ask && frame > 4) { crawl = raw > .35 ? crawl + 1 : 0; if (crawl >= 2) { crawl = 0; steppedAt = t; stepDown(); } }
     if (!ask && frame > 20) {
       if (raw < .25) slow = slow * .96 + raw * .04;             // a steady low frame rate
       bad = raw > .08 ? bad + 1 : 0;                           // or several very long frames in a row, which is not a loading hitch
