@@ -141,7 +141,7 @@ export function buildCabinet(project, preset, tex) {
   const cap = (col, rough = .22) => new THREE.MeshPhysicalMaterial({ color: col, roughness: rough, clearcoat: .6, clearcoatRoughness: .2 });
   const btn = (x, y, col, r = .017) => {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r * .94, r, .012, 28), cap(col)); b.rotation.x = Math.PI / 2; b.position.set(x, y, .009);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(r * .93, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap(col)); dish.rotation.x = Math.PI / 2; dish.scale.z = .22; dish.position.set(x, y, .015);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(r * .93, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap(col)); dish.rotation.x = Math.PI / 2; dish.scale.y = .3; dish.position.set(x, y, .015);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.32, r * 1.4, .007, 28), cap(col, .3)); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, .0035); panel.add(ring, b, dish); return b; };
   const stick = (x, y, col) => {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(.0048, .0048, .078, 14), shared.metal); s.rotation.x = Math.PI / 2; s.position.set(x, y, .04);
@@ -170,7 +170,7 @@ export function buildCabinet(project, preset, tex) {
     part(rbox(dw * .56, .078, .01, shared.satin, .003), 0, -dh * .3, .016); part(rbox(dw * .46, .05, .004, shared.dark, .002), 0, -dh * .3 - .004, .0215); const flap = part(rbox(dw * .46, .03, .004, shared.satin, .002), 0, -dh * .3 + .014, .024); flap.rotation.x = -.35;
     const lock = part(new THREE.Mesh(new THREE.CylinderGeometry(.011, .012, .012, 24), shared.metal), dw * .37, -dh * .03, .02); lock.rotation.x = Math.PI / 2; part(rbox(.003, .011, .002, shared.dark, .0005), dw * .37, -dh * .03, .0265);
     for (const sy of [-1, 1]) { const hinge = part(new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .05, 14), shared.dark), -dw / 2 - .012, sy * dh * .3, .012); hinge.userData.flat = true; }
-    const kick = rbox(wi, .085, .004, shared.satin, .0015); kick.position.set(0, .0425, fz + .002); group.add(kick);
+    const kick = new THREE.Mesh(new THREE.PlaneGeometry(wi, .085), shared.satin); kick.position.set(0, .0425, fz + .0012); group.add(kick); // thin sheet steel: no ledge to catch the light
   }
 
   // on machines without real shadows, a soft patch where it stands

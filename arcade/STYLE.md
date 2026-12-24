@@ -93,7 +93,7 @@ generated photographs, processed here to tile without a seam. The three pinball 
 are generated the same way as the cabinet prints: as a photograph of a physical piece of
 period artwork (a printed glass, a transparency, a pasted-up board), never as an
 "illustration in a style", which is what makes a picture read as machine-made. Every object is built from
-plain shapes in `js/room.js` and `js/games.js`, and every word in the room is set in type there, so no
+plain shapes in `js/room.js`, in `js/cabinet.js` or in Blender, and every word in the room is set in type by the page, so no
 generated image carries lettering or a three-dimensional form.
 
 ## How it is drawn
@@ -103,7 +103,8 @@ The 1990s is in what the room contains; the picture itself is drawn the way a 20
 - **Shadows** from every track spot, drawn once and kept, because nothing in the room moves.
 - **Contact shading** (ambient occlusion) where surfaces meet, and four samples a pixel for clean edges.
 - **Scanned materials.** The carpet's pile, the wall carpet, the terrazzo in the mall, the painted plaster, the neighbours' roller shutters and the wood are photographed surfaces from Poly Haven (public domain), each with its own relief and sheen (`assets/room/SOURCES.md`). The printed carpet pattern is dyed into the scanned pile. The ceiling tile and laminate still use relief made here.
-- **Machines built in Blender.** The pinball tables are modelled in Blender, not assembled in the page: legs with levelling feet, rails and a lockdown bar, a coin door set in a real recess, bumpers, flippers and wire ramps standing on the playfield under glass, a backbox with recessed glass and speakers, and a baked picture of where parts shade each other. The scripts are in `tools/arcade/models/`; the page fills in the pictures and colours.
+- **Machines built in Blender.** The house games are modelled in Blender, not assembled in the page. The pinball tables have legs with levelling feet, a coin door in a real recess, and bumpers, flippers and wire ramps standing on the playfield under glass. The stop-the-light game has a padded rim, sixty lamp sockets, three sloped stations with tickets hanging out, and a fluted column under a dome. The basketball lanes have a felted ball return, seamed balls, a tube-steel cage and a cord net on a sprung rim. Each carries a baked picture of where its parts shade each other. The scripts are in `tools/arcade/models/`; the page fills in the pictures, colours and lamps.
+- **No sparkle.** A lit edge thinner than a pixel is caught by some pixels and missed by the next, and shows as a row of white dots. Where a surface turns sharply within one pixel its light is held down. Lamps and screens are not touched.
 - **No knife edges.** Every block has a small radius; cabinets are built from side panels, a body set back between them, a monitor well with real depth, a control deck and a modelled coin door.
 - **Light in the air** under each spot, a reflection in the polished mall floor, and reflections taken from head height among the machines.
 - **Light from the machines.** Every marquee, screen, pinball backglass and neon tube is treated as a small lit panel, and the light they all throw on the floor, ceiling and walls is worked out on the visitor's graphics card when the page loads (`js/glow.js`). A view of the room from above says how tall everything is, so machines block light that would pass through them. It follows what is on each screen, needs no offline step, and a new cabinet is included automatically. It is an approximation: light does not bounce a second time, and the machines themselves are not lit by their neighbours.
