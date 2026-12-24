@@ -103,7 +103,9 @@ def hoop(name, r, wire, loc, material, seg=48, around=8, rot=(0, 0, 0)):
 def finish(name, out, bake=1024, samples=40, distance=.22, keep=('glass', 'net')):
     """Freeze, join everything that is not a picture or see-through, shade it, export it."""
     import sys, os
-    objs = freeze(); solid = [o for o in objs if not o['art'] and o.active_material.name not in keep]
+    objs = freeze(); solid = [o for o in objs if not o['art'] and o.active_material.name not in keep and not o.name.startswith('move_')]
+    moving = [o for o in objs if o.name.startswith('move_')]
+    if moving: join(moving, 'move')                     # what the page slides about, as one piece
     body = join(solid, name)
     if '--no-bake' not in sys.argv: bake_ao(body, bake, samples, distance)
     os.makedirs(os.path.dirname(out), exist_ok=True); export(out)

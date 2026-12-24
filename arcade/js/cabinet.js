@@ -115,7 +115,7 @@ export function buildCabinet(project, preset, tex) {
     const pos = tube.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / tw, y = pos.getY(i) / th; pos.setZ(i, .018 * (1 - 2 * (x * x + y * y))); }
     tube.computeVertexNormals();
   }
-  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h }, power: { value: 1.7 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
+  const screenMat = new THREE.ShaderMaterial({ uniforms: { map: { value: screenTex }, time: { value: 0 }, lines: { value: attract.h }, power: { value: 2.3 }, calm: { value: 0 } }, vertexShader: CRT_VERT, fragmentShader: CRT_FRAG, toneMapped: false });
   const picture = new THREE.Mesh(tube, screenMat); picture.position.z = -.05; well.add(picture);
   const board = new THREE.Shape(); { const bw = wi / 2, bh = bezelH / 2; board.moveTo(-bw, -bh); board.lineTo(bw, -bh); board.lineTo(bw, bh); board.lineTo(-bw, bh); board.closePath();
     const hw = sw / 2 - .004, hh = sh / 2 - .004, r = .022, hole = new THREE.Path(); hole.moveTo(-hw + r, -hh); hole.lineTo(hw - r, -hh); hole.quadraticCurveTo(hw, -hh, hw, -hh + r); hole.lineTo(hw, hh - r); hole.quadraticCurveTo(hw, hh, hw - r, hh); hole.lineTo(-hw + r, hh); hole.quadraticCurveTo(-hw, hh, -hw, hh - r); hole.lineTo(-hw, -hh + r); hole.quadraticCurveTo(-hw, -hh, -hw + r, -hh); board.holes.push(hole); }
@@ -138,7 +138,7 @@ export function buildCabinet(project, preset, tex) {
   const pf = edgeFrame(P, F.panel), DK = .03, deck = rbox(w + .004, pf.len + .03, DK, [shared.plastic, shared.plastic, shared.plastic, shared.plastic, new THREE.MeshPhysicalMaterial({ map: panelArt(preset), roughness: .42, clearcoat: .3, clearcoatRoughness: .35 }), shared.plastic], .009);
   group.add(onEdge(deck, pf, DK / 2 - .008, -.012));
   const panel = onEdge(new THREE.Group(), pf, DK - .008 + .0005, -.004);
-  const cap = (col, rough = .22) => new THREE.MeshPhysicalMaterial({ color: col, roughness: rough, clearcoat: .6, clearcoatRoughness: .2 });
+  shared.caps = shared.caps || {}; const cap = (col, rough = .22) => shared.caps[col + rough] = shared.caps[col + rough] || new THREE.MeshPhysicalMaterial({ color: col, roughness: rough, clearcoat: .6, clearcoatRoughness: .2 });
   const btn = (x, y, col, r = .017) => {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r * .94, r, .012, 28), cap(col)); b.rotation.x = Math.PI / 2; b.position.set(x, y, .009);
     const dish = new THREE.Mesh(new THREE.SphereGeometry(r * .93, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap(col)); dish.rotation.x = Math.PI / 2; dish.scale.y = .3; dish.position.set(x, y, .015);
