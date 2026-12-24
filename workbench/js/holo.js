@@ -1,10 +1,10 @@
-// Holograms. A project's hologram is its own interface, read from its own page by
-// scan.js and stood up as a slab of light: the layout's layers one behind another,
-// the outlines of its panels and buttons as fine lines, its text and pictures in the
-// bench's colour. Pulling it apart separates the layers, front controls from the
-// panels behind them.
+// Holograms. A project's hologram is its island from the bay (js/island.js): the model
+// that says what the project is, standing on its own piece of land, drawn the way a
+// projector would draw it. Every edge is a fine line of light, every surface a faint
+// plane that brightens where it turns away, and the land is contour rings. It assembles
+// from the ground up, part by part; pulled apart, each part of the model moves out from
+// the middle; thrown away, it scatters.
 import * as THREE from '../../vendor/three.min.js';
-import { drawLayers, LAYERS } from './scan.js';
 
 export const CYAN = new THREE.Color('#4fc8ff');
 export const AMBER = new THREE.Color('#ff9a3c');
@@ -12,34 +12,43 @@ export const AMBER = new THREE.Color('#ff9a3c');
 export const THIN = { value: 0.55 };
 // half the size of the glass, so reflections stop at its edge
 export const GLASS = { value: new THREE.Vector2(5, 3) };
-// how far a slab leans back to face whoever is looking: more, the more steeply the photograph looks down
+// how steeply the photograph looks down on the table (set by the stage for each photograph)
 export const LEAN = { value: 0.26 };
 
-const GAP = '0.035', SPREAD = '0.3'; // between layers at rest, and how much further when pulled apart
-
 // ---------- shaders ----------
-// the outlines: assembled from the ground up out of scattered light, blown away when thrown
-const LINE_VS = /* glsl */`
+// where a point of the model is: pulled apart from the middle part by part, assembling from the
+// ground up, or blown away. Shared by the lines and the surfaces.
+const PLACE = /* glsl */`
 uniform float uTime, uBuild, uExplode, uDissolve, uTop, uGlitch;
 uniform vec3 uFling;
-attribute float aRand, aLayer;
-varying float vA, vFlash, vY;
-varying vec3 vW;
+attribute vec3 aCentre;
+attribute float aPart;
 vec3 rdir(float r) { return normalize(vec3(sin(r * 91.7), cos(r * 53.3) * .6 + .3, sin(r * 27.1 + 1.3))); }
-void main() {
-  vec3 p = position;
-  p.z += aLayer * (${GAP} + ${SPREAD} * uExplode);
-  float t = clamp(position.y / uTop, 0., 1.) * .68 + aRand * .3;
-  float b = uBuild * 1.32;
-  float a = smoothstep(t, t + .1, b);
-  vFlash = a * (1. - smoothstep(t + .05, t + .32, b));
-  p += (1. - a) * (rdir(aRand) * .5 + vec3(0., .25, 0.));
-  float k = smoothstep(aRand * .5, aRand * .5 + .5, uDissolve);
-  p += k * (uFling * (.5 + aRand * 1.5) + rdir(aRand + .5) * .6 + vec3(0., k * .35, 0.));
-  vA = a * (1. - k);
+// returns the point; a: how much of it has arrived, k: how much of it has gone
+vec3 place(vec3 p, float seed, out float a, out float k) {
+  vec3 away = (aCentre - vec3(0., uTop * .2, 0.)) * vec3(.85, .5, .85);
+  p += (away + vec3(0., aCentre.y * .3, 0.)) * uExplode;
+  float t = clamp(aCentre.y / uTop, 0., 1.) * .55 + aPart * .2 + seed * .12;
+  float b = uBuild * 1.25;
+  a = smoothstep(t, t + .12, b);
+  p += (1. - a) * (rdir(seed) * .35 + vec3(0., .3, 0.));
+  k = smoothstep(aPart * .5, aPart * .5 + .5, uDissolve);
+  p += k * (uFling * (.5 + aPart * 1.5) + rdir(aPart + .5) * .6 + vec3(0., k * .35, 0.));
   float band = step(.975, fract(sin(floor(p.y * 16. + uTime * 9.) * 12.9898) * 43758.5453));
   p.x += band * .04 * uGlitch;
-  vY = p.y;
+  return p;
+}`;
+const LINE_VS = PLACE + /* glsl */`
+attribute float aRand, aDim;
+varying float vA, vFlash, vY, vBase, vDim;
+varying vec3 vW;
+void main() {
+  float a, k;
+  vec3 p = place(position, aRand, a, k);
+  float t = clamp(aCentre.y / uTop, 0., 1.) * .55 + aPart * .2 + aRand * .12;
+  vFlash = a * (1. - smoothstep(t + .06, t + .34, uBuild * 1.25));
+  vA = a * (1. - k);
+  vY = p.y; vBase = position.y; vDim = aDim;
   vec4 w = modelMatrix * vec4(p, 1.);
   vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
@@ -48,52 +57,43 @@ const LINE_FS = /* glsl */`
 uniform float uTime, uGlow, uHot, uFlick, uThin, uMirror;
 uniform vec2 uGlass;
 uniform vec3 uColor;
-varying float vA, vFlash, vY;
+varying float vA, vFlash, vY, vBase, vDim;
 varying vec3 vW;
 void main() {
-  if (vA < .003) discard;
+  if (vA < .003 || vBase < -.002) discard;                 // nothing of it hangs below the water it stood in
   if (uMirror > .5) { // a reflection only shows where there is glass to show it
     vec3 g = cameraPosition + (vW - cameraPosition) * (cameraPosition.y / (cameraPosition.y - vW.y));
     if (abs(g.x) > uGlass.x || abs(g.z) > uGlass.y) discard;
   }
   vec3 c = mix(uColor, vec3(.78, .94, 1.), uHot * .55);
   float scan = .8 + .2 * sin(gl_FragCoord.y * 1.9 - uTime * 5.);
-  float sweep = smoothstep(.06, 0., abs(fract(vY * .8 - uTime * .22) - .5) - .44);
+  float sweep = smoothstep(.06, 0., abs(fract(vY * 1.6 - uTime * .22) - .5) - .44);
   c *= uGlow * uFlick * scan * (1. + sweep * .9) * (1. + uHot * .5) + vFlash * 1.4;
-  gl_FragColor = vec4(c, vA * uThin);
+  gl_FragColor = vec4(c, vA * uThin * vDim);
 }`;
-
-// a layer: the drawing of everything at one depth of the interface
-const SHEET_VS = /* glsl */`
-uniform float uExplode, uLayer, uTime, uGlitch;
-varying vec2 vUv;
+// the surfaces: almost nothing face on, brighter where they turn away, so the shape reads as glass
+const FILL_VS = PLACE + /* glsl */`
+attribute float aLum;
+varying float vA, vLum, vFace, vBase, vY;
 void main() {
-  vUv = uv;
-  vec3 p = position;
-  p.z += uLayer * (${GAP} + ${SPREAD} * uExplode);
-  float band = step(.975, fract(sin(floor(p.y * 16. + uTime * 9.) * 12.9898) * 43758.5453));
-  p.x += band * .04 * uGlitch;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+  float a, k;
+  vec3 p = place(position, aPart, a, k);
+  vA = a * (1. - k); vLum = aLum; vBase = position.y; vY = p.y;
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  vFace = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+  gl_Position = projectionMatrix * mv;
 }`;
-const SHEET_FS = /* glsl */`
-uniform sampler2D uMap;
-uniform float uTime, uBuild, uDissolve, uGlow, uHot, uFlick, uLayer, uSeed;
-varying vec2 vUv;
+const FILL_FS = /* glsl */`
+uniform float uTime, uGlow, uHot, uFlick;
+uniform vec3 uColor;
+varying float vA, vLum, vFace, vBase, vY;
 void main() {
-  vec2 uv = vUv;
-  // thrown away: it comes apart in strips
-  float strip = fract(sin(floor(uv.y * 34.) * 78.233 + uSeed) * 43758.5453);
-  uv.x += (strip - .5) * uDissolve * .7;
-  float gone = smoothstep(strip * .6, strip * .6 + .4, uDissolve);
-  // assembled: drawn in from the bottom, the back layer first
-  float b = uBuild * 1.45 - (uLayer + 1.5) * .09;
-  float drawn = smoothstep(uv.y - .02, uv.y + .02, b);
-  float front = smoothstep(.07, 0., abs(uv.y - b)) * step(0., b) * step(b, 1.2);
-  if (uv.x < 0. || uv.x > 1.) discard;
-  vec4 t = texture2D(uMap, uv);
+  if (vA < .003 || vBase < -.002) discard;
+  float rim = pow(1. - vFace, 2.2);
   float scan = .78 + .22 * sin(gl_FragCoord.y * 1.9 - uTime * 5.);
-  vec3 c = t.rgb * uGlow * uFlick * scan * (1. + uHot * .35) * drawn + vec3(.5, .85, 1.) * front * .5 * (.2 + t.a);
-  gl_FragColor = vec4(c * (1. - gone), 1.);
+  float sweep = smoothstep(.06, 0., abs(fract(vY * 1.6 - uTime * .22) - .5) - .44);
+  vec3 c = mix(uColor, vec3(.78, .94, 1.), uHot * .4) * (.03 + .09 * vLum + rim * (.1 + .16 * vLum)) * (1. + sweep * .6);
+  gl_FragColor = vec4(c * uGlow * uFlick * scan * vA, 1.);
 }`;
 
 const beamGeo = new THREE.CylinderGeometry(1, 0.16, 1, 40, 1, true).translate(0, 0.5, 0);
@@ -123,24 +123,30 @@ function labelTexture(text) {
 }
 
 const ADD = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending };
-const sheetTexture = canvas => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.premultiplyAlpha = true; return t; };
+const unseen = new THREE.MeshBasicMaterial({ visible: false });
 
 export class Holo {
-  constructor(project, plan, { accent } = {}) {
+  // model: what js/island.js made of the project's island
+  constructor(project, model, { accent } = {}) {
     this.project = project;
     const u = this.u = {
       uTime: { value: 0 }, uBuild: { value: 0 }, uExplode: { value: 0 }, uDissolve: { value: 0 },
-      uTop: { value: 1 }, uGlitch: { value: 0 }, uFling: { value: new THREE.Vector3() },
+      uTop: { value: model.top }, uGlitch: { value: 0 }, uFling: { value: new THREE.Vector3() },
       uGlow: { value: 1 }, uHot: { value: 0 }, uFlick: { value: 1 },
       uThin: THIN, uMirror: { value: 0 }, uGlass: GLASS, uColor: { value: new THREE.Color(accent || CYAN) },
     };
-    this.uMirror = { ...u, uGlow: { value: 0.16 }, uMirror: { value: 1 } };
-    this.lineMat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: LINE_VS, fragmentShader: LINE_FS, ...ADD });
+    this.uMirror = { ...u, uGlow: { value: 0.07 }, uMirror: { value: 1 } };
+    // A model is drawn as if it were solid: its surfaces are laid into the depth of the picture first
+    // (and nothing else), so a line or a face that is behind another is not drawn through it.
+    const SOLID = { depthTest: true, depthFunc: THREE.LessEqualDepth };
+    this.lineMat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: LINE_VS, fragmentShader: LINE_FS, ...ADD, ...SOLID });
     this.mirrorMat = new THREE.ShaderMaterial({ uniforms: this.uMirror, vertexShader: LINE_VS, fragmentShader: LINE_FS, ...ADD });
+    this.fillMat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: FILL_VS, fragmentShader: FILL_FS, ...ADD, ...SOLID, side: THREE.DoubleSide });
+    this.depthMat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: FILL_VS, fragmentShader: FILL_FS, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 });
 
     this.root = new THREE.Group();          // where it stands on the table
     this.lift = new THREE.Group();          // how high it hovers
-    this.spin = new THREE.Group();          // turn, lean and size
+    this.spin = new THREE.Group();          // turn, tip and size
     this.lift.add(this.spin);
     this.under = new THREE.Group(); this.under.scale.y = -1;
     this.underLift = new THREE.Group(); this.underSpin = new THREE.Group();
@@ -156,6 +162,18 @@ export class Holo {
     this.label = new THREE.Sprite(this.labelMat); this.label.renderOrder = 6;
     this.root.add(this.under, this.beam, this.lift, this.label);
 
+    // the island: one unit across, standing on its ring
+    this.w = 1; this.h = model.top;
+    this.reach = 0.6;                       // how far from its middle a hand can be and still take it
+    this.foot = 0.52;                       // the ring it stands on
+    this.solid = new THREE.Mesh(model.fill, this.depthMat);
+    this.fill = new THREE.Mesh(model.fill, this.fillMat); this.fill.renderOrder = 3;
+    this.lines = new THREE.LineSegments(model.lines, this.lineMat); this.lines.renderOrder = 4;
+    this.mirror = new THREE.LineSegments(model.lines, this.mirrorMat); this.mirror.renderOrder = 1;
+    // what a pointer takes hold of: the space the island fills, not every line of it
+    this.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, Math.max(0.3, model.top), 16).translate(0, Math.max(0.3, model.top) / 2, 0), unseen);
+    this.spin.add(this.solid, this.fill, this.lines, this.hit); this.underSpin.add(this.mirror);
+
     // state
     this.pos = new THREE.Vector2(); this.vel = new THREE.Vector2();
     this.size = 0.5; this.sizeTo = 0.5; this.hover = 0.1; this.hoverTo = 0.1;
@@ -163,60 +181,6 @@ export class Holo {
     this.explodeTo = 0; this.hot = 0; this.dim = 1; this.dimTo = 1; this.light = 0; // light: what it throws on the table
     this.state = 'off'; // off | building | rest | held | free | going | stage | leaving | binned
     this.t = 0; this.seed = Math.random() * 100; this.idle = 0;
-    this.sheets = []; this.detail = false;
-    this.setPlan(plan);
-  }
-
-  // the plan it is drawn from: the gallery's words at first, the app's own layout once it has been read
-  setPlan(plan) {
-    this.plan = plan;
-    for (const m of [this.lines, this.mirror]) if (m) m.removeFromParent();
-    if (this.lines) this.lines.geometry.dispose();
-    for (const s of this.sheets) { s.removeFromParent(); s.material.uniforms.uMap.value.dispose(); s.material.dispose(); }
-    if (this.sheets[0]) this.sheets[0].geometry.dispose();
-    const a = plan.w / plan.h;
-    // a wide screen stands 1 tall; a phone's stands a little taller and much narrower
-    this.h = a >= 1 ? 1 : 1.3; this.w = this.h * a;
-    this.reach = Math.max(this.w, this.h) * 0.6;   // how far from its middle a hand can be and still take it
-    this.foot = this.w * 0.52;                      // the ring it stands on
-    this.u.uTop.value = this.h;
-
-    // outlines of everything that has an edge
-    const P = [], R = [], Ly = [];
-    const kx = this.w / plan.w, ky = this.h / plan.h, mid = (LAYERS - 1) / 2;
-    const seg = (x0, y0, x1, y1, l, r) => { P.push(x0 * kx - this.w / 2, this.h - y0 * ky, 0, x1 * kx - this.w / 2, this.h - y1 * ky, 0); R.push(r, r); Ly.push(l - mid, l - mid); };
-    const rect = (x, y, w, h, l) => { const r = Math.random(); seg(x, y, x + w, y, l, r); seg(x + w, y, x + w, y + h, l, r); seg(x + w, y + h, x, y + h, l, r); seg(x, y + h, x, y, l, r); };
-    rect(0, 0, plan.w, plan.h, 0);
-    for (const it of plan.items) if (it.t !== 'text' && it.w > 6 && it.h > 6) rect(it.x, it.y, it.w, it.h, it.layer);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('aRand', new THREE.Float32BufferAttribute(R, 1)); geo.setAttribute('aLayer', new THREE.Float32BufferAttribute(Ly, 1));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, this.h / 2, 0), 6);
-    this.lines = new THREE.LineSegments(geo, this.lineMat); this.lines.renderOrder = 4;
-    this.mirror = new THREE.LineSegments(geo, this.mirrorMat); this.mirror.renderOrder = 1;
-    this.spin.add(this.lines); this.underSpin.add(this.mirror);
-
-    this.sheets = [];
-    const sheetGeo = new THREE.PlaneGeometry(this.w, this.h).translate(0, this.h / 2, 0);
-    this.draw(false).forEach((canvas, i) => {
-      const { uTime, uBuild, uDissolve, uExplode, uGlow, uHot, uFlick, uGlitch } = this.u;
-      const m = new THREE.Mesh(sheetGeo, new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: sheetTexture(canvas) }, uLayer: { value: i - mid }, uSeed: { value: this.seed + i }, uTime, uBuild, uDissolve, uExplode, uGlow, uHot, uFlick, uGlitch },
-        vertexShader: SHEET_VS, fragmentShader: SHEET_FS, ...ADD, side: THREE.DoubleSide,
-      }));
-      m.renderOrder = 3; m.frustumCulled = false;
-      this.spin.add(m); this.sheets.push(m);
-    });
-    this.detail = false;
-  }
-  draw(fine) { return drawLayers(this.plan, (fine ? 1500 : 560) * Math.min(1, this.plan.w / this.plan.h)); }
-  // drawn finely while it is the open project, coarsely while it is one of many
-  setDetail(fine) {
-    if (fine === this.detail) return;
-    this.detail = fine;
-    this.draw(fine).forEach((canvas, i) => {
-      const u = this.sheets[i].material.uniforms.uMap;
-      u.value.dispose(); u.value = sheetTexture(canvas);
-    });
   }
 
   // dt-stepped easing toward targets; the bench moves pos and vel itself
@@ -231,7 +195,7 @@ export class Holo {
     this.dim += (this.dimTo - this.dim) * ease(5);
 
     if (this.state === 'building') {
-      this.t += dt / (calm ? 0.5 : 1.7);
+      this.t += dt / (calm ? 0.5 : 1.9);
       u.uBuild.value = Math.min(1, this.t);
       if (this.t >= 1) this.state = this.after || 'rest';
     }
@@ -246,27 +210,27 @@ export class Holo {
     u.uFlick.value = calm ? 1 : 0.94 + 0.06 * n - Math.min(0.5, drop) * (0.5 + 0.5 * Math.sin(time * 90));
     u.uGlitch.value = calm ? 0 : (drop > 0 ? 1 : 0) + (this.state === 'building' ? 0.6 : 0) + (this.state === 'held' ? 0.25 : 0);
     const big = Math.min(1, Math.max(0, (this.size - 0.6) / 1.2));
-    u.uGlow.value = (this.plan.items[0]?.soft ? 0.8 - 0.22 * big : 1.1 + 0.5 * big) * this.dim; // a picture carries more light than a drawing of outlines
-    this.uMirror.uGlow.value = 0.16 * this.dim;
+    u.uGlow.value = (1.25 - 0.2 * big) * this.dim;
+    this.uMirror.uGlow.value = 0.07 * (1 - big) * this.dim;   // the glass shows a small one faintly; a big one would only be doubled
 
     this.yaw += this.yawVel * dt;
     const lean = this.lean;
     for (const [g, l] of [[this.spin, this.lift], [this.underSpin, this.underLift]]) {
       l.position.y = this.hover;
       g.scale.setScalar(this.size);
-      g.rotation.set(lean.y + this.pitch - LEAN.value, this.yaw, -lean.x, 'YXZ');
+      g.rotation.set(lean.y + this.pitch, this.yaw, -lean.x, 'YXZ');
     }
     this.root.position.set(this.pos.x, 0, this.pos.y);
 
     const shown = u.uBuild.value * (1 - u.uDissolve.value);
     this.light = shown * (0.55 + 0.45 * u.uHot.value) * (0.5 + this.size * 0.4) * u.uFlick.value * this.dim;
     const foot = this.size * this.foot;
-    this.beam.scale.set(foot * 0.9, this.hover + 0.02, foot * 0.35);
+    this.beam.scale.set(foot * 0.9, this.hover + 0.02, foot * 0.9);
     this.beamU.uK.value = 0.03 * shown * (1 + u.uHot.value) * this.dim;
     this.labelMat.opacity += ((this.open || this.state === 'stage' || this.state === 'going' ? 0 : shown * (0.35 + 0.65 * this.dim)) - this.labelMat.opacity) * ease(8);
     const lh = (0.19 + 0.03 * u.uHot.value) * (0.3 + 0.7 * this.labelRows);
     this.label.scale.set(lh * this.labelAspect, lh, 1);
-    this.label.position.set(0, 0.06, foot * 0.5 + 0.16 + lh * 0.5);
+    this.label.position.set(0, 0.06, foot * 0.92 + 0.06 + lh * 0.5);
   }
 
   assemble(after = 'rest') { this.root.visible = true; this.state = 'building'; this.after = after; this.t = 0; this.u.uBuild.value = 0; this.u.uDissolve.value = 0; }

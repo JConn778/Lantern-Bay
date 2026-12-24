@@ -10,31 +10,23 @@ Served at `/workbench/`. Plain HTML, CSS and JavaScript modules; no build step.
 
 - **The list** is `../projects.json`, the same file the bay reads. A project added to the
   gallery is on the table the next time the page loads. Nothing here names a project.
-- **Each hologram is the project itself.** When the table comes on, the page opens every
-  project's own page out of sight, one at a time, and reads how its interface is laid out:
-  each panel, button, line of text and picture, and how deeply each is nested
-  (`js/scan.js`). The hologram is that layout drawn in light, layer behind layer, and
-  pulling it apart separates the layers. Where a project's page is mostly pictures of the
-  app rather than the app, the hologram is drawn from those pictures instead.
-  Nothing is stored: every visit reads the app as it is that day, so a change to an app
-  shows up here with no step taken.
-- **The rectangles** that float behind an open project show the same reading: the
-  pictures the project's page shows of itself, or its interface whole and in close-up.
-  The gallery cover is never used, and nothing is taken from the bay.
-- Until a project has been read (or if its page can't be reached) it stands as a slab
-  made from its title, tags and description in the gallery.
+- **Each hologram is the project's island from the bay.** The bay builds every project
+  an island with a model on it that says what the project is (`../js/islands/`). The
+  table builds the same island from the same code (`js/island.js`) and takes it apart
+  into what a projector would draw: every edge as a line of light, every surface as a
+  faint plane, the land as contour rings. A new kind of island added to the bay is a
+  hologram here with no step taken; a project with no island of its own gets the bay's
+  plain wooded islet. Pulling a hologram apart separates the model into its parts.
+- No project's page is opened by the table, so no project can be seen or heard here
+  until a visitor launches it.
 
-### Optional settings
+### Optional setting
 
 A project can add a `table` key to its `lantern/lantern.json` (or to its entry in
 `projects.json`):
 
 | key | what it does |
 |---|---|
-| `scan` | which page to read, relative to `site/`, if not the app or the project page |
-| `view` | `"phone"` or `"wide"`: the screen shape to read it at (default: phone if a tag says phone) |
-| `settle` | milliseconds to give the app to draw itself before it is read (default 1200) |
-| `skip` | a regular expression for picture files to leave out |
 | `accent` | a colour for its hologram instead of the table's blue |
 
 ## The stereo
@@ -58,12 +50,15 @@ and nothing on screen says what to do. The table comes on for one record.
   Each film starts and ends on exactly the still it replaces. The disc in the film is
   a plain one whichever record was chosen. With reduced motion the lid just shuts.
 - `holo-table-music.mp3` plays when the right record goes in, and turns the Sound button
-  on so there is a way to stop it. Replace the file to change the music. It is the only
-  music here: the page's own sounds are clicks, slides and the room's hum, which steps
-  back while the record plays.
-- No project is ever heard at the table. While the table reads a project's page
-  (`js/scan.js`), that page's players are held muted, sound it makes in code is never
-  connected to the speakers, and it cannot speak.
+  on so there is a way to stop it. It is the only music here: the page's own sounds are
+  clicks, slides and the table's hum.
+- Over the record's count-in a recorded voice says good morning, good afternoon or good
+  evening, by the visitor's own clock (`voice/good-*.wav`). The line is started so that
+  its last word ends as the guitar comes in. That moment (`RIFF_AT`), and how long each
+  line runs (`GREETINGS`), are at the top of the sound section of `js/main.js`: change
+  them if the music or the recordings change.
+- Twenty seconds in (`SETTLE`), the record drops to a quarter of its level and the
+  table's own noise comes up in its place.
 - Which record is right is not in this folder or anywhere in the repository. The page
   asks `functions/workbench/record.js`, which compares the choice with the deploy secret
   `WORKBENCH_RECORD` (a disc id). The right record also gives the device the same pass the
@@ -78,9 +73,8 @@ index.html, bench.css
 js/main.js      the page: data, the table's layout, grabbing, throwing, the bin, keys
 js/stage.js     shows the photograph, keeps a camera that matches it, draws light over it
 js/plates.js    each photograph's camera, safe area and hotspots
-js/scan.js      reads a project's page into a plan, and draws a plan as layers
-js/holo.js      one hologram: its layers, outlines, reflection, assembly and dissolve
-js/screens.js   the floating rectangles behind an open project
+js/island.js    builds a project's island from the bay's code and turns it into lines and planes of light
+js/holo.js      one hologram: its lines, surfaces, reflection, assembly, pulling apart and dissolve
 js/gate.js      the stereo: its display, the films of a disc going in and out, what is clickable
 js/wallet.js    the open CD wallet: its pages, turning them, taking a disc out
 js/disc.js      draws a compact disc from a cover or a photographed blank
@@ -88,6 +82,7 @@ js/sound.js     the page's own sounds (no music) and the spoken voice (the brows
 js/hands.js     opt-in webcam hand tracking; the picture never leaves the device
 plates/         the photographs: bench off, bench on, the stereo, the open wallet; and the films of the stereo
 discs.json, discs/
+voice/          the three spoken greetings
 fonts/, vendor/ bundled type and the hand tracker, with their licences (NOTICE.md)
 ```
 

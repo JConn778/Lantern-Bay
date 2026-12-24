@@ -84,11 +84,13 @@ function, never in these files.
 ## The Workbench
 
 `/workbench/` is a second way through the same projects: a photographed workshop with a
-projection table, where each project stands as a hologram of its own interface. It reads
-`projects.json` like the bay does, so a project added to the gallery appears there with
-nothing else to do. Everything it needs is in `workbench/` (see `workbench/README.md`),
-apart from one server function, `functions/workbench/record.js`, and its deploy secret
-`WORKBENCH_RECORD`.
+projection table, where each project stands as a hologram of its island from the bay. It
+reads `projects.json` like the bay does, and builds each island from the bay's own code
+(`js/islands.js`, `js/islands/`, `js/terrain.js`), so a project or a new kind of island
+added to the gallery appears there with nothing else to do, and a change to an island's
+model changes its hologram. Everything else it needs is in `workbench/` (see
+`workbench/README.md`), apart from one server function, `functions/workbench/record.js`,
+and its deploy secret `WORKBENCH_RECORD`.
 
 ## Rebuilding the vendored libraries
 
