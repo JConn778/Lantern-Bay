@@ -5,10 +5,12 @@ import * as THREE from '../../vendor/three.min.js';
 import { toTexture, seeded } from './art.js';
 import { drawLogo } from './logo.js';
 import { tileText } from './tilefont.js';
+import { RoundedBoxGeometry } from '../vendor/fx.min.js';
 
 const std = (color, rough = .7, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
-const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
-const cyl = (r, h, mat, x = 0, y = 0, z = 0, r2 = r, seg = 20) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, seg), mat); m.position.set(x, y, z); return m; };
+const block = (w, h, d) => { const s = Math.min(w, h, d); return s < .02 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(.012, s * .22)); };
+const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(block(w, h, d), mat); m.position.set(x, y, z); return m; };
+const cyl = (r, h, mat, x = 0, y = 0, z = 0, r2 = r, seg = 32) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, seg), mat); m.position.set(x, y, z); return m; };
 const flat = (w, h, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); return m; };
 const paint = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); return c; };
 const lamp = (canvas, k = .9) => { const m = new THREE.MeshBasicMaterial({ map: toTexture(canvas), toneMapped: false }); m.color.setScalar(k); return m; };

@@ -96,6 +96,17 @@ period artwork (a printed glass, a transparency, a pasted-up board), never as an
 plain shapes in `js/room.js` and `js/games.js`, and every word in the room is set in type there, so no
 generated image carries lettering or a three-dimensional form.
 
+## How it is drawn
+
+The 1990s is in what the room contains; the picture itself is drawn the way a 2026 page can:
+
+- **Shadows** from every track spot, drawn once and kept, because nothing in the room moves.
+- **Contact shading** (ambient occlusion) where surfaces meet, and four samples a pixel for clean edges.
+- **Relief** on every surface: carpet pile, wall-carpet ribs, ceiling fissures, tile grout, the orange-peel of laminate and paint. Each surface photograph has a `-n` relief map made from it.
+- **No knife edges.** Every block has a small radius; cabinets are built from side panels, a body set back between them, a monitor well with real depth, a control deck and a modelled coin door.
+- **Light in the air** under each spot, a reflection in the polished mall floor, and reflections taken from head height among the machines.
+- **A governor.** If a machine cannot hold a steady picture it gives up effects one at a time (contact shading, shadows, sharpness, the floor reflection and beams, bloom). Phones start without shadows or contact shading. `?q=high` and `?q=low` pin it.
+
 ## Not yet verified by eye
 
 Print-dot detail and physical materials were judged from flyers at small size, not from

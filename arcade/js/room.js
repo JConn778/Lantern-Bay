@@ -8,13 +8,16 @@ import * as THREE from '../../vendor/three.min.js';
 import { glow, toTexture, seeded } from './art.js';
 import { loadImage, assetUrl } from './assets.js';
 import { buildPinball, buildHoops, buildRing } from './games.js';
+import { RoundedBoxGeometry, Reflector } from '../vendor/fx.min.js';
 
 export const W = 8.6, H = 3.05, ROW_X = W / 2 - .56;
 
 const std = (color, rough = .7, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, ...extra });
 const lit = (color, k = 1) => { const m = new THREE.MeshBasicMaterial({ color, toneMapped: false }); m.color.multiplyScalar(k); return m; };
-const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; };
-const cyl = (r, h, mat, x = 0, y = 0, z = 0, r2 = r, seg = 18) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, seg), mat); m.position.set(x, y, z); return m; };
+// nothing made has a knife edge: every block gets a small radius, which is what catches the light
+export const block = (w, h, d) => { const s = Math.min(w, h, d); return s < .02 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(.012, s * .22)); };
+const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(block(w, h, d), mat); m.position.set(x, y, z); return m; };
+const cyl = (r, h, mat, x = 0, y = 0, z = 0, r2 = r, seg = 32) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, h, seg), mat); m.position.set(x, y, z); return m; };
 const flat = (w, h, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); return m; };
 const tiled = (t, rx, ry) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
 const paint = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); return c; };
@@ -44,13 +47,24 @@ export function buildRoom(scene, widths, low, tex) {
   const room = new THREE.Group(); scene.add(room);
   const ticks = [], clickable = [], blocks = [], powered = [], glowing = [];
   const shadowTex = toTexture(glow('rgba(0,0,0,1)'));
-  const shadow = (x, z, w, d, o = .75) => { const s = flat(w, d, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: o, depthWrite: false }), x, .006, z); s.rotation.x = -Math.PI / 2; room.add(s); };
-  const lamp = (light, x, y, z) => { light.position.set(x, y, z); scene.add(light); powered.push({ o: light, k: light.intensity }); return light; };
-  const glowMat = (color, k = 1) => { const m = lit(color, k); glowing.push({ m, on: m.color.clone() }); return m; };
+  const shadow = (x, z, w, d, o = .75) => { if (!low) return; const s = flat(w, d, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: o, depthWrite: false }), x, .006, z); s.rotation.x = -Math.PI / 2; room.add(s); };
+  const beams = [];
+  const lamp = (light, x, y, z) => {
+    light.position.set(x, y, z); scene.add(light); powered.push({ o: light, k: light.intensity });
+    if (light.isSpotLight && !low) {
+      light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.bias = -.0006; light.shadow.normalBias = .02; light.shadow.radius = 4; light.shadow.camera.near = .25; light.shadow.camera.far = light.distance;
+      const hgt = y - .05, cone = new THREE.Mesh(new THREE.CylinderGeometry(.05, Math.tan(light.angle) * hgt * .7, hgt, 40, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, col: { value: new THREE.Color('#ffe2b8') } },
+        vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vH; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vH = uv.y; gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform float k; uniform vec3 col; varying vec3 vN; varying vec3 vV; varying float vH; void main(){ float rim = pow(abs(dot(normalize(vN), normalize(vV))), 2.4); gl_FragColor = vec4(col * k * rim * vH * vH, 1.0); }' }));
+      cone.position.set(x, y - hgt / 2, z); room.add(cone); beams.push(cone);
+    }
+    return light;
+  };
+  const glowMat = (color, k = 1, dark) => { const m = lit(color, k); glowing.push({ m, on: m.color.clone(), dark }); return m; };
 
   // ----- floor and ceiling -----
-  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.15, L / 1.15), roughness: 1 })); floor.rotation.x = -Math.PI / 2; room.add(floor);
-  const ceil = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, W / 1.22, L / 1.22), color: '#232327', roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; room.add(ceil);
+  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.15, L / 1.15), normalMap: tiled(tex.n.carpet, W / 1.15, L / 1.15), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1 })); floor.rotation.x = -Math.PI / 2; room.add(floor);
+  const ceil = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, W / 1.22, L / 1.22), normalMap: tiled(tex.n.mallceil, W / 1.22, L / 1.22), color: '#232327', roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; room.add(ceil);
   const dark = std('#0c0c0e', .55), steel = std('#3a3a40', .5, { metalness: .6 });
   for (const [x, z] of [[1.83, zFront - 4.3], [-1.83, zBack + 5.5]]) room.add(box(.58, .02, .58, std('#19191c', .5, { metalness: .5 }), x, H - .011, z)); // air returns
   for (const [x, z] of [[0, zFront - 6.1], [0, zBack + 3.05]]) room.add(box(.59, .015, 1.2, std('#2c2c30', .85), x, H - .008, z)); // the old fluorescent troffers, switched off
@@ -68,11 +82,11 @@ export function buildRoom(scene, widths, low, tex) {
   }
 
   // ----- walls: ribbed wall carpet to rail height, paint above, one red stripe with a white pinline -----
-  const KH = 1.15, paintMat = std('#1d3684', .92), railMat = std('#0f0f12', .5), redMat = std('#c2231c', .75), whiteMat = std('#e4e0d4', .75), baseMat = std('#0a0a0c', .6);
+  const KH = 1.15, paintMat = std('#1d3684', .82, { normalMap: tiled(tex.n.grain, 34, 12), normalScale: new THREE.Vector2(.12, .12) }), railMat = std('#0f0f12', .5), redMat = std('#c2231c', .75), whiteMat = std('#e4e0d4', .75), baseMat = std('#0a0a0c', .6);
   function wall(x, z, rotY, x0, x1) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; room.add(g);
     const seg = x1 - x0, cx = (x0 + x1) / 2;
-    g.add(flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / 1.1, KH / 1.1), roughness: 1 }), cx, KH / 2, 0), flat(seg, H - KH, paintMat, cx, KH + (H - KH) / 2, 0),
+    g.add(flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / 1.1, KH / 1.1), normalMap: tiled(tex.n.wallcarpet, seg / 1.1, KH / 1.1), roughness: 1 }), cx, KH / 2, 0), flat(seg, H - KH, paintMat, cx, KH + (H - KH) / 2, 0),
       box(seg, .05, .024, railMat, cx, KH, .012), box(seg, .11, .006, redMat, cx, 2.08, .003), box(seg, .022, .006, whiteMat, cx, 2.19, .003), box(seg, .1, .012, baseMat, cx, .05, .006));
     return g;
   }
@@ -112,9 +126,11 @@ export function buildRoom(scene, widths, low, tex) {
   const far = flat(CW, DH, shutMat(CW), 0, DH / 2, zC + CD); far.rotation.y = Math.PI; room.add(far);
   for (let x = -CW / 2 + 1.2; x < CW / 2; x += 5.6) { const p = flat(.7, DH, pier, x, DH / 2, zC + CD - .01); p.rotation.y = Math.PI; room.add(p); }
   const farTop = flat(CW, CH - DH, neutral, 0, DH + (CH - DH) / 2, zC + CD); farTop.rotation.y = Math.PI; room.add(farTop);
-  const mallFloor = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallfloor, CW / 1.22, CD / 1.22), roughness: .28 }), 0, -.002, zC + CD / 2); mallFloor.rotation.x = -Math.PI / 2; room.add(mallFloor);
+  const mallFloor = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallfloor, CW / 1.22, CD / 1.22), normalMap: tiled(tex.n.mallfloor, CW / 1.22, CD / 1.22), normalScale: new THREE.Vector2(.6, .6), roughness: .3, transparent: !low, opacity: low ? 1 : .86 }), 0, -.002, zC + CD / 2); mallFloor.rotation.x = -Math.PI / 2; room.add(mallFloor);
+  let mirror = null;
+  if (!low) { mirror = new Reflector(new THREE.PlaneGeometry(CW, CD), { textureWidth: 1024, textureHeight: 512, clipBias: .003, color: 0x8a8a8a }); mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -.006, zC + CD / 2); room.add(mirror); }
   room.add(box(DW, .012, .25, std('#7d828c', .6, { metalness: .6 }), 0, .004, zFront + .1)); // the aluminium threshold
-  const mallCeil = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, CW / 1.22, CD / 1.22), roughness: 1 }), 0, CH, zC + CD / 2); mallCeil.rotation.x = Math.PI / 2; room.add(mallCeil);
+  const mallCeil = flat(CW, CD, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, CW / 1.22, CD / 1.22), normalMap: tiled(tex.n.mallceil, CW / 1.22, CD / 1.22), roughness: 1 }), 0, CH, zC + CD / 2); mallCeil.rotation.x = Math.PI / 2; room.add(mallCeil);
   // after hours only every third light is left on
   for (let i = -4; i <= 4; i++) {
     const on = (i + 4) % 3 === 0, f = flat(.6, 1.2, on ? lit('#eef1e2', .92) : std('#b4b3a8', .5), i * 3.66, CH - .01, zC + CD / 2); f.rotation.x = Math.PI / 2; room.add(f);
@@ -245,8 +261,8 @@ export function buildRoom(scene, widths, low, tex) {
   // Until the grille is up the house lights are off and only the machines glow. -----
   scene.add(new THREE.HemisphereLight('#8f93a8', '#17171b', low ? .9 : .55));
   let gate = 0, gateGoal = 0, power = -1;
-  const off = new THREE.Color('#141114');
-  const setPower = p => { if (Math.abs(p - power) < .002) return; power = p; for (const l of powered) l.o.intensity = l.k * p; for (const g of glowing) g.m.color.copy(off).lerp(g.on, p); };
+  const off = new THREE.Color('#141114'), black0 = new THREE.Color(0, 0, 0);
+  const setPower = p => { if (Math.abs(p - power) < .002) return; power = p; for (const l of powered) l.o.intensity = l.k * p; for (const g of glowing) g.m.color.copy(g.dark ? black0 : off).lerp(g.on, p); for (const b of beams) b.material.uniforms.k.value = .045 * p; };
   // the motor winds the grille up at a steady rate; the lights come up behind it
   ticks.push((t, calm, dt) => {
     gate = calm ? gateGoal : Math.min(gateGoal, gate + dt * .36);
@@ -261,6 +277,7 @@ export function buildRoom(scene, widths, low, tex) {
     outside: { x: 0, y: 1.62, z: zFront + 4.5 }, inside: { x: 0, y: 1.62, z: zFront - 1.9 },
     openDoors(v = 1) { gateGoal = v; },
     get lightsUp() { return power > .98; },
+    cheap() { if (mirror) mirror.visible = false; for (const b of beams) b.visible = false; },
     tick(t, calm, dt) { for (const f of ticks) f(t, calm, dt); },
   };
 }
