@@ -11,7 +11,7 @@
 The photographs and films in `plates/` and the hand-lettered discs in `discs/` (those
 marked `"burned"` in `discs.json`) were generated for this page.
 
-The spoken greetings in `voice/` were generated for this page with a stock synthetic
+The spoken greetings mixed into `record/*.mp3` (sources in `../tools/workbench/record/`) were generated for this page with a stock synthetic
 voice. They are not a recording or an imitation of any person or character.
 
 The album covers in `discs/` are the property of their respective owners. They are shown
@@ -19,7 +19,7 @@ small, to identify the records in the wallet, and are not licensed for redistrib
 Removing a cover file and its `art` entry in `discs.json` leaves that sleeve with a
 plain disc.
 
-`holo-table-music.mp3` was supplied by the site's owner. Its licence has not been
+The music in `record/*.mp3` (source: `../tools/workbench/record/holo-table-music.mp3`) was supplied by the site's owner. Its licence has not been
 checked here; if it is a commercial recording, it is not licensed for redistribution.
 
 No code from other projects was copied into `js/`.
