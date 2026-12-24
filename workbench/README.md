@@ -49,16 +49,22 @@ and nothing on screen says what to do. The table comes on for one record.
   and shuts the lid. `disc-out-*` is the same film backwards, for a disc handed back.
   Each film starts and ends on exactly the still it replaces. The disc in the film is
   a plain one whichever record was chosen. With reduced motion the lid just shuts.
-- `holo-table-music.mp3` plays when the right record goes in, and turns the Sound button
-  on so there is a way to stop it. It is the only music here: the page's own sounds are
+- When the right record goes in, the record plays, and the Sound button comes on so
+  there is a way to stop it. It is the only music here: the page's own sounds are
   clicks, slides and the table's hum.
-- Over the record's count-in a recorded voice says good morning, good afternoon or good
-  evening, by the visitor's own clock (`voice/good-*.wav`). The line is started so that
-  its last word ends as the guitar comes in. That moment (`RIFF_AT`), and how long each
-  line runs (`GREETINGS`), are at the top of the sound section of `js/main.js`: change
-  them if the music or the recordings change.
-- Twenty seconds in (`SETTLE`), the record drops to a quarter of its level and the
-  table's own noise comes up in its place.
+- The record is one of three files in `record/`, by the visitor's clock: `morning.mp3`,
+  `afternoon.mp3`, `evening.mp3`. Each is the whole of the music with two things mixed
+  into it: a spoken greeting over the count-in, its last word ending as the guitar comes
+  in, and from twenty seconds the music eased down to a quarter of its level. They are
+  mixed ahead of time, and played by a plain audio player that nothing else touches,
+  because a phone silences a page's own sound system with its ring switch and will not
+  let a page turn a player down.
+- To change the music or a greeting, replace the source in `../tools/workbench/record/`
+  and run `../tools/workbench/make-record.sh` (it needs ffmpeg; the settings are at its
+  top). If the guitar comes in at a different moment, set `RIFF_AT` in `js/main.js` too.
+- Twenty seconds in, the table's own noise comes up as the record steps back.
+- A device that left the right record in comes back to a lit table, and the record
+  starts at its first tap, click or key (a browser allows no sound before that).
 - Which record is right is not in this folder or anywhere in the repository. The page
   asks `functions/workbench/record.js`, which compares the choice with the deploy secret
   `WORKBENCH_RECORD` (a disc id). The right record also gives the device the same pass the
@@ -82,7 +88,7 @@ js/sound.js     the page's own sounds (no music) and the spoken voice (the brows
 js/hands.js     opt-in webcam hand tracking; the picture never leaves the device
 plates/         the photographs: bench off, bench on, the stereo, the open wallet; and the films of the stereo
 discs.json, discs/
-voice/          the three spoken greetings
+record/         the record, in its three versions (made by ../tools/workbench/make-record.sh)
 fonts/, vendor/ bundled type and the hand tracker, with their licences (NOTICE.md)
 ```
 
