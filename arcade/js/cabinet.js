@@ -141,7 +141,7 @@ export function buildCabinet(project, preset, tex) {
   const cap = (col, rough = .22) => new THREE.MeshPhysicalMaterial({ color: col, roughness: rough, clearcoat: .6, clearcoatRoughness: .2 });
   const btn = (x, y, col, r = .017) => {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(r * .94, r, .012, 28), cap(col)); b.rotation.x = Math.PI / 2; b.position.set(x, y, .009);
-    const dish = new THREE.Mesh(new THREE.SphereGeometry(r * .93, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap(col)); dish.rotation.x = Math.PI / 2; dish.scale.z = .22; dish.position.set(x, y, .015);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(r * .93, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap(col)); dish.rotation.x = Math.PI / 2; dish.scale.y = .3; dish.position.set(x, y, .015);
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.32, r * 1.4, .007, 28), cap(col, .3)); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, .0035); panel.add(ring, b, dish); return b; };
   const stick = (x, y, col) => {
     const s = new THREE.Mesh(new THREE.CylinderGeometry(.0048, .0048, .078, 14), shared.metal); s.rotation.x = Math.PI / 2; s.position.set(x, y, .04);

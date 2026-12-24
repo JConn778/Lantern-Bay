@@ -91,7 +91,7 @@ async function run() {
   // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
   const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
   const [loaded, relief, pack] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), loadManifest()]);
-  const models = { pinball: await loadModel('pinball') };
+  const machines = ['pinball', 'ring', 'hoops'], models = Object.fromEntries((await Promise.all(machines.map(loadModel))).map((g, i) => [machines[i], g]));
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
   tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.arm = Object.fromEntries(packs.map((n, i) => [n, pack[i]])); tex.low = low; tex.models = models;
   for (const t of [...loaded, ...relief, ...pack]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -100,6 +100,12 @@ async function run() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   // real shadows from the track spots. Nothing in the room moves, so they are drawn once and kept
   renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  // A rounded edge thinner than a pixel can catch one blinding highlight and sparkle. Cap what a surface
+  // reflects before the samples are averaged; what it gives off (lamps, screens) is left alone
+  THREE.ShaderChunk.opaque_fragment = `#ifdef STANDARD
+    outgoingLight = min(outgoingLight - totalEmissiveRadiance, vec3(1.1)) + totalEmissiveRadiance;
+  #endif
+  ` + THREE.ShaderChunk.opaque_fragment;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050506'); scene.fog = new THREE.FogExp2('#08080a', .014);
   const camera = new THREE.PerspectiveCamera(62, 1, .08, 80); camera.rotation.order = 'YXZ';
   const presets = projects.map(presetFor);

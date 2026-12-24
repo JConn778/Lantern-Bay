@@ -13,7 +13,7 @@ from kit import *
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'arcade', 'assets', 'models', 'pinball.glb')
 reset()
 mat('tint_body', (.06, .08, .25), .45, coat=.3); mat('black', (.015, .015, .018), .45, coat=.2); mat('black_matte', (.02, .02, .022), .8)
-mat('chrome', (.82, .83, .85), .18, 1); mat('steel', (.55, .56, .58), .38, 1); mat('rubber', (.02, .02, .02), .7); mat('rubber_red', (.6, .04, .03), .55); mat('rubber_white', (.85, .84, .8), .6)
+mat('chrome', (.72, .73, .75), .34, 1); mat('steel', (.5, .51, .53), .46, 1); mat('rubber', (.02, .02, .02), .7); mat('rubber_red', (.6, .04, .03), .55); mat('rubber_white', (.85, .84, .8), .6)
 mat('white', (.86, .85, .8), .35, coat=.4); mat('tint_cap', (.8, .1, .08), .25, coat=.6); mat('tint_plastic', (.9, .65, .1), .3, coat=.5); mat('grille', (.03, .03, .035), .6, .4)
 mat('lamp_red', (.4, .02, .01), .3, emit=(1, .12, .05), emit_k=3); mat('lamp_start', (.9, .8, .3), .3, emit=(1, .85, .35), emit_k=2.5); mat('card', (.9, .88, .8), .6)
 mat('glass', (.9, .95, 1), .03, alpha=.08)

@@ -233,9 +233,9 @@ export function buildRoom(scene, widths, low, tex) {
   // pinball: a row of three against the left wall
   for (const it of house) if (it.kind === 'pin') { const p = stand(buildPinball(it.k, tex), -W / 2 + .8, it.z, Math.PI / 2, 2.2, 1.3); loadImage(assetUrl(`house/${p.art}.jpg`)).then(im => im && p.setArt(im)); }
   // stop-the-light: the first thing through the door, at the head of the island
-  for (const it of house) if (it.kind === 'ring') stand(buildRing(), 0, it.z, 0, 2.5, 2.5);
+  for (const it of house) if (it.kind === 'ring') stand(buildRing(tex), 0, it.z, 0, 2.5, 2.5);
   // hoops: two lanes side by side against the right wall, past the last row
-  const bz = zBack + 3.55; for (const k of [0, 1]) stand(buildHoops(k), W / 2 - 1.3, bz + (k ? .44 : -.44), -Math.PI / 2, 3.2, 1.4);
+  const bz = zBack + 3.55; for (const k of [0, 1]) stand(buildHoops(k, tex), W / 2 - 1.3, bz + (k ? .44 : -.44), -Math.PI / 2, 3.2, 1.4);
   blocks.push(island, { x: W / 2 - 1.3, z: bz, hw: 1.3, hd: .9 });
   // a party poster by the counter, in the loud print such things came in
   const poster = paint(512, 720, (g, w, h) => { g.fillStyle = '#f6e23a'; g.fillRect(0, 0, w, h); g.fillStyle = '#17a7c9'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 150); g.lineTo(0, 230); g.fill(); g.fillStyle = '#e8368c'; g.beginPath(); g.moveTo(0, h); g.lineTo(w, h); g.lineTo(w, h - 170); g.lineTo(0, h - 100); g.fill();

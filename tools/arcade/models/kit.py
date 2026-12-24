@@ -71,6 +71,45 @@ def tube(name, points, r, material, closed=False, seg=6):
     sp.use_endpoint_u = not closed; sp.use_cyclic_u = closed; sp.order_u = min(4, len(points))
     o = bpy.data.objects.new(name, cu); bpy.context.collection.objects.link(o); o.data.materials.append(MATS[material]); return o
 
+def lathe(name, profile, material, seg=96, turn=0.0, bevel=0, planar=False):
+    """Spin an (r, z) outline round the middle. Pictures wrap round it left to right as seen
+    from outside, starting at `turn` degrees, or lie flat on it from above if `planar`."""
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); n = len(profile); big = max(r for r, _ in profile)
+    run = [0]
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]): run.append(run[-1] + math.hypot(r1 - r0, z1 - z0))
+    at = lambda k: math.radians(turn) + 2 * math.pi * k / seg
+    rings = [[bm.verts.new((r * math.cos(at(k)), r * math.sin(at(k)), z)) for k in range(seg)] for r, z in profile]
+    for i in range(n - 1):
+        for k in range(seg):
+            j = (k + 1) % seg; f = bm.faces.new((rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]))
+            for loop, (kk, ii) in zip(f.loops, [(k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1)]):
+                x, y, _ = loop.vert.co
+                loop[uv].uv = ((x / big + 1) / 2, (y / big + 1) / 2) if planar else (kk / seg, run[ii] / run[-1])
+    return _finish(bm, name, material, bevel)
+
+def rod(name, a, b, r, material, seg=10):
+    """A straight round bar from a to b."""
+    a, b = Vector(a), Vector(b); d = b - a
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
+    bm.transform(d.to_track_quat('Z', 'Y').to_matrix().to_4x4()); o = _finish(bm, name, material, 0); o.location = (a + b) / 2; return o
+
+def hoop(name, r, wire, loc, material, seg=48, around=8, rot=(0, 0, 0)):
+    """A ring of round wire."""
+    bm = bmesh.new(); vs = [[bm.verts.new(((r + wire * math.cos(2 * math.pi * j / around)) * math.cos(2 * math.pi * i / seg), (r + wire * math.cos(2 * math.pi * j / around)) * math.sin(2 * math.pi * i / seg), wire * math.sin(2 * math.pi * j / around))) for j in range(around)] for i in range(seg)]
+    for i in range(seg):
+        for j in range(around): bm.faces.new((vs[i][j], vs[(i + 1) % seg][j], vs[(i + 1) % seg][(j + 1) % around], vs[i][(j + 1) % around]))
+    o = _finish(bm, name, material, 0); o.location = loc; o.rotation_euler = rot; return o
+
+def finish(name, out, bake=1024, samples=40, distance=.22, keep=('glass', 'net')):
+    """Freeze, join everything that is not a picture or see-through, shade it, export it."""
+    import sys, os
+    objs = freeze(); solid = [o for o in objs if not o['art'] and o.active_material.name not in keep]
+    body = join(solid, name)
+    if '--no-bake' not in sys.argv: bake_ao(body, bake, samples, distance)
+    os.makedirs(os.path.dirname(out), exist_ok=True); export(out)
+    print('WROTE', name, os.path.getsize(out), 'bytes', 'tris', sum(len(p.vertices) - 2 for p in body.data.polygons))
+    if '--preview' in sys.argv: return sys.argv[sys.argv.index('--preview') + 1]
+
 def cut(target, cutter):
     """Cut the cutter's shape out of the target: real slots, wells and recesses."""
     m = target.modifiers.new('cut', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = cutter; m.solver = 'EXACT'

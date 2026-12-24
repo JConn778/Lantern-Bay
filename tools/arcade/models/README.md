@@ -15,6 +15,8 @@ To rebuild one after changing its script:
 
 - `kit.py`: the shared helpers (boxes, cylinders, rods, cut-outs, the shading bake, export).
 - `pinball.py`: the pinball table.
+- `ring.py`: Round Trip, the stop-the-light ticket game.
+- `hoops.py`: Last Second Shot, one basketball lane.
 
 In a model, a material whose name starts with `art_` is a blank face the page fills with a
 picture or lettering, and one starting with `tint_` is recoloured per machine
