@@ -33,35 +33,36 @@ const TABLES = [
   { title: 'GRAVEYARD SHIFT', voice: 'steel', art: 'graveyard-shift', year: 1989, body: '#101014', ink: ['#b81d18', '#2a4fb0'], field: ['#16161c', '#b81d18', '#d9c23a'], dmd: 'CLOCK IN' },
   { title: 'LAST CALL LANES', voice: 'script', art: 'last-call-lanes', year: 1992, body: '#0d3b3f', ink: ['#e8792a', '#f1e6c8'], field: ['#0f6a6e', '#e8792a', '#f1e6c8'], dmd: 'TEN PIN' },
 ];
+// the playfield's print: what is silk-screened on the board. The parts that stand on it are modelled.
 function playfield(t) {
-  return paint(256, 600, (g, w, h) => {
-    const r = seeded('pf ' + t.title), [a, b, c] = t.field;
-    g.fillStyle = '#d9b25a'; g.fillRect(0, 0, w, h); g.fillStyle = a; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h * .62); g.quadraticCurveTo(w / 2, h * .82, 0, h * .62); g.fill();
-    g.fillStyle = '#1b1b1e'; g.fillRect(w - 22, 60, 22, h - 60); g.fillStyle = '#8c8f96'; g.fillRect(w - 26, 60, 4, h - 60); // the shooter lane
-    g.fillStyle = c; g.beginPath(); g.arc(w / 2 - 10, 190, 62, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 4; g.stroke(); g.fillStyle = b; g.beginPath(); g.arc(w / 2 - 10, 190, 34, 0, 7); g.fill();
-    for (const [x, y] of [[70, 96], [150, 76], [112, 150]]) { g.fillStyle = '#111'; g.beginPath(); g.arc(x, y, 25, 0, 7); g.fill(); g.fillStyle = '#f4efe2'; g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.fillStyle = b; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); }
-    for (let i = 0; i < 4; i++) { g.fillStyle = '#111'; g.fillRect(36 + i * 44, 22, 26, 34); g.fillStyle = i === 1 ? '#fff6c0' : b; g.fillRect(40 + i * 44, 26, 18, 26); }
-    g.strokeStyle = '#c9ccd2'; g.lineWidth = 9; g.beginPath(); g.moveTo(24, 330); g.bezierCurveTo(10, 180, 60, 250, 40, 70); g.stroke(); g.strokeStyle = '#6f7278'; g.lineWidth = 2; g.stroke();
-    for (let i = 0; i < 9; i++) { const x = 30 + r() * 180, y = 250 + r() * 190; g.fillStyle = [b, c, '#f4efe2'][i % 3]; g.beginPath(); i % 2 ? g.arc(x, y, 7, 0, 7) : (g.moveTo(x, y - 9), g.lineTo(x + 8, y + 7), g.lineTo(x - 8, y + 7)); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 1.5; g.stroke(); }
-    for (const sx of [-1, 1]) { const m = (w - 22) / 2 + sx * 62; g.fillStyle = '#f4efe2'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.moveTo(m, 420); g.lineTo(m - sx * 26, 492); g.lineTo(m, 478); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#c8161f'; g.beginPath(); g.moveTo(m - sx * 30, 518); g.lineTo(m - sx * 74 + sx * 30, 548); g.lineTo(m - sx * 70 + sx * 30, 556); g.lineTo(m - sx * 32, 532); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = '#c9ccd2'; g.lineWidth = 5; g.beginPath(); g.moveTo(m + sx * 26, 400); g.lineTo(m + sx * 26, 500); g.lineTo(m - sx * 26, 520); g.stroke(); }
-    g.fillStyle = '#111'; g.fillRect(0, h - 26, w - 22, 26);
+  return paint(512, 1160, (g, w, h) => {
+    const r = seeded('pf ' + t.title), [a, b, c] = t.field, k = w / 256;
+    g.fillStyle = '#d9b25a'; g.fillRect(0, 0, w, h); g.fillStyle = a; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h * .6); g.quadraticCurveTo(w / 2, h * .8, 0, h * .6); g.fill();
+    g.strokeStyle = '#141414'; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(0, h * .6); g.quadraticCurveTo(w / 2, h * .8, w, h * .6); g.stroke();
+    g.fillStyle = '#1b1b1e'; g.fillRect(w - 44 * k, 80 * k, 44 * k, h); // the shooter lane
+    g.fillStyle = c; g.beginPath(); g.arc(w * .46, h * .36, 58 * k, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 4 * k; g.stroke(); g.fillStyle = b; g.beginPath(); g.arc(w * .46, h * .36, 30 * k, 0, 7); g.fill(); g.stroke();
+    for (let i = 0; i < 8; i++) { g.save(); g.translate(w * .46, h * .36); g.rotate(i * Math.PI / 4); g.fillStyle = i % 2 ? '#f4efe2' : c; g.beginPath(); g.moveTo(0, -34 * k); g.lineTo(9 * k, -54 * k); g.lineTo(-9 * k, -54 * k); g.fill(); g.restore(); }
+    // lit inserts: a row of arrows up the middle, rounds by the lanes, a ladder of rectangles
+    const insert = (x, y, col, kind) => { g.fillStyle = col; g.strokeStyle = '#111'; g.lineWidth = 2.5 * k; g.beginPath(); if (kind === 0) g.arc(x, y, 11 * k, 0, 7); else if (kind === 1) { g.moveTo(x, y - 15 * k); g.lineTo(x + 12 * k, y + 10 * k); g.lineTo(x - 12 * k, y + 10 * k); g.closePath(); } else g.rect(x - 15 * k, y - 7 * k, 30 * k, 14 * k); g.fill(); g.stroke(); };
+    for (let i = 0; i < 5; i++) insert(w * .46, h * (.5 + i * .045), i === 1 ? '#fff6c0' : [b, c][i % 2], 1);
+    for (let i = 0; i < 4; i++) { insert(w * (.14 + i * .05), h * (.56 + i * .03), i === 2 ? '#fff6c0' : b, 0); insert(w * (.8 - i * .05), h * (.56 + i * .03), c, 0); }
+    for (let i = 0; i < 5; i++) insert(w * (.2 + i * .13), h * .12, i === 3 ? '#fff6c0' : '#f4efe2', 2);
+    for (let i = 0; i < 26; i++) { const x = r() * (w - 60 * k), y = r() * h * .56, s = (3 + r() * 5) * k; g.fillStyle = 'rgba(244,239,226,.75)'; g.beginPath(); for (let q = 0; q < 10; q++) { const an = q * Math.PI / 5 - Math.PI / 2, rr = q % 2 ? s * .42 : s; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.fill(); }
+    g.fillStyle = '#111'; g.font = `700 ${15 * k}px ${GROT}`; g.textAlign = 'center'; g.fillText('SPECIAL WHEN LIT', w * .46, h * .465); g.fillText('SHOOT AGAIN', w * .46, h * .79);
   });
 }
-function backbox(t, img) {
-  return paint(768, 760, (g, w, h) => {
-    const sp = 520; g.fillStyle = '#050506'; g.fillRect(0, 0, w, h);
-    if (img) cover(g, img, 18, 18, w - 36, sp - 30); else { g.fillStyle = t.body; g.fillRect(18, 18, w - 36, sp - 30); }
-    drawLogo(g, t.title, { x: 60, y: 30, w: w - 120, h: 150 }, t.voice);
-    g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(18, 18, w - 36, sp - 30);
-    g.font = `700 11px ${GROT}`; g.fillStyle = '#e9e4d2'; g.textAlign = 'right'; g.fillText(`\u00a9 ${t.year} MIDNITE MFG. CO.  ALL RIGHTS RESERVED`, w - 30, sp - 22);
-    // the speaker panel: two grilles and the dot-matrix display
-    g.fillStyle = '#0b0b0d'; g.fillRect(0, sp, w, h - sp);
-    for (const cx of [96, w - 96]) for (let y = -62; y <= 62; y += 9) for (let x = -62; x <= 62; x += 9) if (x * x + y * y < 62 * 62) { g.fillStyle = '#2a2a2f'; g.beginPath(); g.arc(cx + x, sp + 120 + y, 2.6, 0, 7); g.fill(); }
-    const dx = 200, dy = sp + 62, dw = w - 400, dh = 116; g.fillStyle = '#120600'; g.fillRect(dx, dy, dw, dh);
-    const d = paint(92, 29, (q) => { tileText(q, t.dmd, 46, 3, '#fff', 'bold', 1, 'center'); tileText(q, 'CREDITS 0', 46, 16, '#fff', 'plain', 1, 'center'); }), px = d.getContext('2d').getImageData(0, 0, 92, 29).data;
-    for (let y = 0; y < 29; y++) for (let x = 0; x < 92; x++) { g.fillStyle = px[(y * 92 + x) * 4 + 3] > 90 ? '#ff8a1a' : '#3a1600'; g.beginPath(); g.arc(dx + 2 + x * 4, dy + 2 + y * 4, 1.5, 0, 7); g.fill(); }
+function backglass(t, img) {
+  return paint(768, 548, (g, w, h) => {
+    g.fillStyle = t.body; g.fillRect(0, 0, w, h); if (img) cover(g, img, 0, 0, w, h);
+    drawLogo(g, t.title, { x: 50, y: 16, w: w - 100, h: 160 }, t.voice);
+    g.font = `700 11px ${GROT}`; g.fillStyle = '#e9e4d2'; g.textAlign = 'right'; g.fillText(`\u00a9 ${t.year} MIDNITE MFG. CO.  ALL RIGHTS RESERVED`, w - 14, h - 10);
+  });
+}
+function display(t) { // the dot-matrix score display: orange gas-plasma dots
+  return paint(372, 104, (g, w, h) => {
+    g.fillStyle = '#120600'; g.fillRect(0, 0, w, h);
+    const d = paint(92, 25, (q) => { tileText(q, t.dmd, 46, 2, '#fff', 'bold', 1, 'center'); tileText(q, 'CREDITS 0', 46, 14, '#fff', 'plain', 1, 'center'); }), px = d.getContext('2d').getImageData(0, 0, 92, 25).data;
+    for (let y = 0; y < 25; y++) for (let x = 0; x < 92; x++) { g.fillStyle = px[(y * 92 + x) * 4 + 3] > 90 ? '#ff8a1a' : '#3a1600'; g.beginPath(); g.arc(4 + x * 4, 4 + y * 4, 1.5, 0, 7); g.fill(); }
   });
 }
 function stencil(t, w, h) { // cabinet sides: two-colour sprayed stencils on a flat ground
@@ -72,19 +73,26 @@ function stencil(t, w, h) { // cabinet sides: two-colour sprayed stencils on a f
     for (let i = 0; i < 7; i++) { const x = r() * w, y = r() * h * .5, s = 8 + r() * 16; g.fillStyle = t.ink[i % 2]; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? s * .42 : s; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }
   });
 }
+// The table itself is built in Blender (tools/arcade/models/pinball.py): cabinet, legs, rails,
+// the parts on the playfield, the backbox. Here it gets its pictures and its colours.
 export function buildPinball(i, tex, img) {
-  const t = TABLES[i % TABLES.length], grp = new THREE.Group(), tilt = .105, body = new THREE.Group(); body.rotation.x = tilt; body.position.y = .8; grp.add(body);
-  const side = new THREE.MeshStandardMaterial({ map: toTexture(stencil(t, 512, 160)), roughness: .6 }), plain = std(t.body, .6);
-  const front = new THREE.MeshStandardMaterial({ map: toTexture(paint(256, 180, (g, w, h) => { g.fillStyle = t.body; g.fillRect(0, 0, w, h); if (tex.coindoor && tex.coindoor.image) g.drawImage(tex.coindoor.image, 68, 30, 120, 132); g.fillStyle = '#f0c22a'; g.beginPath(); g.arc(34, 46, 13, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke(); })), roughness: .6 });
-  body.add(box(.58, .36, 1.32, [side, side, black, black, front, plain], 0, -.03, 0));
-  const pf = lamp(playfield(t), .7), field = flat(.5, 1.22, pf, 0, .178, 0); field.rotation.x = -Math.PI / 2; const gl = flat(.52, 1.26, glass, 0, .205, 0); gl.rotation.x = -Math.PI / 2;
-  body.add(box(.5, .02, 1.22, black, 0, .165, 0), field, gl, box(.6, .035, .06, chrome, 0, .21, .66), box(.035, .03, 1.3, chrome, -.275, .21, 0), box(.035, .03, 1.3, chrome, .275, .21, 0), cyl(.012, .1, chrome, .22, -.05, .7).rotateX(Math.PI / 2), cyl(.022, .03, black, .22, -.05, .75).rotateX(Math.PI / 2));
-  for (const [x, z, hh] of [[-.27, .6, .62], [.27, .6, .62], [-.27, -.6, .76], [.27, -.6, .76]]) grp.add(box(.04, hh, .04, chrome, x, hh / 2, z), cyl(.028, .015, black, x, .008, z));
-  const bb = lamp(backbox(t, img), .88);
-  grp.add(box(.4, .14, .2, plain, 0, 1.1, -.54), box(.72, .72, .22, [plain, plain, plain, plain, bb, plain], 0, 1.52, -.55), box(.76, .03, .26, black, 0, 1.895, -.55));
-  grp.userData.size = { w: .76, front: .78, back: .68 };
-  return { group: grp, setArt(im) { bb.map = toTexture(backbox(t, im)); bb.needsUpdate = true; }, art: t.art,
-    lights: [{ group: grp, at: [0, 1.56, -.43], n: [0, 0, 1], u: [.34, 0, 0], v: [0, .3, 0], mat: bb, k: 60 }, { group: grp, at: [0, 1.02, 0], n: [0, 1, 0], u: [.24, 0, 0], v: [0, 0, .58], mat: pf, k: 22 }] };
+  const t = TABLES[i % TABLES.length], grp = new THREE.Group();
+  const upright = c => { const x = toTexture(c); x.flipY = false; return x; }; // a model exported from Blender reads its pictures top-down
+  const bb = lamp(backglass(t, img), .9), dmd = lamp(display(t), 1), pfTex = upright(playfield(t)); bb.map.flipY = dmd.map.flipY = false;
+  const pf = new THREE.MeshStandardMaterial({ map: pfTex, roughness: .28, emissive: '#ffffff', emissiveMap: pfTex, emissiveIntensity: .3 });
+  const side = new THREE.MeshStandardMaterial({ map: upright(stencil(t, 512, 160)), roughness: .5 });
+  const lit = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+  const swap = { art_backglass: bb, art_dmd: dmd, art_playfield: pf, art_sideL: side, art_sideR: side, glass, lamp_red: lit('#ff3018'), lamp_start: lit('#ffd870') };
+  const tint = { tint_body: t.body, tint_cap: t.ink[1], tint_plastic: t.ink[0] }, made = {};
+  if (tex.models && tex.models.pinball) {
+    const m = tex.models.pinball.clone(true);
+    m.traverse(o => { if (!o.isMesh) return; const n = o.material.name;
+      if (swap[n]) o.material = swap[n];
+      else if (tint[n]) { made[n] = made[n] || Object.assign(o.material.clone(), { name: n }); made[n].color.set(tint[n]); o.material = made[n]; } });
+    grp.add(m);
+  }
+  return { group: grp, setArt(im) { bb.map = upright(backglass(t, im)); bb.needsUpdate = true; }, art: t.art,
+    lights: [{ group: grp, at: [0, 1.6, -.42], n: [0, 0, 1], u: [.33, 0, 0], v: [0, .25, 0], mat: bb, k: 60 }, { group: grp, at: [0, 1.0, 0], n: [0, 1, 0], u: [.24, 0, 0], v: [0, 0, .58], mat: pf, k: 14 }] };
 }
 
 // ---------- hoops: a caged lane, a ramp that rolls the balls back, a scoreboard over the hoop ----------
