@@ -62,10 +62,10 @@ void main() {
 
 // the photograph, cropped to whatever part of it the window shows
 const PLATE_FS = /* glsl */`
-uniform sampler2D tOff, tOn, tGate, tGateOpen;
+uniform sampler2D tOff, tOn, tGate, tGateOpen, tFilm;
 uniform vec4 uRect, uGateRect;   // the part of the plate in view (u0, v0, du, dv; v from the top); where the close-up sits in the wide plate
 uniform vec2 uRes;
-uniform float uPower, uGate, uDim, uHasOn, uLid;
+uniform float uPower, uGate, uDim, uHasOn, uLid, uFilm;
 void main() {
   vec2 s = gl_FragCoord.xy / uRes;
   vec2 uv = vec2(uRect.x + s.x * uRect.z, uRect.y + (1. - s.y) * uRect.w);
@@ -77,6 +77,7 @@ void main() {
     vec2 g = (uv - uGateRect.xy) / uGateRect.zw + .5;
     vec2 e = smoothstep(vec2(0.), vec2(.06), g) * smoothstep(vec2(0.), vec2(.06), 1. - g);
     vec3 close = mix(texture2D(tGate, vec2(g.x, 1. - g.y)).rgb, texture2D(tGateOpen, vec2(g.x, 1. - g.y)).rgb, uLid);
+    if (uFilm > .5) { vec3 f = texture2D(tFilm, vec2(g.x, 1. - g.y)).rgb; close = mix(f / 12.92, pow((f + .055) / 1.055, vec3(2.4)), step(.04045, f)); }   // a film's colours arrive still encoded; the stills' do not
     col = mix(col, close, uGate * mix(e.x * e.y, 1., smoothstep(.85, 1., uGate)) * step(0., min(g.x, g.y)) * step(max(g.x, g.y), 1.));
   }
   vec2 q = s - .5;
@@ -100,7 +101,7 @@ export async function createStage(canvas, { phone, calm }) {
 
   // ---- the plate ----
   const plateU = {
-    tOff: { value: black }, tOn: { value: black }, tGate: { value: black }, tGateOpen: { value: black }, uLid: { value: 0 }, uHasOn: { value: 0 },
+    tOff: { value: black }, tOn: { value: black }, tGate: { value: black }, tGateOpen: { value: black }, tFilm: { value: black }, uFilm: { value: 0 }, uLid: { value: 0 }, uHasOn: { value: 0 },
     uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uGateRect: { value: new THREE.Vector4(0.5, 0.5, 1, 1) }, uRes: { value: new THREE.Vector2(1, 1) },
     uPower: { value: 0 }, uGate: { value: 0 }, uDim: { value: 0 },
   };
@@ -206,8 +207,61 @@ export async function createStage(canvas, { phone, calm }) {
     return usePlate(name);
   }
 
+  // ---- the stereo's films ----
+  // A disc going into the player, and coming out, are short films of the close-up. Each
+  // begins and ends on exactly the still it replaces, so the picture can cut to the film
+  // and back without a seam. One <video> per film, made ahead of time and kept.
+  const films = new Map();
+  let film = null;
+  function prepFilm(name) {
+    const base = P.film?.[name];
+    if (!base || calm) return null;
+    if (!films.has(base)) {
+      const v = document.createElement('video');
+      v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+      const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false;
+      const f = { v, tex, broken: false, ready: null };
+      const ext = v.canPlayType('video/mp4; codecs="avc1.640028"') ? 'mp4' : v.canPlayType('video/webm; codecs="vp9"') ? 'webm' : null;
+      // fetched whole and played from memory: a film this short is about a megabyte, and it then plays
+      // the same everywhere, including on hosts and browsers that disagree about serving a file in parts
+      f.ready = !ext ? Promise.resolve(false) : fetch(new URL('../' + base + '.' + ext, import.meta.url))
+        .then(r => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
+        .then(b => new Promise(res => { v.addEventListener('loadeddata', () => res(true), { once: true }); v.addEventListener('error', () => res(false), { once: true }); v.src = URL.createObjectURL(b); v.load(); }))
+        .catch(() => false);
+      f.ready.then(ok => { f.broken = !ok; });
+      films.set(base, f);
+    }
+    return films.get(base);
+  }
+  // resolves true once the film has run to its end, false if it could not be shown at all
+  async function playFilm(name, { rate = 1, cues = [] } = {}) {
+    const f = prepFilm(name);
+    if (!f) return false;
+    const ok = await Promise.race([f.ready, new Promise(r => setTimeout(() => r(false), 7000))]);   // not worth a long wait: the lid can simply shut
+    if (!ok || f.broken) return false;
+    return new Promise(res => {
+      const { v } = f;
+      let over = false;
+      const end = ok => { if (over) return; over = true; clearTimeout(guard); v.removeEventListener('ended', done); res(ok); };
+      const done = () => end(true);
+      const guard = setTimeout(() => end(!!film?.shown), 14000);
+      v.addEventListener('ended', done);
+      try { v.currentTime = 0; } catch {}
+      v.playbackRate = rate;
+      film = { f, cues: cues.slice().sort((a, b) => a[0] - b[0]), shown: false };
+      v.play().catch(() => { film = null; end(false); });
+    });
+  }
+  // back to the still (whoever played the film has set the lid to match its last frame)
+  function endFilm() { if (film) { film.f.v.pause(); film = null; } plateU.uFilm.value = 0; plateU.tFilm.value = black; }
+
   function frame(dt, time, draw = true) {
     const ease = k => 1 - Math.exp(-k * dt);
+    if (film) {
+      const v = film.f.v;
+      if (!film.shown && v.readyState >= 2 && v.currentTime > 0) { film.shown = true; plateU.tFilm.value = film.f.tex; plateU.uFilm.value = 1; }
+      while (film.cues.length && v.currentTime >= film.cues[0][0]) film.cues.shift()[1]();
+    }
     rig.gate += (rig.gateTo - rig.gate) * ease(calm ? 40 : 1.7);
     rig.close += (rig.closeTo - rig.close) * ease(2.5);
     lid += (lidTo - lid) * ease(calm ? 40 : 7); plateU.uLid.value = lid;
@@ -266,5 +320,6 @@ export async function createStage(canvas, { phone, calm }) {
     get portrait() { return portrait; }, get plate() { return P; }, get rect() { return rect; },
     setPower(v, now) { powerTo = v; if (now) power = v; }, get power() { return power; },
     setLid(open, now) { lidTo = open ? 1 : 0; if (now) lid = lidTo; },
+    prepFilm, playFilm, endFilm, get filming() { return !!film; },
   };
 }

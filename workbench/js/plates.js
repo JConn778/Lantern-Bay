@@ -7,6 +7,8 @@ export const PLATES = {
   wide: {
     aspect: 16 / 9,
     off: 'plates/bench-wide-off.jpg', on: 'plates/bench-wide-on.jpg', gate: 'plates/gate-wide.jpg', gateOpen: 'plates/gate-wide-open.jpg',
+    // a disc going in, and the same film backwards for it coming out; when in it the disc seats and the lid shuts, and how long it runs
+    film: { in: 'plates/disc-in-wide', out: 'plates/disc-out-wide', seat: 3.2, shut: 5.1, len: 6.04 },
     cam: { pos: [0, 5.4875, 10.6817], look: [0, 0, -1.3111], fov: 52 },
     table: [10.4, 7.2634],
     safe: [0.13, 0.87, 0.17, 0.8],
@@ -29,6 +31,7 @@ export const PLATES = {
   tall: {
     aspect: 9 / 16,
     off: 'plates/bench-tall-off.jpg', on: 'plates/bench-tall-on.jpg', gate: 'plates/gate-tall.jpg', gateOpen: 'plates/gate-tall-open.jpg',
+    film: { in: 'plates/disc-in-tall', out: 'plates/disc-out-tall', seat: 3.0, shut: 4.9, len: 6.04 },
     cam: { pos: [0, 16.7044, 10.4352], look: [0, 0, -0.0315], fov: 50 },
     table: [6.2, 11.4709],
     safe: [0.12, 0.88, 0.14, 0.86],

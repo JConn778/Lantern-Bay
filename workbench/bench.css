@@ -99,14 +99,12 @@ html:not(.is-booting) .boot { opacity: 0; pointer-events: none; }
 
 .hands-note { position: fixed; z-index: 9; left: 50%; top: 64px; transform: translateX(-50%); max-width: min(92vw, 560px); padding: 9px 14px; font-weight: 500; font-size: 14px; text-align: center; color: var(--hot); background: var(--glass); border: 1px solid var(--line-soft); }
 
-/* ---- laid over the photograph: the stereo's display, the disc in the air ---- */
+/* ---- laid over the photograph: the stereo's display, the discs in the wallet on the tool chest ---- */
 .gate-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
 .gate-layer > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .lcd { width: 200px; height: 96px; display: grid; place-content: center; text-align: center; font: 600 30px/1.05 var(--readout); letter-spacing: 0.04em; color: #1c260f; background: rgba(10, 14, 8, 0.25); }
 .lcd span { display: block; white-space: nowrap; }
 .lcd.is-lit { background: radial-gradient(ellipse at 50% 40%, #c9f56e, #94c93e 80%); box-shadow: 0 0 26px 6px rgba(170, 235, 80, 0.5); }
-.cd { transform-origin: 50% 50%; border-radius: 50%; filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.6)) brightness(0.92); }
-.cd[hidden] { display: none; }
 .chest-disc { transform-origin: 50% 50%; border-radius: 50%; mix-blend-mode: multiply; filter: brightness(1.2) saturate(0.95); }
 .wallet-glow { transform-origin: 50% 50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 150, 0.2), transparent 65%); transition: opacity .25s; mix-blend-mode: screen; }
 
@@ -125,46 +123,53 @@ html:not(.is-booting) .boot { opacity: 0; pointer-events: none; }
 @keyframes wallet-in { from { transform: translateY(26px) scale(.96); opacity: 0; } }
 .wallet-head, .wallet-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
 .wallet-head h2 { font: 600 20px/1 var(--readout); color: #e9e4da; }
-.wallet-foot span { font-weight: 500; font-size: 14px; color: #c9c4b8; text-align: center; min-height: 1.4em; }
+.wallet-foot span { flex: 1; min-width: 0; font-weight: 500; font-size: 14px; color: #c9c4b8; text-align: center; min-height: 1.4em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wallet-foot button { white-space: nowrap; flex: none; }
 .wallet-foot button[disabled] { opacity: 0.35; cursor: default; }
-/* the wallet is a photograph; the covers are slid into its sleeves */
-.wallet-view { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0d0e; perspective: 2400px; }
-.wallet-spread { position: absolute; inset: 0; background: url("plates/wallet.jpg") center / cover; transform-style: preserve-3d; }
-/* a page turning: one leaf of the photographed wallet, with its discs, coming over on the spine */
-.leaf { position: absolute; top: 16.7%; width: 30.7%; height: 67.3%; transform-style: preserve-3d; z-index: 5; pointer-events: none; }
-.leaf-fwd { left: 50.3%; transform-origin: 0 50%; animation: leaf-fwd .85s cubic-bezier(.42, .02, .3, 1) forwards; }
-.leaf-back { left: 19%; transform-origin: 100% 50%; animation: leaf-back .85s cubic-bezier(.42, .02, .3, 1) forwards; }
-@keyframes leaf-fwd { 50% { transform: rotateY(-90deg) skewY(-3deg); } to { transform: rotateY(-180deg); } }
-@keyframes leaf-back { 50% { transform: rotateY(90deg) skewY(3deg); } to { transform: rotateY(180deg); } }
-.leaf-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; border-radius: 3px; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5); }
-.leaf-rear { transform: rotateY(180deg); }
-.leaf-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 55%, rgba(255, 255, 255, 0.16)); animation: leaf-shade .85s ease-in-out forwards; }
-@keyframes leaf-shade { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-/* each face is a window onto the whole wallet picture, moved so its own page shows */
-.leaf-inner { position: absolute; top: -24.8%; width: 325.7%; height: 148.6%; background: url("plates/wallet.jpg") center / cover; }
-.leaf-inner.of-left { left: -61.9%; }
-.leaf-inner.of-right { left: -163.8%; }
-.swing-out-fwd .wallet-spread { animation: swing-out-fwd .26s ease-in forwards; }
-.swing-in-fwd .wallet-spread { animation: swing-in-fwd .28s ease-out; }
-.swing-out-back .wallet-spread { animation: swing-out-back .26s ease-in forwards; }
-.swing-in-back .wallet-spread { animation: swing-in-back .28s ease-out; }
-@keyframes swing-out-fwd { to { rotate: y -82deg; filter: brightness(0.35); } }
-@keyframes swing-in-fwd { from { rotate: y 82deg; filter: brightness(0.35); } }
-@keyframes swing-out-back { to { rotate: y 82deg; filter: brightness(0.35); } }
-@keyframes swing-in-back { from { rotate: y -82deg; filter: brightness(0.35); } }
-.sleeve { position: absolute; left: calc(var(--x) - 12.5%); top: calc(var(--y) - 16.67%); width: 25%; aspect-ratio: 1; padding: 0; clip-path: none; border: 0; border-radius: 50%; background: none; cursor: pointer;
-  transform: rotate(var(--tilt, 0deg)); transition: transform .22s var(--out), filter .22s; filter: brightness(0.9); }
-.sleeve:hover, .sleeve:focus-visible { transform: translateY(-3%) scale(1.05) rotate(0deg); filter: none; z-index: 2; }
-/* a wallet holds discs, not booklets: each cover is the print on a disc, with the hole through its middle */
-.sleeve img, .sleeve .burned { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 3px 9px rgba(0, 0, 0, 0.45); }
-.sleeve img { object-fit: cover; -webkit-mask: radial-gradient(circle, transparent 0 6.2%, #000 6.8%); mask: radial-gradient(circle, transparent 0 6.2%, #000 6.8%); }
-.sleeve img.burnt { -webkit-mask: none; mask: none; }
-/* the plastic over it: the same patch of the photograph laid back on top, so its creases cross the disc */
-.sleeve::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: url("plates/wallet.jpg") var(--bx) var(--by) / 400% auto; mix-blend-mode: multiply; opacity: 0.85; pointer-events: none; transition: opacity .22s; }
-.sleeve::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 50%; background: linear-gradient(118deg, rgba(255, 255, 255, 0.34), transparent 34%, transparent 62%, rgba(255, 255, 255, 0.16)); pointer-events: none; transition: opacity .22s; }
-.sleeve:hover::after, .sleeve:focus-visible::after { opacity: 0.25; }
-.sleeve:hover::before, .sleeve:focus-visible::before { opacity: 0.3; }
-.sleeve .burned { background: radial-gradient(circle, #17181b 0 7%, #dfe3e8 7.5% 13%, transparent 13.5%), conic-gradient(from 20deg, #d9dde2, #aab1ba, #eef1f4, #b9c4d4, #d8cfe0, #c3ccd0, #d9dde2); }
+/* The wallet is a photograph; the discs are slid into its sleeves and its pages turn (js/wallet.js).
+   Everything in it is placed in fractions of the photograph, so it can be any size, or lie on its side. */
+.wallet-view { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0d0e; perspective: 2300px; }
+.wallet-spread { position: absolute; left: 50%; top: 50%; width: 100%; aspect-ratio: 4 / 3; transform: translate(-50%, -50%); background: url("plates/wallet.jpg") center / 100% 100%;
+  transform-style: preserve-3d; touch-action: none; user-select: none; -webkit-user-select: none; --up: 0deg; --glare: 24deg; }
+/* a page: its own piece of the photograph, and the two discs in it */
+.pg, .cast { position: absolute; top: 16.7%; width: 31%; height: 67.3%; pointer-events: none; }
+.pg-l, .cast-l { left: 19%; }
+.pg-r, .cast-r { left: 50%; }
+.pg { isolation: isolate; }
+.pgc { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); background: url("plates/wallet.jpg") var(--bgx) 51.07% / 322.58% 148.59%; }
+.pgc.of-l { --bgx: 27.53%; }
+.pgc.of-r { --bgx: 72.46%; }
+/* the sleeve's plastic lies over each disc: the same patch of the photograph laid back on top, so its creases cross the print */
+.pgc::after { content: ""; position: absolute; inset: 0; z-index: 1; background: inherit; mix-blend-mode: multiply; opacity: 0.72; pointer-events: none;
+  -webkit-mask: radial-gradient(circle calc(var(--pw) * 0.4) at 50% 24.7%, #000 98.5%, transparent), radial-gradient(circle calc(var(--pw) * 0.4) at 50% 75.2%, #000 98.5%, transparent);
+  mask: radial-gradient(circle calc(var(--pw) * 0.4) at 50% 24.7%, #000 98.5%, transparent), radial-gradient(circle calc(var(--pw) * 0.4) at 50% 75.2%, #000 98.5%, transparent); }
+.disc { position: absolute; left: 50%; width: 80.65%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transition: transform .3s var(--out), filter .3s; }
+.disc.k0 { top: 24.7%; }
+.disc.k1 { top: 75.2%; }
+.disc img { display: block; width: 100%; height: 100%; rotate: calc(var(--up) + var(--tilt, 0deg)); }
+/* the lamp on the lacquer: two bands of light that swing round the disc as the hand over it moves */
+.disc i { position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen; pointer-events: none;
+  background: conic-gradient(from var(--glare), transparent 0 5%, rgba(255, 255, 255, 0.36) 10%, transparent 16% 48%, rgba(190, 225, 255, 0.2) 54%, rgba(255, 226, 190, 0.16) 57%, transparent 63%);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 25%, #000 26% 99%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 25%, #000 26% 99%, transparent 100%); }
+/* pointed at, a disc rides up out of its sleeve and clear of the plastic; chosen, it comes all the way out */
+.disc.is-up { z-index: 2; transform: translateY(-9%) scale(1.04); filter: drop-shadow(0 9px 10px rgba(0, 0, 0, 0.55)); }
+.disc.is-out { z-index: 2; transform: translateY(-62%) scale(1.16) rotate(-14deg); filter: drop-shadow(0 22px 20px rgba(0, 0, 0, 0.6)); transition: transform .43s cubic-bezier(.3, .1, .2, 1), filter .43s; }
+/* the leaf in the air: strips hinged one to the next, each printed on both sides */
+.leaf { position: absolute; left: 50%; top: 16.7%; width: 0; height: 67.3%; z-index: 3; transform-style: preserve-3d; pointer-events: none; }
+.leaf[hidden] { display: none; }
+.st { position: absolute; top: 0; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; --sh: 0; --gl: 0; }
+.face { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face.b { transform-origin: 50% 50%; }
+.face::before { content: ""; position: absolute; inset: 0; z-index: 3; background: #000; opacity: var(--sh); }
+.face::after { content: ""; position: absolute; inset: 0; z-index: 4; background: #fff; opacity: var(--gl); mix-blend-mode: screen; }
+.cast { z-index: 2; opacity: 0; }
+.cast-r { background: linear-gradient(90deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.2) 60%, transparent); }
+.cast-l { background: linear-gradient(270deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.2) 60%, transparent); }
+/* what is tapped: one round target over each sleeve, always in the same four places */
+.sleeve { position: absolute; left: calc(var(--x) - 12.5%); top: calc(var(--y) - 16.67%); z-index: 4; width: 25%; aspect-ratio: 1; padding: 0; clip-path: none; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: none; }
+.sleeve:hover { background: none; }
+.sleeve:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
 /* ---- no WebGL: the list is the page ---- */
 .no-gl body { overflow: auto; }
@@ -176,10 +181,10 @@ html:not(.is-booting) .boot { opacity: 0; pointer-events: none; }
 
 /* ---- narrow screens: the readout sits under the bench ---- */
 @media (max-width: 860px) {
-  .wallet { width: min(96vw, calc((96vh - 130px) * 2 / 3)); }
-  .wallet-view { aspect-ratio: 2 / 3; }
-  .wallet-spread { inset: 0 auto 0 0; width: 200%; transform-origin: 25% 50%; }
-  .wallet-spread.is-right { translate: -50% 0; transform-origin: 75% 50%; }
+  /* the wallet lies on its side: one page above the spine, one below, and a page turns up and over */
+  .wallet { width: min(96vw, calc((96vh - 130px) * 3 / 4)); }
+  .wallet-view { aspect-ratio: 3 / 4; }
+  .wallet-spread { width: 133.334%; transform: translate(-50%, -50%) rotate(90deg); --up: -90deg; }
   .mark { font-size: 18px; }
   .tool { font-size: 13px; padding: 9px 10px 8px; }
   .card { right: 10px; left: 10px; top: auto; bottom: 10px; width: auto; transform: none; padding: 16px 16px 14px; max-height: 46vh; overflow-y: auto; }
@@ -196,6 +201,6 @@ html:not(.is-booting) .boot { opacity: 0; pointer-events: none; }
   .bin { top: 112px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, .index, .wallet[open], .leaf, .wallet-spread { animation: none !important; }
+  .card, .index, .wallet[open] { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
 }

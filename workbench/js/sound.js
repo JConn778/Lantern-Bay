@@ -1,7 +1,8 @@
-// The bench's sounds, all made here with oscillators and filtered noise: nothing is
-// sampled. Off until the visitor turns it on.
+// The bench's own sounds, all made here with oscillators and filtered noise: clicks,
+// slides and the room's hum. There is no music in here; the only music is the record.
+// Off until the visitor turns it on.
 export function createSound() {
-  let ctx = null, master = null, hum = null, noiseBuf = null, on = false, slide = null;
+  let ctx = null, master = null, hum = null, noiseBuf = null, on = false, slide = null, quiet = false;
 
   function start() {
     if (ctx) return;
@@ -12,7 +13,7 @@ export function createSound() {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
     // the room tone: two low voices a hair apart, breathing slowly
-    hum = ctx.createGain(); hum.gain.value = 0.05; hum.connect(master);
+    hum = ctx.createGain(); hum.gain.value = quiet ? 0 : 0.05; hum.connect(master);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.connect(hum);
     for (const f of [55, 55.4, 110.3]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); }
     const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 60; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
@@ -43,26 +44,6 @@ export function createSound() {
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
 
-  // A few bars of nothing in particular, loud: fifths through a clipped amp and a kick.
-  // Written for the bench; it is not anybody's song.
-  function riff() {
-    if (!on) return;
-    const t0 = ctx.currentTime + 0.05, drive = ctx.createWaveShaper(), out = ctx.createGain(), lp = ctx.createBiquadFilter();
-    const curve = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; curve[i] = Math.tanh(x * 9); }
-    drive.curve = curve; lp.type = 'lowpass'; lp.frequency.value = 3200; out.gain.value = 0.11;
-    drive.connect(lp); lp.connect(out); out.connect(master);
-    const hit = (f, at, len) => {
-      for (const k of [1, 1.498, 2]) {
-        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = f * k * (1 + (Math.random() - 0.5) * 0.004);
-        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(0.5, t0 + at + 0.012); g.gain.setValueAtTime(0.5, t0 + at + len * 0.7); g.gain.linearRampToValueAtTime(0, t0 + at + len);
-        o.connect(g); g.connect(drive); o.start(t0 + at); o.stop(t0 + at + len + 0.05);
-      }
-    };
-    const G = 98, B = 0.34;
-    [[G, 0, 0.3], [G, B * 1.5, 0.14], [G * 1.189, B * 2, 0.3], [G * 1.335, B * 3, 0.3], [G, B * 4, 0.3], [G, B * 5.5, 0.14], [G * 0.891, B * 6, 0.3], [G, B * 7, 1.3]].forEach(h => hit(...h));
-    for (let i = 0; i < 8; i++) { tone('sine', 150, 42, 0.16, 0.5, 0.05 + i * B); if (i % 2) noise(1800, 900, 0.12, 0.12, 0.8, 0.05 + i * B); }
-  }
-
   const play = {
     hover: () => tone('sine', 2100, 2500, 0.05, 0.035),
     grab: () => { tone('triangle', 420, 900, 0.09, 0.09); tone('sine', 1800, 2600, 0.06, 0.04, 0.02); },
@@ -81,8 +62,10 @@ export function createSound() {
     clunk: () => { noise(900, 200, 0.07, 0.16, 0.7); tone('square', 140, 70, 0.06, 0.08); },
     whirr: () => { tone('sawtooth', 60, 420, 1.1, 0.025); noise(1800, 5200, 1.1, 0.02, 2); },
     wrong: () => { tone('square', 196, 185, 0.16, 0.05); tone('square', 147, 139, 0.3, 0.05, 0.18); },
-    riff: () => riff(),
-    power: () => { tone('sawtooth', 40, 220, 1.6, 0.07); noise(200, 6000, 1.8, 0.06, 0.7); [330, 495, 660, 990].forEach((f, i) => tone('sine', f, f, 0.9, 0.04, 0.5 + i * 0.16)); },
+    seat: () => { tone('square', 1900, 900, 0.018, 0.05); noise(2600, 1400, 0.035, 0.09, 1.2); },      // a disc pressed home on the spindle
+    // the wallet: a plastic page going over, and a disc drawn out of its sleeve
+    flip: () => { noise(900, 4200, 0.3, 0.05, 0.7); noise(3200, 1400, 0.12, 0.04, 1.1, 0.26); },
+    slip: () => noise(2400, 6200, 0.22, 0.05, 1.6),
     down: () => { tone('sawtooth', 220, 30, 1.2, 0.07); noise(5000, 150, 1.1, 0.05, 0.7); },
   };
 
@@ -93,7 +76,10 @@ export function createSound() {
       on = v;
       if (ctx) { if (v) ctx.resume(); master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(v ? 0.9 : 0, ctx.currentTime + 0.4); }
     },
+    prime() { start(); ctx.resume(); },   // from a tap, so the sound can come on later without one
     play(name) { if (on && play[name]) play[name](); },
+    // while the record plays, the room's hum gets out of its way
+    hush(v) { quiet = v; if (hum) hum.gain.setTargetAtTime(v ? 0 : 0.05, ctx.currentTime, 0.3); },
     slide(speed) { // call every frame with the fastest moving hologram's speed
       if (!on || !slide) return;
       const k = Math.min(1, speed / 9);

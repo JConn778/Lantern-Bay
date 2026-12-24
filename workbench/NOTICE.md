@@ -8,8 +8,8 @@
 | Three.js 0.187 (already in the repo) | `../vendor/three.min.js` | MIT (`../vendor/LICENSE-three.txt`) |
 | Public Sans (already in the repo) | `../assets/fonts/` | SIL OFL 1.1 |
 
-The photographs in `plates/` and the hand-lettered discs in `discs/` (those marked
-`"burned"` in `discs.json`) were generated for this page.
+The photographs and films in `plates/` and the hand-lettered discs in `discs/` (those
+marked `"burned"` in `discs.json`) were generated for this page.
 
 The album covers in `discs/` are the property of their respective owners. They are shown
 small, to identify the records in the wallet, and are not licensed for redistribution.
