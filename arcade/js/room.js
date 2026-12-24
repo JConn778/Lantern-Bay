@@ -45,7 +45,7 @@ export function buildRoom(scene, widths, low, tex) {
   const island = { x: 0, z: z0 - (ISL_IN + lenI) / 2, hw: 1.06, hd: (lenI - ISL_IN) / 2 };
 
   const room = new THREE.Group(); scene.add(room);
-  const ticks = [], clickable = [], blocks = [], powered = [], glowing = [];
+  const ticks = [], clickable = [], blocks = [], powered = [], glowing = [], sources = [];
   const shadowTex = toTexture(glow('rgba(0,0,0,1)'));
   const shadow = (x, z, w, d, o = .75) => { if (!low) return; const s = flat(w, d, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: o, depthWrite: false }), x, .006, z); s.rotation.x = -Math.PI / 2; room.add(s); };
   const beams = [];
@@ -63,11 +63,11 @@ export function buildRoom(scene, widths, low, tex) {
   const glowMat = (color, k = 1, dark) => { const m = lit(color, k); glowing.push({ m, on: m.color.clone(), dark }); return m; };
 
   // ----- floor and ceiling -----
-  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.15, L / 1.15), normalMap: tiled(tex.n.carpet, W / 1.15, L / 1.15), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1 })); floor.rotation.x = -Math.PI / 2; room.add(floor);
-  const ceil = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, W / 1.22, L / 1.22), normalMap: tiled(tex.n.mallceil, W / 1.22, L / 1.22), color: '#232327', roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; room.add(ceil);
+  const floor = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.carpet, W / 1.15, L / 1.15), normalMap: tiled(tex.n.carpet, W / 1.15, L / 1.15), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.userData.lm = 'floor'; room.add(floor);
+  const ceil = flat(W, L, new THREE.MeshStandardMaterial({ map: tiled(tex.mallceil, W / 1.22, L / 1.22), normalMap: tiled(tex.n.mallceil, W / 1.22, L / 1.22), color: '#232327', roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = H; ceil.userData.lm = 'ceil'; room.add(ceil);
   const dark = std('#0c0c0e', .55), steel = std('#3a3a40', .5, { metalness: .6 });
   for (const [x, z] of [[1.83, zFront - 4.3], [-1.83, zBack + 5.5]]) room.add(box(.58, .02, .58, std('#19191c', .5, { metalness: .5 }), x, H - .011, z)); // air returns
-  for (const [x, z] of [[0, zFront - 6.1], [0, zBack + 3.05]]) room.add(box(.59, .015, 1.2, std('#2c2c30', .85), x, H - .008, z)); // the old fluorescent troffers, switched off
+  for (const [x, z] of [[0, zFront - 6.1], [0, zBack + 3.05]]) room.add(box(.59, .015, 1.2, std('#77776f', .45), x, H - .008, z)); // the old fluorescent troffers, switched off
 
   // track lighting: two runs of black cans down the aisle
   const TRACK_X = AISLE, mouth = glowMat('#ffe6bd', 1.05);
@@ -77,24 +77,25 @@ export function buildRoom(scene, widths, low, tex) {
       const can = cyl(.06, .15, dark, sx * TRACK_X, H - .12, z, .046, 14); can.rotation.z = sx * .22; can.rotation.x = (k % 3 - 1) * .12;
       const m = new THREE.Mesh(new THREE.CircleGeometry(.05, 14), mouth); m.rotation.x = Math.PI / 2; m.position.y = -.076; can.add(m);
       room.add(can, box(.02, .05, .02, dark, sx * TRACK_X, H - .035, z));
-      if (k % 2 === 0) { const s = lamp(new THREE.SpotLight('#ffdcae', 36, 8, .9, .9, 1.4), sx * TRACK_X, H - .2, z); s.target.position.set(sx * (TRACK_X + (k % 4 ? .5 : -.5)), 0, z); scene.add(s.target); }
+      if (k % 2 === 0) { const s = lamp(new THREE.SpotLight('#ffdcae', 27, 8, .9, .9, 1.4), sx * TRACK_X, H - .2, z); s.target.position.set(sx * (TRACK_X + (k % 4 ? .5 : -.5)), 0, z); scene.add(s.target); }
     }
   }
 
   // ----- walls: ribbed wall carpet to rail height, paint above, one red stripe with a white pinline -----
   const KH = 1.15, paintMat = std('#1d3684', .82, { normalMap: tiled(tex.n.grain, 34, 12), normalScale: new THREE.Vector2(.12, .12) }), railMat = std('#0f0f12', .5), redMat = std('#c2231c', .75), whiteMat = std('#e4e0d4', .75), baseMat = std('#0a0a0c', .6);
-  function wall(x, z, rotY, x0, x1) {
+  function wall(x, z, rotY, x0, x1, lm) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; room.add(g);
     const seg = x1 - x0, cx = (x0 + x1) / 2;
-    g.add(flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / 1.1, KH / 1.1), normalMap: tiled(tex.n.wallcarpet, seg / 1.1, KH / 1.1), roughness: 1 }), cx, KH / 2, 0), flat(seg, H - KH, paintMat, cx, KH + (H - KH) / 2, 0),
+    const lower = flat(seg, KH, new THREE.MeshStandardMaterial({ map: tiled(tex.wallcarpet, seg / 1.1, KH / 1.1), normalMap: tiled(tex.n.wallcarpet, seg / 1.1, KH / 1.1), roughness: 1 }), cx, KH / 2, 0), upper = flat(seg, H - KH, paintMat, cx, KH + (H - KH) / 2, 0); lower.userData.lm = upper.userData.lm = lm;
+    g.add(lower, upper,
       box(seg, .05, .024, railMat, cx, KH, .012), box(seg, .11, .006, redMat, cx, 2.08, .003), box(seg, .022, .006, whiteMat, cx, 2.19, .003), box(seg, .1, .012, baseMat, cx, .05, .006));
     return g;
   }
   const DW = 3.6, DH = 2.6;
-  wall(-W / 2, 0, Math.PI / 2, -L / 2, L / 2); wall(W / 2, 0, -Math.PI / 2, -L / 2, L / 2);
-  const back = wall(0, zBack, 0, -W / 2, W / 2);
-  wall(0, zFront, Math.PI, DW / 2, W / 2); wall(0, zFront, Math.PI, -W / 2, -DW / 2);
-  const header = flat(DW, H - DH, paintMat, 0, DH + (H - DH) / 2, zFront); header.rotation.y = Math.PI; room.add(header);
+  wall(-W / 2, 0, Math.PI / 2, -L / 2, L / 2, 'wl'); wall(W / 2, 0, -Math.PI / 2, -L / 2, L / 2, 'wr');
+  const back = wall(0, zBack, 0, -W / 2, W / 2, 'wb');
+  wall(0, zFront, Math.PI, DW / 2, W / 2, 'wf'); wall(0, zFront, Math.PI, -W / 2, -DW / 2, 'wf');
+  const header = flat(DW, H - DH, paintMat, 0, DH + (H - DH) / 2, zFront); header.rotation.y = Math.PI; header.userData.lm = 'wf'; room.add(header);
 
   // in the breaks along the walls: a boxed-in pier, or a swing-top bin
   for (const it of house) {
@@ -104,11 +105,10 @@ export function buildRoom(scene, widths, low, tex) {
   }
 
   // ----- the one piece of neon: a single red run along the left wall and across the back -----
-  const neon = glowMat('#ff3a22', 1.25), holder = std('#d8d4c8', .6), nY = H - .3;
-  const tube = (len, x, z, alongZ) => { const g = new THREE.CylinderGeometry(.009, .009, len, 8); alongZ ? g.rotateX(Math.PI / 2) : g.rotateZ(Math.PI / 2); const m = new THREE.Mesh(g, neon); m.position.set(x, nY, z); room.add(m); };
+  const neon = glowMat('#ff3a22', 1.25), neonLight = new THREE.Color('#ff3a22'), holder = std('#d8d4c8', .6), nY = H - .3;
+  const tube = (len, x, z, alongZ) => { const g = new THREE.CylinderGeometry(.009, .009, len, 8); alongZ ? g.rotateX(Math.PI / 2) : g.rotateZ(Math.PI / 2); const m = new THREE.Mesh(g, neon); m.position.set(x, nY, z); room.add(m); for (let k = 0; k < 4; k++) { const off = (k - 1.5) * len / 4; sources.push({ at: alongZ ? [x + .2, nY - .12, z + off] : [x + off, nY - .12, z + .2], n: [0, 0, 0], u: alongZ ? [0, 0, len / 8] : [len / 8, 0, 0], v: [0, .02, 0], color: neonLight, k: 9, house: true }); } };
   for (let z = zFront - .5; z - 2.35 > zBack + .2; z -= 2.4) { tube(2.3, -W / 2 + .05, z - 1.15, true); for (const dz of [.25, 1.15, 2.05]) room.add(box(.05, .014, .014, holder, -W / 2 + .025, nY, z - dz)); }
   for (let x = -W / 2 + .5; x + 2.3 < W / 2; x += 2.4) { tube(2.3, x + 1.15, zBack + .05, false); for (const dx of [.25, 1.15, 2.05]) room.add(box(.014, .014, .05, holder, x + dx, nY, zBack + .025)); }
-  if (!low) for (const z of [zFront - 3, 0, zBack + 3]) lamp(new THREE.PointLight('#ff4a30', 2.4, 5.5, 1.8), -W / 2 + .5, nY - .1, z);
 
   // ----- the shopfront: an open front onto the mall corridor, closed after hours by a rolling grille -----
   const CH = 3.9, CW = 30, CD = 7.4, FRONT = W + 1.4, zC = zFront + .22;
@@ -229,7 +229,7 @@ export function buildRoom(scene, widths, low, tex) {
   for (const [fx, fz] of low ? [[.4, hz + .6]] : [[-3.4, hz + .3], [.4, hz + .6], [2.4, hz - .2]]) { room.add(cyl(.06, .15, dark, fx, H - .1, fz, .046, 14)); const s = lamp(new THREE.SpotLight('#ffdcae', 26, 7, .9, .9, 1.4), fx, H - .2, fz); s.target.position.set(fx, 0, fz); scene.add(s.target); }
 
   // ----- the house's own games -----
-  const stand = (g, x, z, rotY, sw, sd) => { g.group.position.set(x, 0, z); g.group.rotation.y = rotY; room.add(g.group); shadow(x, z, sw, sd, .7); if (g.tick) ticks.push(g.tick); return g; };
+  const stand = (g, x, z, rotY, sw, sd) => { g.group.position.set(x, 0, z); g.group.rotation.y = rotY; room.add(g.group); shadow(x, z, sw, sd, .7); if (g.tick) ticks.push(g.tick); if (g.lights) sources.push(...g.lights); return g; };
   // pinball: a row of three against the left wall
   for (const it of house) if (it.kind === 'pin') { const p = stand(buildPinball(it.k, tex), -W / 2 + .8, it.z, Math.PI / 2, 2.2, 1.3); loadImage(assetUrl(`house/${p.art}.jpg`)).then(im => im && p.setArt(im)); }
   // stop-the-light: the first thing through the door, at the head of the island
@@ -259,7 +259,7 @@ export function buildRoom(scene, widths, low, tex) {
 
   // ----- light. The room is dim, not black: spots, the neon, and the machines themselves.
   // Until the grille is up the house lights are off and only the machines glow. -----
-  scene.add(new THREE.HemisphereLight('#8f93a8', '#17171b', low ? .9 : .55));
+  scene.add(new THREE.HemisphereLight('#8f93a8', '#17171b', low ? .7 : .4));
   let gate = 0, gateGoal = 0, power = -1;
   const off = new THREE.Color('#141114'), black0 = new THREE.Color(0, 0, 0);
   const setPower = p => { if (Math.abs(p - power) < .002) return; power = p; for (const l of powered) l.o.intensity = l.k * p; for (const g of glowing) g.m.color.copy(g.dark ? black0 : off).lerp(g.on, p); for (const b of beams) b.material.uniforms.k.value = .045 * p; };
@@ -272,7 +272,7 @@ export function buildRoom(scene, widths, low, tex) {
   setPower(0);
 
   return {
-    L, zFront, zBack, slots, clickable, blocks, island,
+    L, zFront, zBack, slots, clickable, blocks, island, sources, get power() { return Math.max(0, power); },
     bounds: { x: W / 2 - 1.75, zMin: zBack + 2.05, zMax: zFront - .6 },
     outside: { x: 0, y: 1.62, z: zFront + 4.5 }, inside: { x: 0, y: 1.62, z: zFront - 1.9 },
     openDoors(v = 1) { gateGoal = v; },

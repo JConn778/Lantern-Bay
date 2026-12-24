@@ -83,7 +83,8 @@ export function buildPinball(i, tex, img) {
   const bb = lamp(backbox(t, img), .88);
   grp.add(box(.4, .14, .2, plain, 0, 1.1, -.54), box(.72, .72, .22, [plain, plain, plain, plain, bb, plain], 0, 1.52, -.55), box(.76, .03, .26, black, 0, 1.895, -.55));
   grp.userData.size = { w: .76, front: .78, back: .68 };
-  return { group: grp, setArt(im) { bb.map = toTexture(backbox(t, im)); bb.needsUpdate = true; }, art: t.art };
+  return { group: grp, setArt(im) { bb.map = toTexture(backbox(t, im)); bb.needsUpdate = true; }, art: t.art,
+    lights: [{ group: grp, at: [0, 1.56, -.43], n: [0, 0, 1], u: [.34, 0, 0], v: [0, .3, 0], mat: bb, k: 60 }, { group: grp, at: [0, 1.02, 0], n: [0, 1, 0], u: [.24, 0, 0], v: [0, 0, .58], mat: pf, k: 22 }] };
 }
 
 // ---------- hoops: a caged lane, a ramp that rolls the balls back, a scoreboard over the hoop ----------
@@ -136,6 +137,7 @@ export function buildRing() {
   const beacon = new THREE.MeshBasicMaterial({ color: '#ff3a22', toneMapped: false });
   grp.add(dome, cyl(.09, .5, purple, 0, 1.08, 0, .06), cyl(.2, .16, [lamp(band, .9), black, black], 0, 1.4, 0, .2, 32), cyl(.21, .02, black, 0, 1.49, 0, .21, 32), cyl(.05, .07, beacon, 0, 1.535, 0, .04));
   grp.userData.radius = .82;
-  return { group: grp, tick(t, calm) { if (calm) return; // the lamp runs, slows now and then as if someone had just missed
+  return { group: grp, lights: [{ group: grp, at: [0, .9, 0], n: [0, 1, 0], u: [.6, 0, 0], v: [0, 0, .6], color: new THREE.Color(.5, .3, .08), k: 14 }, { group: grp, at: [0, 1.4, 0], n: [0, 0, 0], u: [.2, 0, 0], v: [0, .08, 0], color: new THREE.Color(.78, .05, .04), k: 30 }],
+    tick(t, calm) { if (calm) return; // the lamp runs, slows now and then as if someone had just missed
       const cyc = t % 9, pos = cyc < 7 ? cyc * 62 : 7 * 62 + (cyc - 7) * 62 * (1 - (cyc - 7) / 4); show(Math.floor(pos) % N); beacon.color.setRGB(1, .23, .13).multiplyScalar(.45 + .55 * (Math.sin(t * 5) > .2 ? 1 : 0)); } };
 }

@@ -128,7 +128,7 @@ export function buildCabinet(project, preset, tex) {
   // ----- the marquee: a lit sheet behind clear plastic, held top and bottom by metal retainers -----
   const mf = edgeFrame(P, F.marquee);
   const marqueeMat = new THREE.MeshBasicMaterial({ map: marqueeArt(preset, null), toneMapped: false }); marqueeMat.color.setScalar(.82);
-  group.add(onEdge(new THREE.Mesh(new THREE.PlaneGeometry(wi - .006, mf.len - .028), marqueeMat), mf, .004));
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(wi - .006, mf.len - .028), marqueeMat); group.add(onEdge(sheet, mf, .004));
   shared.plex = shared.plex || new THREE.MeshPhysicalMaterial({ color: '#0a0c10', roughness: .08, metalness: .9, transparent: true, opacity: .1, depthWrite: false, envMapIntensity: 1.2 });
   group.add(onEdge(new THREE.Mesh(new THREE.PlaneGeometry(wi - .006, mf.len - .028), shared.plex), mf, .0065));
   for (const sy of [-1, 1]) group.add(onEdge(rbox(wi, .02, .014, shared.metal, .004), mf, .008, sy * (mf.len / 2 - .01)));
@@ -173,9 +173,7 @@ export function buildCabinet(project, preset, tex) {
     const kick = rbox(wi, .085, .004, shared.satin, .0015); kick.position.set(0, .0425, fz + .002); group.add(kick);
   }
 
-  // the floor in front takes a little of the screen's light; on machines without real shadows, a soft patch where it stands
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.9, 1.5), new THREE.MeshBasicMaterial({ map: shared.spill, color: preset.glow || '#aebcff', transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending }));
-  spill.rotation.x = -Math.PI / 2; spill.position.set(0, .007, F.front + .55); spill.renderOrder = 2; group.add(spill);
+  // on machines without real shadows, a soft patch where it stands
   if (tex.low) { const contact = new THREE.Mesh(new THREE.PlaneGeometry(w * 2.3, 2.0), new THREE.MeshBasicMaterial({ map: shared.shadow, transparent: true, opacity: .8, depthWrite: false })); contact.rotation.x = -Math.PI / 2; contact.position.set(0, .006, -.02); contact.renderOrder = 1; group.add(contact); }
   if (F.board) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, .03, 48), [shared.dark, new THREE.MeshStandardMaterial({ map: dartboard(preset), roughness: .9 }), shared.dark]); b.rotation.x = Math.PI / 2; b.position.set(0, F.board, fz + .016); group.add(b); }
 
@@ -186,6 +184,8 @@ export function buildCabinet(project, preset, tex) {
     // the printed art arrives after the cabinet is standing
     setArt(sideImg, marqueeImg) { attract.setArt(sideImg); if (sideImg) { sideMat.map.dispose(); sideMat.map = sidePanel(preset, sideImg); sideMat.needsUpdate = true; } marqueeMat.map.dispose(); marqueeMat.map = marqueeArt(preset, sideImg, marqueeImg); marqueeMat.needsUpdate = true; },
     group, hit, attract, screenTex, screenMat, marqueeMat, slotMat, buttons, project, preset,
+    // what on this machine gives off light: the marquee and the picture
+    lights: [{ mesh: sheet, w: wi - .006, h: mf.len - .028, mat: marqueeMat, k: 70 }, { mesh: picture, w: sw, h: sh, canvas: attract.canvas, k: 40 }],
     eye: { y: Math.min(1.6, sf.y + (F.screenAt ? along : 0) + .2), dist: preset.form === 'deluxe' ? 1.6 : 1.3, lookY: F.screenAt || sf.y - .08 },
     width: w, depthFront: F.front,
   };
