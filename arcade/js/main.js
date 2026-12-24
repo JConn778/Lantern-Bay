@@ -87,13 +87,13 @@ if (!renderer || new URLSearchParams(location.search).has('plain')) {
 
 async function run() {
   // the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
-  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille'];
+  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
   // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
-  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain'];
-  const [loaded, relief] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), loadManifest()]);
+  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
+  const [loaded, relief, pack] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), loadManifest()]);
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
-  tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.low = low;
-  for (const t of [...loaded, ...relief]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.arm = Object.fromEntries(packs.map((n, i) => [n, pack[i]])); tex.low = low;
+  for (const t of [...loaded, ...relief, ...pack]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   if (!tex.carpet || !tex.wallcarpet || !tex.mallfloor || !tex.mallceil) throw new Error('room textures missing');
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
