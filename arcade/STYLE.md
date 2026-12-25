@@ -65,7 +65,35 @@ card, and no side art. That is what most real machines of the decade were.
 
 Under `arcade` in its `lantern.json` (or its entry in `projects.json`): `form`, `body`
 (laminate colour), `voice`, `maker`, `year`, `marquee` (the words), `sideArt`, `marqueeArt`,
-`bezelArt`, `screens`, `music`. Image and audio paths are relative to the project's `site/`.
+`music`. Image and audio paths are relative to the project's `site/`.
+
+## What the screens play
+
+**Never a screenshot, of a project or of the bay. The owner decided that.** Each project has a small
+arcade game drawn for it in `js/play/`, which plays itself and acts out what the project does:
+
+| Project | Its game |
+| --- | --- |
+| Chess Coach | A real opening goes wrong; the coach stops play, asks what you were after, shows the fork, takes the move back |
+| Trivi-YA! | A quiz show: three podiums, a buzzer, the right answer lights up |
+| Mark Tank | A pitch to five robot investors, offers and walk-outs against the clock, then five years on |
+| Playoff By Committee | Five members vote teams up and down the board, then the four seeds are revealed |
+| Kickoff Picks | Prop picks lock, the kick goes up, the leaderboard shuffles |
+| FriendBets | Five friends place credits, the last drive plays out, the bets settle |
+| Survivor Fantasy League | A draft on the shot clock, a balance-beam challenge for points, a torch goes out |
+| Scout | A climb up the search ranking, week by week, with one setback |
+| Mutha-Flippin | Thrift finds get a tag, comps and a price, then sell |
+| Home Harmony Hub | One house, four jobs, each with time, cost and value |
+| DART | Limits shrink the map, a dart lands, a plane goes |
+| Faves n' Saves | Saved things fall, get a report, and are sorted into to-do or shelf |
+| Stoic-bot | Worries arrive; quotes are checked, a fake one is thrown out, and calm goes up |
+| Inkscape | A comic lands its hero in a trap; three friends draw three ways out |
+| Fauxcus | Six opinions on a news toaster, then the report |
+
+They share one drawing kit (`js/play/pix.js`): whole pixels, flat colours, dithered skies, dark
+outlines. A project with no game yet gets a side-scroller made from its own tags and title
+(`js/play/runner.js`). To give it a proper one, add a function to `js/play/` and list it in
+`js/play/index.js`: it is called with the canvas, its size, and seconds into a 20 second loop.
 
 ## The room
 

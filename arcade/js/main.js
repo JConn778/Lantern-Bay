@@ -45,7 +45,7 @@ function press(k) {
 function unlock(fresh) {
   if (door.open) return; door.open = true;
   store.set('qpm-door', '1');
-  // the captured screens are only served to a browser that has been through the door
+  // projects' own cabinet files are only served to a browser that has been through the door
   document.cookie = `qpm_door=open; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   sound.start(assetUrl('music/room.mp3'));
   $('#pad').hidden = true; const walk = $('#walk-in'), wait = !root.classList.contains('ready') && !root.classList.contains('no-gl');
@@ -145,14 +145,12 @@ async function run() {
   // everything still is joined up by material, so a full room costs no more to draw than a bare one did
   for (const c of [...cabs, ...owns]) fuse(c.group); fuse(room.group, room.loose);
 
-  // screens captured at build time arrive once the door is open, and only for cabinets you get near
+  // art or a tune a project supplies for its own cabinet, once the door is open and only for cabinets you get near
   doorOpened.then(() => fetch('shots/index.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(j => { shots.list = j || {}; }).catch(() => {}));
   function wantShots(cab) {
     const slug = cab.project.slug; if (shots.loaded.has(slug)) return; const entry = shots.list[slug];
     if (!entry && !Object.keys(shots.list).length) return; // manifest not in yet
     shots.loaded.add(slug);
-    const files = entry ? (entry.frames || []).map(f => `shots/${slug}/${f}`) : (cab.project.cover ? ['../' + cab.project.cover] : []);
-    files.forEach(f => loadImage(f).then(im => im && cab.attract.addFrame(im)));
     // a project's own art and tune, if its repo supplies them, replace the house ones
     if (entry && (entry.sideArt || entry.marqueeArt)) Promise.all([entry.sideArt ? loadImage(`shots/${slug}/${entry.sideArt}`) : null, entry.marqueeArt ? loadImage(`shots/${slug}/${entry.marqueeArt}`) : null]).then(([s, m]) => cab.setArt(s || cab.houseSide, m));
     if (entry && entry.music && cab.track.audio && !cab.track.playing) cab.track.audio.src = `shots/${slug}/${entry.music}`;
@@ -229,7 +227,7 @@ async function run() {
   // ----- the instruction card -----
   const card = $('#card'), help = $('#help');
   function setFocus(cab) {
-    if (cab === focused) return; focused = cab; sound.setFocus(cab ? cab.track : null);
+    if (cab === focused) return; if (cab) cab.attract.cue(clock.elapsedTime); focused = cab; sound.setFocus(cab ? cab.track : null);
     root.classList.toggle('has-card', !!cab);
     if (!cab) { card.hidden = true; return; }
     const p = cab.project, url = link(p);
@@ -377,12 +375,13 @@ async function run() {
 
     // screens: only the ones you could be looking at are redrawn, a few times a second
     fwd.set(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
+    let drawn = 0; // a couple of screens a frame at most
     for (const cab of machinesLit) {
       const dx = cab.slot.x - me.x, dz = cab.slot.z - me.z, d = Math.hypot(dx, dz), ahead = (dx * fwd.x + dz * fwd.z) / (d || 1);
       const vis = d < (low ? 8 : 12) && (ahead > .15 || d < 2.5);
       if (vis && phase === 'play' && !cab.offset && cab.offset !== 0) wantShots(cab);
       const every = cab === focused ? 2 : d < 5 ? 4 : 8;
-      if (vis && (frame + cab.index) % every === 0) { cab.attract.draw((calm ? Math.floor(t / 4) * 4 : t) + (cab.offset || 0), false); cab.screenTex.needsUpdate = true; }
+      if (vis && (frame + cab.index) % every === 0 && (cab === focused || drawn++ < 2)) { cab.attract.draw((calm ? Math.floor(t / 4) * 4 : t) + (cab.offset || 0), false); cab.screenTex.needsUpdate = true; }
       cab.screenMat.uniforms.time.value = t; cab.screenMat.uniforms.calm.value = calm ? 1 : 0;
       const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = fl < .6 && Math.floor(fl * 14) % 2 ? 5 : 1.6;
     }

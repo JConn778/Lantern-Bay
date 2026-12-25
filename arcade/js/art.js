@@ -109,15 +109,16 @@ export function bezelCard(p, project) {
   return toTexture(c);
 }
 
-// Control panel overlay: granite speckle under clear Lexan, with small player legends.
+// Control panel overlay: fine granite speckle under clear Lexan, with a legend by each control.
+const DECK = { upright: .66, deluxe: .96, lowboy: .8, podium: .7, darts: .7 };
 export function panelArt(p) {
-  const c = makeCanvas(512, 256), g = c.getContext('2d'), r = seeded(p.seed + 'cpo');
-  g.fillStyle = '#2c2c32'; g.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 5200; i++) { const v = r(); g.fillStyle = v < .5 ? 'rgba(0,0,0,.55)' : v < .85 ? 'rgba(160,160,170,.5)' : 'rgba(240,240,245,.7)'; g.fillRect(r() * 512, r() * 256, 1 + r() * 2.2, 1 + r() * 2.2); }
-  g.fillStyle = '#e9e6dc'; g.font = '700 10px "Arimo"'; g.textAlign = 'center';
-  g.fillText('PLAYER 1', 128, 236); g.fillText('PLAYER 2', 384, 236); g.fillText('1 PLAYER START', 200, 30); g.fillText('2 PLAYER START', 312, 30);
+  const c = makeCanvas(1024, 512), g = c.getContext('2d'), r = seeded(p.seed + 'cpo'), w = DECK[p.form] || .66, span = (w - .038) / 2 - .09, at = x => 512 + x / w * 1024;
+  g.fillStyle = '#1b1b1f'; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 9000; i++) { const v = r(), s = 1 + r() * 2.4; g.fillStyle = v < .5 ? 'rgba(0,0,0,.5)' : v < .9 ? 'rgba(120,120,130,.4)' : 'rgba(190,190,198,.5)'; g.fillRect(r() * 1024, r() * 512, s, s); }
+  const words = { stick: [['PLAYER 1', -span * .78], ['PLAYER 2', span * .78]], trackball: [['ROLL', 0], ['SELECT', -span * .62], ['START', span * .62]], buzzers: ['A', 'B', 'C', 'D'].map((l, i) => [l, (i - 1.5) * span * .55]), spinner: [['TURN', -span * .4], ['SELECT', span * .1], ['BACK', span * .4], ['START', span * .7]], keys: [['TYPE HERE', 0]] }[p.controls] || [];
+  g.fillStyle = '#cfcbbf'; g.font = '700 20px "Arimo"'; g.textAlign = 'center'; for (const [l, x] of words) g.fillText(l, at(x), p.controls === 'keys' ? 420 : 390);
   // where palms rest, the pebbled face has gone shiny
-  for (const x of [128, 384]) { const gr = g.createRadialGradient(x, 200, 4, x, 200, 90); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - 90, 110, 180, 146); }
+  for (const x of [256, 768]) { const gr = g.createRadialGradient(x, 400, 8, x, 400, 180); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - 180, 220, 360, 292); }
   return toTexture(c);
 }
 
