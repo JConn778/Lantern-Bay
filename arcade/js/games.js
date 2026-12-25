@@ -4,6 +4,7 @@
 import * as THREE from '../../vendor/three.min.js';
 import { toTexture, seeded } from './art.js';
 import { drawLogo } from './logo.js';
+import { dress } from './model.js';
 import { tileText } from './tilefont.js';
 
 const paint = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); return c; };
@@ -69,16 +70,6 @@ function stencil(t, w, h) { // cabinet sides: two-colour sprayed stencils on a f
 }
 const upright = c => { const x = toTexture(c); x.flipY = false; return x; }; // a model exported from Blender reads its pictures top-down
 const bulb = (c, k = 1) => { const m = new THREE.MeshBasicMaterial({ color: c, toneMapped: false }); m.color.multiplyScalar(k); return m; };
-// copy a machine built in Blender, swapping in its pictures and lamps and recolouring its tinted parts
-function dress(model, swap, tint = {}) {
-  const grp = new THREE.Group(), made = {}; if (!model) return grp;
-  const m = model.clone(true);
-  m.traverse(o => { if (!o.isMesh) return; const n = o.material.name;
-    if (swap[n]) o.material = swap[n];
-    else if (tint[n]) { made[n] = made[n] || Object.assign(o.material.clone(), { name: n }); made[n].color.set(tint[n]); o.material = made[n]; } });
-  grp.add(m); return grp;
-}
-
 // The table itself is built in Blender (tools/arcade/models/pinball.py): cabinet, legs, rails,
 // the parts on the playfield, the backbox. Here it gets its pictures and its colours.
 export function buildPinball(i, tex, img) {
