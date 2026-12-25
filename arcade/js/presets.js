@@ -17,7 +17,7 @@
 //   controls  "stick" | "trackball" | "buzzers" | "keys" | "spinner"
 //   vertical  true for a tall screen (the default for phone apps)
 //   sideArt, marqueeArt   image paths, relative to site/, used in place of the house art
-//   screens   image paths, relative to site/, shown in the attract loop first
+// What the screen plays is not a setting: each project's game is drawn in js/play/.
 //   music     path of an mp3, relative to site/, played in place of the house tune
 import { seeded } from './art.js';
 import { VOICE_NAMES } from './logo.js';

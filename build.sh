@@ -227,9 +227,8 @@ else
   echo "::warning::LANTERN_BLOCKLIST not set, anonymity check skipped"
 fi
 
-# 5. The arcade (arcade/): each cabinet's attract loop is captured from the pages just
-# built, after the anonymity check so a page that was left out is never recorded.
-# A capture problem only costs the previews, never the build.
+# 5. The arcade (arcade/): copy any art or music a project supplies for its own cabinet.
+# A problem here only costs those extras, never the build.
 if [ -d "$dist/arcade" ] && command -v node >/dev/null 2>&1; then
-  node tools/arcade/capture.mjs "$dist" || echo "::warning::arcade: screen capture failed; cabinets fall back to their title cards"
+  node tools/arcade/own-files.mjs "$dist" || echo "::warning::arcade: a project's own cabinet files were not copied; the house ones are used"
 fi
