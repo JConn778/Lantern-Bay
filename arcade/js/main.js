@@ -5,7 +5,7 @@ import * as THREE from '../../vendor/three.min.js';
 import { fuse } from './fuse.js';
 import { mirrorBall } from './ball.js';
 import { buildRoom } from './room.js';
-import { buildCabinet, cabinetWidth } from './cabinet.js';
+import { buildCabinet, cabinetWidth, FORM_NAMES } from './cabinet.js';
 import { presetFor } from './presets.js';
 import { makeSound } from './music.js';
 import { loadTexture, loadImage, loadManifest, loadModel, houseFiles, assetUrl } from './assets.js';
@@ -64,7 +64,7 @@ const doorOpened = new Promise(res => door.waiters.push(res));
 const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
 // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
 const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
-const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush'];
+const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush', 'controls', ...FORM_NAMES.map(f => 'cab-' + f)];
 // everything the room is made of is asked for at once, up front; nothing waits for anything else
 const plain = new URLSearchParams(location.search).has('plain');
 const files = plain ? null : Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), Promise.all(machines.map(loadModel)), loadManifest()])
