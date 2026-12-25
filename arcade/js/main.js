@@ -47,8 +47,9 @@ function unlock(fresh) {
   store.set('qpm-door', '1');
   // the captured screens are only served to a browser that has been through the door
   document.cookie = `qpm_door=open; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-  sound.start(assetUrl('music/room.mp3')); sound.gate();
-  $('#pad').hidden = true; $('#walk-in').hidden = true;
+  sound.start(assetUrl('music/room.mp3'));
+  $('#pad').hidden = true; const walk = $('#walk-in'), wait = !root.classList.contains('ready') && !root.classList.contains('no-gl');
+  walk.hidden = !wait; walk.disabled = true; walk.textContent = 'Unlocking'; // the room may still be on its way: say so, and go in when it is here
   door.waiters.forEach(f => f());
 }
 addEventListener('keydown', e => { if (!door.open && KEYS[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); press(KEYS[e.key]); } });
@@ -58,6 +59,17 @@ if (store.get('qpm-door')) { // someone who has the code already just walks in (
   const walk = $('#walk-in'); walk.hidden = false; walk.addEventListener('click', () => unlock(false));
 }
 const doorOpened = new Promise(res => door.waiters.push(res));
+
+// the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
+const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
+// each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
+const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
+const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush'];
+// everything the room is made of is asked for at once, up front; nothing waits for anything else
+const plain = new URLSearchParams(location.search).has('plain');
+const files = plain ? null : Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), Promise.all(machines.map(loadModel)), loadManifest()])
+  .then(([loaded, relief, pack, ms]) => ({ loaded, relief, pack, models: Object.fromEntries(ms.map((g, i) => [machines[i], g])) }));
+const type = plain ? null : Promise.all(['900 italic 24px "Libre Franklin"', '900 24px "Libre Franklin"', '24px "Anton"', '24px "Michroma"', '24px "Mr Dafoe"', '24px "Alfa Slab One"', '24px "Luckiest Guy"', '900 24px "Cinzel"', '700 24px "UnifrakturCook"', '700 24px "Arimo"', '700 24px "Courier Prime"'].map(f => document.fonts.load(f).catch(() => {})));
 
 // ---------- projects ----------
 const projects = await fetch('../projects.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => []);
@@ -79,21 +91,17 @@ soundBtn.addEventListener('click', () => { const on = !sound.on; sound.setOn(on)
 const canvas = $('#room');
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' }); } catch { renderer = null; }
-if (!renderer || new URLSearchParams(location.search).has('plain')) {
+if (!renderer || plain) {
   root.classList.add('no-gl');
   await doorOpened; root.classList.remove('at-door'); guide.hidden = false;
 } else {
-  await Promise.all(['900 italic 24px "Libre Franklin"', '900 24px "Libre Franklin"', '24px "Anton"', '24px "Michroma"', '24px "Mr Dafoe"', '24px "Alfa Slab One"', '24px "Luckiest Guy"', '900 24px "Cinzel"', '700 24px "UnifrakturCook"', '700 24px "Arimo"', '700 24px "Courier Prime"'].map(f => document.fonts.load(f).catch(() => {})));
+  await type;
   run().catch(e => { console.error(e); root.classList.add('no-gl'); doorOpened.then(() => { root.classList.remove('at-door'); guide.hidden = false; }); });
 }
 
 async function run() {
-  // the room's photographs: carpet, ceiling tile, mural, mall floor and ceiling, coin door, speaker grille
-  const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
-  // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
-  const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
-  const [loaded, relief, pack] = await Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), loadManifest()]);
-  const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush'], models = Object.fromEntries((await Promise.all(machines.map(loadModel))).map((g, i) => [machines[i], g]));
+  let isShown; const shown = new Promise(res => { isShown = res; });
+  const { loaded, relief, pack, models } = await files;
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.coin = tex.coindoor; tex.coinGlow = tex['coindoor-glow'];
   tex.n = Object.fromEntries(reliefs.map((n, i) => [n, relief[i]])); tex.arm = Object.fromEntries(packs.map((n, i) => [n, pack[i]])); tex.low = low; tex.models = models;
   for (const t of [...loaded, ...relief, ...pack]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -101,7 +109,7 @@ async function run() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   // real shadows from the track spots. Nothing in the room moves, so they are drawn once and kept
-  renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   // A lit edge thinner than a pixel is caught by some pixels and missed by the next, and shows as a row of
   // white dots. Where a surface turns sharply within one pixel, hold its light down so the row does not show.
   // Lamps and screens are not touched
@@ -155,23 +163,30 @@ async function run() {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const probeRT = new THREE.WebGLCubeRenderTarget(low ? 128 : 256, { type: THREE.HalfFloatType }), probe = new THREE.CubeCamera(.1, 60, probeRT);
   probe.position.set(2.15, 1.45, room.zFront - 5); // head height in the right-hand aisle, among the machines
-  const reflect = () => { const old = scene.environment; scene.environment = null; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; old && old.dispose(); renderer.shadowMap.needsUpdate = true; };
+  // a blank stand-in the same size as the real reflections. Without it every surface would need two programs on
+  // the graphics card, one with reflections and one without, and those programs are most of the loading time
+  const blank = pmrem.fromScene(new THREE.Scene(), 0, .1, 100, { size: low ? 128 : 256 }).texture; scene.environment = blank;
+  const reflect = () => { const old = scene.environment; scene.environment = blank; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; if (old !== blank) old.dispose(); renderer.shadowMap.needsUpdate = true; };
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
   const ball = mirrorBall(scene, new THREE.Vector3(0, 2.52, room.island.z + room.island.hd - 2.9), () => room.power, calm);
+  const gtao = low ? null : new GTAOPass(scene, camera, 4, 4);
+  if (!low) {
+    gtao.updateGtaoMaterial({ radius: .4, distanceExponent: 1.3, thickness: 1.4, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+  }
   // the light the machines themselves throw on the room
   const field = makeLightField(renderer, scene, room, [...cabs.flatMap(c => c.lights), ...room.sources, ...owns.flatMap(c => c.lights)], ROOM_W, ROOM_H, low); field.gain = 1.9;
+  // have the card prepare them all side by side while the door stands there, instead of one by one in the first frame
+  const extras = new THREE.Scene(), sheetGeo = new THREE.PlaneGeometry(1, 1); for (const m of [field.material, gtao && gtao.gtaoMaterial, gtao && gtao.pdMaterial]) if (m) extras.add(new THREE.Mesh(sheetGeo, m));
+  renderer.setRenderTarget(probeRT); const preparing = [renderer.compileAsync(scene, camera), renderer.compileAsync(extras, camera)]; renderer.setRenderTarget(null); await Promise.all(preparing);
   field.bake(room.power); reflect(); setTimeout(() => { field.bake(room.power, clock.elapsedTime); reflect(); }, 4500);
 
   // ----- post -----
   // drawn at four samples a pixel so edges are clean, then contact shading where surfaces meet
   const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.HalfFloatType }));
   composer.addPass(new THREE.RenderPass(scene, camera));
-  let gtao = null;
   if (!low) {
-    gtao = new GTAOPass(scene, camera, 4, 4);
-    gtao.updateGtaoMaterial({ radius: .4, distanceExponent: 1.3, thickness: 1.4, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
-    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
     // glass, nets and light cones are not solid: keep them out of the shading pass
     const draw = gtao.render.bind(gtao); let ghosts = null;
     gtao.render = (...a) => { ghosts = ghosts || []; if (!ghosts.done) { ghosts.length = 0; scene.traverse(o => { const mt = o.material; if (o.isMesh && mt && !Array.isArray(mt) && mt.transparent) ghosts.push(o); }); ghosts.done = performance.now() > settled; }
@@ -294,8 +309,8 @@ async function run() {
   });
 
   // ----- through the doors -----
-  doorOpened.then(() => {
-    room.openDoors(1);
+  Promise.all([doorOpened, shown]).then(() => {
+    room.openDoors(1); sound.gate(); $('#walk-in').hidden = true;
     setTimeout(reflect, calm ? 300 : 2800); // the house lights are up by then: take the reflections again
     setTimeout(() => glideTo({ ...room.inside, yaw: 0, pitch: -.03 }, 3.6, () => {
       phase = 'play'; root.classList.remove('at-door');
@@ -375,7 +390,7 @@ async function run() {
     if (frame > 5 && field.due(t, room.power, phase === 'play' && step === 0)) field.bake(room.power, t);
     composer.render(dt);
   }
-  requestAnimationFrame(tick); root.classList.add('ready');
+  requestAnimationFrame(tick); root.classList.add('ready'); isShown();
   // for the capture script and tests
   window.__arcade = { owns, get quality() { return step; }, field, scene, me, cabs, room, goTo, renderer, get phase() { return phase; }, get focused() { return focused; } };
 }
