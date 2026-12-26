@@ -127,6 +127,12 @@ period artwork (a printed glass, a transparency, a pasted-up board), never as an
 plain shapes in `js/room.js`, in `js/cabinet.js` or in Blender, and every word in the room is set in type by the page, so no
 generated image carries lettering or a three-dimensional form.
 
+## Accessibility
+
+See `ACCESSIBILITY.md` for the audit. When adding to the room: anything that opens or does something
+needs a way to it from the floor guide, anything that moves must hold still when `calm` is set, and
+blinking text changes at most two and a half times a second.
+
 ## How it is drawn
 
 The 1990s is in what the room contains; the picture itself is drawn the way a 2026 page can:

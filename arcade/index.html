@@ -41,19 +41,20 @@
 </head>
 <body>
 <div class="door-still" aria-hidden="true"></div>
-<canvas id="room" aria-hidden="true"></canvas>
 <div class="crosshair" aria-hidden="true"></div>
 
 <header class="bar">
   <h1 class="mark">Quarter Past Midnight</h1>
   <div class="bar-right">
     <p class="tokens" id="tokens" hidden></p>
-    <button type="button" id="sound" aria-pressed="true">Sound on</button>
+    <button type="button" id="sound">Sound on</button>
     <button type="button" id="guide-toggle" aria-expanded="false" aria-controls="guide">Floor guide</button>
   </div>
 </header>
 
-<main>
+<main id="floor" tabindex="-1" aria-label="The arcade">
+  <canvas id="room" role="img" aria-label="A shopping mall at night. An arcade is shut behind a rolling grille."></canvas>
+  <p class="vh" id="say" role="status"></p>
   <section class="door" id="door" aria-label="The door">
     <p class="door-title" aria-hidden="true">Quarter Past Midnight</p>
     <div class="pad" id="pad" role="group" aria-label="Controller" hidden>
@@ -71,15 +72,31 @@
     <button type="button" class="start-big" id="walk-in" hidden>Walk in</button>
   </section>
 
-  <section class="card" id="card" aria-live="polite" hidden></section>
+  <section class="card" id="card" aria-label="Instruction card" hidden></section>
 
-  <nav class="guide" id="guide" aria-labelledby="guide-title" hidden>
-    <h2 id="guide-title">Floor guide</h2>
+  <section class="guide" id="guide" aria-labelledby="guide-title" hidden>
+    <h2 id="guide-title" tabindex="-1">Floor guide</h2>
+    <div class="guide-3d">
+      <h3>Getting around</h3>
+      <p id="how"></p>
+      <h3>Settings</h3>
+      <div class="acts">
+        <button type="button" id="motion">Motion on</button>
+        <button type="button" id="letters">Letter keys on</button>
+      </div>
+      <p class="guide-note">Motion off holds the lights and screens still. Letter keys off stops W, A, S, D, Q and E from doing anything.</p>
+    </div>
+    <h3 id="guide-cabs">Cabinets</h3>
     <p class="guide-note">Every cabinet on the floor, from the door to the prize counter.</p>
-    <ol id="guide-list"></ol>
-  </nav>
+    <ol id="guide-list" aria-labelledby="guide-cabs"></ol>
+    <div class="guide-3d">
+      <h3>Change machine</h3>
+      <p>Gives four tokens a press. They are only for show.</p>
+      <div class="acts"><button type="button" id="walk-change">Walk to the change machine</button></div>
+    </div>
+  </section>
 
-  <p class="help" id="help" hidden></p>
+  <p class="help" id="help" aria-hidden="true" hidden></p>
   <div class="stick" id="stick" aria-hidden="true"><i></i></div>
 </main>
 

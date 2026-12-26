@@ -152,7 +152,7 @@ export function buildRacer(i, tex, play) {
   const side = card(paint(384, 768, (g, w, h) => { g.fillStyle = c.col; g.fillRect(0, 0, w, h); g.save(); g.translate(0, h * .62); g.rotate(-.35); [['#ffd21a', 0, 50], ['#f4f4f4', 62, 20], ['#ffd21a', 94, 14]].forEach(([k, y, q]) => { g.fillStyle = k; g.fillRect(-200, y, w * 2.4, q); }); g.restore(); g.save(); g.translate(w / 2, h * .42); g.rotate(-.35); drawLogo(g, 'TURBO DETOUR', { x: -180, y: -70, w: 360, h: 140 }, 'speed'); g.restore(); })), a = bulb('#ff4a3a'), b = bulb('#ffe2a0');
   const grp = dress(tex.models.racer, { art_marquee: head, art_screen: scr, art_side: side, lamp_a: a, lamp_warm: b, lamp_red: bulb('#ff3018') }, { tint_lam: c.col, tint_seat: c.seat }); let n = 0;
   return { group: grp, lights: [{ group: grp, at: [0, 1.66, .08], n: [0, 0, 1], u: [.38, 0, 0], v: [0, .1, 0], mat: head, k: 70 }, { group: grp, at: [0, 1.2, -.09], n: [0, .22, .97], u: [.32, 0, 0], v: [0, .23, 0], canvas: cv, k: 40 }],
-    tick(t, calm) { const q = Math.floor(t * 6) % 2; a.color.set(q ? '#ff4a3a' : '#4a1008'); b.color.set(q ? '#5a4a20' : '#ffe2a0'); if (!calm && n++ % 3 === i % 3) { play(g2, 320, 224, t + i * 9); scr.map.needsUpdate = true; } } };
+    tick(t, calm) { const q = Math.floor(t * 5) % 2; a.color.set(q ? '#ff4a3a' : '#4a1008'); b.color.set(q ? '#5a4a20' : '#ffe2a0'); if (!calm && n++ % 3 === i % 3) { play(g2, 320, 224, t + i * 9); scr.map.needsUpdate = true; } } };
 }
 export function buildAlley(i, tex) {
   const col = ['#6a2a9a', '#d8241c', '#1f7a5a'][i % 3];
