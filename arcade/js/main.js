@@ -64,7 +64,7 @@ const doorOpened = new Promise(res => door.waiters.push(res));
 const names = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'coindoor', 'coindoor-glow', 'grille', 'paint', 'shutter', 'wood'];
 // each surface also has a relief map (its "-n" file), so light rakes across pile, ribs, fissures and grout
 const reliefs = ['carpet', 'wallcarpet', 'mallfloor', 'mallceil', 'grain', 'paint', 'shutter', 'wood'], packs = ['carpet', 'mallfloor', 'paint']; // a pack ("-arm") holds occlusion, roughness and metalness in one picture
-const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush', 'controls', ...FORM_NAMES.map(f => 'cab-' + f)];
+const machines = ['pinball', 'ring', 'hoops', 'crane', 'racer', 'alley', 'plush', 'counter', 'prizewall', 'trinkets', 'change', 'hockey', 'controls', ...FORM_NAMES.map(f => 'cab-' + f)];
 // everything the room is made of is asked for at once, up front; nothing waits for anything else
 const plain = new URLSearchParams(location.search).has('plain');
 const files = plain ? null : Promise.all([Promise.all(names.map(n => loadTexture(`room/${n}.jpg`))), Promise.all(reliefs.map(n => loadTexture(`room/${n}-n.jpg`, null, false))), Promise.all(packs.map(n => loadTexture(`room/${n}-arm.jpg`, null, false))), Promise.all(machines.map(loadModel)), loadManifest()])
@@ -166,7 +166,7 @@ async function run() {
   const blank = pmrem.fromScene(new THREE.Scene(), 0, .1, 100, { size: low ? 128 : 256 }).texture; scene.environment = blank;
   const reflect = () => { const old = scene.environment; scene.environment = blank; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; if (old !== blank) old.dispose(); renderer.shadowMap.needsUpdate = true; };
   // everything solid throws and takes a shadow
-  scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid; });
+  scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid && !o.userData.unshaded; });
   const ball = mirrorBall(scene, new THREE.Vector3(0, 2.52, room.island.z + room.island.hd - 2.9), () => room.power, calm);
   const gtao = low ? null : new GTAOPass(scene, camera, 4, 4);
   if (!low) {
