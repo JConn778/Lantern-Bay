@@ -18,6 +18,7 @@ To rebuild one after changing its script:
 - `pinball.py`: the pinball table.
 - `ring.py`: Round Trip, the stop-the-light ticket game.
 - `hoops.py`: Last Second Shot, one basketball lane.
+- `back.py`: the prize counter, the prize wall, the change machine, the air hockey table and the ten small prizes in the case.
 - `floor.py`: the claw crane, the sit-down racer, the ball-roll alley and the plush toys.
 
 In a model, a material whose name starts with `art_` is a blank face the page fills with a

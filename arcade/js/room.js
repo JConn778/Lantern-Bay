@@ -8,6 +8,7 @@ import * as THREE from '../../vendor/three.min.js';
 import { glow, toTexture, seeded } from './art.js';
 import { loadImage, assetUrl } from './assets.js';
 import { buildPinball, buildHoops, buildRing, buildCrane, buildRacer, buildAlley, toys } from './games.js';
+import { buildCounter, buildPrizeWall, buildChange, buildHockey } from './back.js';
 import { DEMOS, HOUSE_CABS } from './demos.js';
 import { drawLogo } from './logo.js';
 import { RoundedBoxGeometry, Reflector } from '../vendor/fx.min.js';
@@ -190,61 +191,29 @@ export function buildRoom(scene, widths, low, tex) {
   const exit = flat(.36, .18, new THREE.MeshBasicMaterial({ map: toTexture(exitFace), toneMapped: false }), 0, DH + .24, zFront - .075); exit.rotation.y = Math.PI; exit.material.color.setScalar(.8); room.add(exit, box(.4, .22, .07, std('#d8d4c8', .5), 0, DH + .24, zFront - .037));
 
   // ----- the back of the room: the change counter, the price board, the change machine, the staff door -----
-  const lam = std('#33363e', .5), top = new THREE.MeshStandardMaterial({ map: tiled(tex.wood, 4, 1), normalMap: tiled(tex.n.wood, 4, 1), color: '#c9a070', roughness: .45 }), glass = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: .14, roughness: .22, metalness: 0, depthWrite: false });
+  const glass = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: .14, roughness: .22, metalness: 0, depthWrite: false });
   const cx = -2.46, cz = zBack + 1.45, cw = 2.9;
-  room.add(box(cw, .96, .62, lam, cx, .48, cz), box(cw + .06, .04, .7, top, cx, .98, cz), box(cw, .1, .64, baseMat, cx, .05, cz), box(cw - .2, .11, .006, redMat, cx, .82, cz + .314));
-  // a glass case let into the counter front, with a few prizes on its shelf
-  room.add(box(cw - .5, .5, .02, std('#0c0c0e', .8), cx, .45, cz + .29), box(cw - .5, .02, .26, std('#d9d5c8', .6), cx, .32, cz + .2), flat(cw - .5, .5, glass, cx, .45, cz + .315));
-  for (const [dx, hh] of [[-(cw - .5) / 2, .5], [(cw - .5) / 2, .5]]) room.add(box(.025, hh + .03, .04, steel, cx + dx, .45, cz + .31));
-  room.add(box(cw - .47, .025, .04, steel, cx, .71, cz + .31), box(cw - .47, .025, .04, steel, cx, .19, cz + .31));
-  const rnd = seeded('prize shelf'), prizeCols = ['#d8362c', '#f0c22a', '#2a7fd0', '#2fa765', '#e7e3d6', '#d85a9a'];
-  for (let i = 0, x = cx - (cw - .7) / 2; x < cx + (cw - .7) / 2; i++) {
-    const c = std(prizeCols[Math.floor(rnd() * 6)], .55), k = Math.floor(rnd() * 3), w = k === 0 ? .1 + rnd() * .06 : .07;
-    room.add(k === 0 ? box(w, .06 + rnd() * .1, .08, c, x + w / 2, .37 + .02, cz + .2) : k === 1 ? new THREE.Mesh(new THREE.SphereGeometry(.033, 14, 10), c).translateX(x + .035).translateY(.363).translateZ(cz + .2) : cyl(.03, .09, c, x + .035, .375, cz + .2));
-    x += w + .035 + rnd() * .07;
-  }
-  // the till
-  room.add(box(.4, .11, .38, std('#bdb7a6', .6), cx + .85, 1.055, cz), box(.4, .1, .16, std('#a9a392', .6), cx + .85, 1.16, cz - .1), box(.3, .012, .16, std('#2a2a2e', .5), cx + .85, 1.113, cz + .08), box(.14, .05, .02, std('#0a1a12', .3), cx + .85, 1.17, cz - .015));
+  const warm = glowMat('#fff1d0', 1), counter = buildCounter(tex, glass, warm); counter.position.set(cx, 0, cz); const shelves = buildPrizeWall(tex, warm); shelves.position.set(cx, 0, zBack + .032); room.add(counter, shelves);
   shadow(cx, cz + .3, cw + .8, 1.4, .6);
   { const can = cyl(.06, .15, dark, cx, H - .1, cz + 1.3, .046, 14); can.rotation.x = -.3; room.add(can); const s = lamp(new THREE.SpotLight('#ffe2b8', 15, 6, .62, .9, 1.4), cx, H - .2, cz + 1.3); s.target.position.set(cx, .6, cz + .25); scene.add(s.target); }
   // the prize sign over the counter, bulbs chasing round it
   { const bw = 2.9, bh = .5, y = 2.62, z = zBack + .62, m = new THREE.MeshBasicMaterial({ map: toTexture(paint(1536, 264, (g, w, h) => { g.fillStyle = '#e8368c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffd21a' : '#e8368c'; g.beginPath(); g.moveTo(w / 2, h * 1.6); g.lineTo(w * i / 16, -20); g.lineTo(w * (i + 1) / 16, -20); g.fill(); } drawLogo(g, 'PRIZES', { x: 320, y: 8, w: w - 640, h: h - 16 }, 'fatserif'); })), toneMapped: false }), e = std('#5a1a8a', .5), sb = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .16), [e, e, e, e, m, e]); sb.position.set(cx, y, z); room.add(sb); sources.push({ mesh: sb, w: bw, h: bh, at: [0, 0, .1], n: [0, 0, 1], mat: m, k: 60 });
     const pts = []; for (let i = 0; i <= 28; i++) for (const sy of [-1, 1]) pts.push([cx - bw / 2 + i * bw / 28, y + sy * (bh / 2 + .02)]); const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.017, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), pts.length), D = new THREE.Object3D(), hi = new THREE.Color('#fff0b0').multiplyScalar(1.3), lo = new THREE.Color('#4a3408'); pts.forEach((p, i) => { D.position.set(p[0], p[1], z + .09); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, hi); }); room.add(im); let was = -1;
     ticks.push((t, calm) => { const q = calm ? 0 : Math.floor(t * 7); if (q === was) return; was = q; pts.forEach((p, i) => im.setColorAt(i, (Math.floor(i / 2) + q) % 3 ? hi : lo)); im.instanceColor.needsUpdate = true; }); }
-  // the prize wall: lit shelves of toys, balls and boxes from the counter up to the sign
-  { const r = seeded('prize wall'), peg = std('#f0ead8', .8, { emissive: '#fff1d0', emissiveIntensity: .16 }), shelf = std('#ffffff', .5), spots = [], ballsAt = [], cols = ['#e8241c', '#ffd21a', '#1f8ae0', '#4ac85a', '#e8368c', '#ff7a1a', '#7a3ac8'], boxes = cols.map(c => std(c, .5)); room.add(box(2.98, 1.75, .03, peg, cx, 1.56, zBack + .03));
-    for (let j = 0; j < 5; j++) { const y = .84 + j * .34; room.add(box(2.98, .022, .28, shelf, cx, y, zBack + .17), box(2.98, .018, .02, glowMat('#fff1d0', 1), cx, y - .02, zBack + .30)); for (let x = cx - 1.46; x < cx + 1.44;) { const q = r(); if (q < .66) { const s = .78 + r() * .34; spots.push({ kind: Math.floor(r() * 4), x: x + .08, y: y + .012, z: zBack + .17 + r() * .03, ry: (r() - .5) * .7, s, c: Math.floor(r() * 10) }); x += .165 + r() * .03; } else if (q < .82) { ballsAt.push([x + .08, y + .085, zBack + .17, Math.floor(r() * 7)]); x += .17; } else { const w = .10 + r() * .1, h = .12 + r() * .14; room.add(box(w, h, .14, boxes[Math.floor(r() * 7)], x + w / 2, y + .011 + h / 2, zBack + .17)); x += w + .02; } } }
-    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(.073, 18, 12), std('#fff', .3), ballsAt.length), D = new THREE.Object3D(), c = new THREE.Color(); ballsAt.forEach(([x, y, z, k], i) => { D.position.set(x, y, z); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.setColorAt(i, c.set(cols[k])); }); room.add(im); for (let i = 0; i < 9; i++) spots.push({ kind: i, x: cx - 1.1 + i * .16, y: .995, z: cz - .12 + r() * .1, ry: (r() - .5), s: 1.0 + r() * .3, c: i + 3 }); room.add(toys(tex, spots));
+  // big plush along the counter, and the light the wall gives off
+  { const r = seeded('counter plush'), spots = []; for (let i = 0; i < 9; i++) spots.push({ kind: i, x: cx - 1.04 + i * .165, y: .984, z: cz - .12 + r() * .1, ry: (r() - .5), s: 1.0 + r() * .3, c: i + 3 }); room.add(toys(tex, spots));
     sources.push({ at: [cx, 1.6, zBack + .4], n: [0, 0, 1], u: [1.5, 0, 0], v: [0, .8, 0], color: new THREE.Color(1, .86, .62), k: 16, house: true }); }
   // the price board: a grooved felt letter board with push-in letters
   const board = paint(640, 512, (g, w, h) => { g.fillStyle = '#0d0d0f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#19191c'; g.lineWidth = 2; for (let y = 10; y < h; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     const r = seeded('letter board'), row = (t, y, px, x0, sp) => { g.font = `700 ${px}px ${GROT}`; g.fillStyle = '#efece2'; let x = x0; for (const ch of t) { g.save(); g.translate(x, y + (r() - .5) * 2.4); g.rotate((r() - .5) * .035); g.fillText(ch, 0, 0); g.restore(); x += g.measureText(ch).width + sp; } };
     row('TOKENS', 86, 62, 170, 9); row('4 FOR', 190, 44, 70, 5); row('$1.00', 190, 44, 400, 5); row('20 FOR', 262, 44, 70, 5); row('$5.00', 262, 44, 400, 5); row('45 FOR', 334, 44, 70, 5); row('$10.00', 334, 44, 374, 5); row('TOKENS HAVE NO CASH VALUE', 442, 25, 70, 3); });
   back.add(box(1.0, .8, .02, std('#9a9da3', .4, { metalness: .8 }), -.28, 1.72, .012), flat(.94, .74, printed(board, .95), -.28, 1.72, .024));
-  // the change machine: a steel cabinet, a lit header, a bill slot and a cup
-  const cmFront = paint(512, 1344, (g, w, h) => { g.fillStyle = '#8c9097'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(255,255,255,${.02 + (y * 7 % 5) * .008})`; g.fillRect(0, y, w, 1); }
-    g.fillStyle = '#c4201a'; g.fillRect(36, 40, w - 72, 190); g.fillStyle = '#f6f2e6'; g.font = `700 120px ${GROT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CHANGE', w / 2, 140);
-    g.fillStyle = '#f0c62a'; g.fillRect(60, 300, w - 120, 250); g.strokeStyle = '#111'; g.lineWidth = 5; g.strokeRect(60, 300, w - 120, 250); g.fillStyle = '#111'; g.font = `700 38px ${GROT}`; g.fillText('INSERT BILL', w / 2, 352); g.fillText('FACE UP', w / 2, 396); g.font = `700 54px ${GROT}`; g.fillText('$1 = 4 TOKENS', w / 2, 470); g.font = `700 24px ${GROT}`; g.fillText('$1 AND $5 BILLS ONLY', w / 2, 522);
-    g.fillStyle = '#17171a'; g.fillRect(120, 620, w - 240, 120); g.fillStyle = '#050505'; g.fillRect(150, 668, w - 300, 22); g.fillStyle = '#35d06a'; g.beginPath(); g.arc(w - 150, 642, 7, 0, 7); g.fill();
-    g.fillStyle = '#b7bbc2'; g.beginPath(); g.arc(w - 86, 860, 26, 0, 7); g.fill(); g.fillStyle = '#3a3d44'; g.fillRect(w - 90, 846, 8, 28);
-    g.fillStyle = '#0a0a0c'; g.fillRect(130, 1040, w - 260, 150); g.fillStyle = '#2a2c31'; g.fillRect(130, 1150, w - 260, 40);
-    g.fillStyle = '#d9d5c8'; g.fillRect(60, 1250, 200, 44); g.fillStyle = '#222'; g.font = `700 15px ${GROT}`; g.textAlign = 'left'; g.fillText('MIDNITE MFG. CO.', 70, 1266); g.font = `400 12px ${GROT}`; g.fillText('MODEL BC-4   115V 60HZ', 70, 1284); });
-  const cmSide = std('#70747b', .45, { metalness: .5 }), cmF = printed(cmFront, .45); cmF.metalness = .25; cmF.emissive = new THREE.Color('#ffffff'); cmF.emissiveMap = cmF.map; cmF.emissiveIntensity = .1;
-  const cm = box(.62, 1.63, .44, [cmSide, cmSide, cmSide, cmSide, cmF, cmSide], .75, .815 + .06, zBack + .23); room.add(cm, box(.56, .06, .38, baseMat, .75, .03, zBack + .23)); shadow(.75, zBack + .4, 1.3, 1.0, .6);
+  // the change machine. Pressing it gives you tokens
+  const change = buildChange(tex), cm = new THREE.Mesh(new THREE.BoxGeometry(.64, 1.66, .48), new THREE.MeshBasicMaterial({ visible: false })); change.group.position.set(.75, 0, zBack + .24); cm.position.set(.75, .86, zBack + .24); room.add(change.group, cm); shadow(.75, zBack + .4, 1.3, 1.0, .6); ticks.push(change.tick); lamp(new THREE.PointLight('#ffe6b8', 5, 4.2, 1.5), .35, 2.25, zBack + 1.55); // the hanging TOKENS sign lights this corner
+  sources.push(...change.lights);
   cm.userData.prop = { kind: 'change', label: 'Change machine' }; clickable.push(cm);
   // ----- air hockey, under its own lamp -----
-  const hx = -1.35, hz = zBack + 4.25, table = new THREE.Group(); table.position.set(hx, 0, hz); room.add(table);
-  const field = paint(512, 1024, (g, w, h) => { g.fillStyle = '#c9ccc9'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,130,140,.35)'; for (let y = 12; y < h; y += 16) for (let x = 12; x < w; x += 16) g.fillRect(x, y, 2, 2);
-    g.strokeStyle = '#1f49b0'; g.lineWidth = 8; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.beginPath(); g.arc(w / 2, h / 2, 90, 0, 7); g.stroke(); g.strokeStyle = '#c4201a'; for (const y of [0, h]) { g.beginPath(); g.arc(w / 2, y, 130, 0, 7); g.stroke(); }
-    g.strokeStyle = 'rgba(60,60,70,.16)'; g.lineWidth = 2; const r = seeded('puck scuffs'); for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, a = r() * 6.3, l = 30 + r() * 120; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
-  const body = std('#17235e', .5), rail = std('#9a9ea6', .55, { metalness: .6 }), fieldM = printed(field, .55);
-  const playfield = flat(1.04, 2.06, fieldM, 0, .812, 0); playfield.rotation.x = -Math.PI / 2;
-  table.add(box(1.22, .24, 2.24, body, 0, .69, 0), box(1.224, .05, 2.244, redMat, 0, .7, 0), playfield, box(.8, .58, .3, dark, 0, .29, -.72), box(.8, .58, .3, dark, 0, .29, .72));
-  for (const sx of [-1, 1]) table.add(box(.09, .06, 2.24, rail, sx * .565, .84, 0), box(1.22, .06, .09, rail, 0, .84, sx * 1.075), box(.34, .035, .02, std('#050505', .9), 0, .832, sx * 1.03), box(.045, 1.2, .045, dark, sx * .64, 1.4, 0));
-  const score = paint(256, 96, g => { g.fillStyle = '#0a0a0c'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#ff2a1a'; g.font = '700 64px "Courier Prime", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('0', 66, 52); g.fillText('0', 190, 52); g.fillStyle = '#5a5a60'; g.fillRect(126, 14, 4, 68); });
-  const scoreM = new THREE.MeshBasicMaterial({ map: toTexture(score), toneMapped: false });
-  table.add(box(1.33, .05, .05, dark, 0, 2.0, 0), box(.46, .17, .1, [dark, dark, dark, dark, scoreM, scoreM], 0, 1.9, 0), box(.8, .03, .07, glowMat('#fff3da', .7), 0, 1.79, 0));
-  table.add(cyl(.04, .01, std('#d4241c', .3), .12, .818, .3), cyl(.05, .022, std('#2fa765', .35), -.2, .824, .82), cyl(.022, .06, std('#2fa765', .35), -.2, .86, .82), cyl(.05, .022, std('#e8791c', .35), .25, .824, -.78), cyl(.022, .06, std('#e8791c', .35), .25, .86, -.78));
+  const hx = -1.35, hz = zBack + 4.25, hockey = buildHockey(tex, warm); hockey.group.position.set(hx, 0, hz); room.add(hockey.group); ticks.push(hockey.tick);
   lamp(new THREE.PointLight('#fff1d6', 1.5, 3.2, 1.6), hx, 1.7, hz); shadow(hx, hz, 2.6, 3.6, .7);
   blocks.push({ x: hx, z: hz, hw: .82, hd: 1.32 });
   for (const [fx, fz, fc, fk] of low ? [[.4, hz + .6, '#ffd0a0', 24]] : [[-2.9, hz + .2, '#ffd0a0', 17], [1.2, hz + .4, '#ffc890', 34], [2.5, zBack + 2.7, '#ff9ac0', 40]]) { room.add(cyl(.06, .15, dark, fx, H - .1, fz, .046, 14)); const s = lamp(new THREE.SpotLight(fc, fk, 7.5, .95, .9, 1.35), fx, H - .2, fz); s.target.position.set(fx, 0, fz); scene.add(s.target); }
@@ -273,7 +242,7 @@ export function buildRoom(scene, widths, low, tex) {
     const cupAt = (x, y, z) => room.add(cyl(.036, .115, paperCup, x, y + .058, z, .027, 20), cyl(.0335, .035, band, x, y + .058, z, .0315, 20), cyl(.038, .008, lid, x, y + .118, z, .038, 20), cyl(.003, .09, straw, x + .008, y + .15, z, .003, 6));
     const stools = [...slots.map((s, i) => ({ ...s, i })).filter(s => s.i % 4 === 1), ...house.filter(h => h.kind === 'own').map((s, i) => ({ ...s, i })).filter(s => s.i % 2 === 0)];
     for (const s of stools) { const d = .82 + r() * .1, a = (r() - .5) * .3 + (r() < .5 ? .26 : -.26); stool(s.x + Math.sin(s.rot) * d + Math.cos(s.rot) * a, s.z + Math.cos(s.rot) * d - Math.sin(s.rot) * a, s.i); }
-    cupAt(hx + .74, .82, hz + .9); cupAt(cx + .95, .99, cz + .1); cupAt(cx + 1.06, .99, cz + .02); }
+    cupAt(cx + .26, .982, cz + .16); cupAt(cx + .37, .982, cz + .10); }
   // balloons over the counter for somebody's birthday
   { const cols = ['#e8241c', '#ffd21a', '#1f8ae0', '#4ac85a', '#e8368c', '#ff7a1a'], r = seeded('balloons'); for (const [bx, bz2] of [[cx + 1.62, cz + .1], [W / 2 - .55, zFront - .7]]) for (let i = 0; i < 7; i++) { const x = bx + (r() - .5) * .42, z = bz2 + (r() - .5) * .42, y = 1.95 + r() * .45, m = new THREE.Mesh(new THREE.SphereGeometry(.135, 22, 16), new THREE.MeshPhysicalMaterial({ color: cols[i % 6], roughness: .22, clearcoat: .6 })); m.scale.y = 1.18; m.position.set(x, y, z); const a = new THREE.Vector3(x, y - .16, z), b = new THREE.Vector3(bx, 1.0, bz2), l = a.distanceTo(b), st = new THREE.Mesh(new THREE.CylinderGeometry(.0015, .0015, l, 4), whiteMat); st.position.copy(a).lerp(b, .5); st.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); room.add(m, st); } room.add(box(.16, 1.0, .16, std('#7a3ac8', .5), W / 2 - .55, .5, zFront - .7)); }
   // a party poster by the counter, in the loud print such things came in

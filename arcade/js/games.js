@@ -13,7 +13,7 @@ const GROT = '"Arimo", sans-serif';
 const glass = new THREE.MeshStandardMaterial({ color: '#dfeaf0', transparent: true, opacity: .1, roughness: .12, metalness: 0, depthWrite: false });
 const cover = (g, img, x, y, w, h) => { const s = Math.max(w / img.width, h / img.height), dw = img.width * s, dh = img.height * s; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); g.restore(); };
 // red seven-segment digits behind smoked plastic
-function digits(g, str, x, y, h, color = '#ff2a1a') {
+export function digits(g, str, x, y, h, color = '#ff2a1a') {
   const w = h * .56, t = h * .13, seg = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
   for (const ch of String(str)) {
     const on = seg[ch] || ''; const S = { a: [t, 0, w - 2 * t, t], b: [w - t, t, t, h / 2 - 1.5 * t], c: [w - t, h / 2 + t / 2, t, h / 2 - 1.5 * t], d: [t, h - t, w - 2 * t, t], e: [0, h / 2 + t / 2, t, h / 2 - 1.5 * t], f: [0, t, t, h / 2 - 1.5 * t], g: [t, h / 2 - t / 2, w - 2 * t, t] };
@@ -126,9 +126,9 @@ const sheet = (c, k) => { const m = lamp(c, k); m.map.flipY = false; return m; }
 const stripes = (g, w, h, cols, k = 60, slant = .5) => { let x = -h; for (let i = 0; x < w + h; i++, x += k) { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(x + h * slant, 0); g.lineTo(x + h * slant + k, 0); g.lineTo(x + k - h * slant, h); g.lineTo(x - h * slant, h); g.fill(); } };
 const TOYS = ['bear', 'rabbit', 'squid', 'chick'], FUR = ['#e8368c', '#ffd21a', '#2ac0d8', '#8a4ad8', '#ff7a1a', '#4ac85a', '#d8241c', '#f0ece0', '#3a6ae0', '#a86a3a'];
 // a heap or a shelf of toys: one instanced mesh per part, so a hundred cost next to nothing
-export function toys(tex, spots) {
-  const grp = new THREE.Group(), src = tex.models.plush; if (!src) return grp; const D = new THREE.Object3D(), col = new THREE.Color();
-  TOYS.forEach((name, k) => { const mine = spots.filter(s => s.kind % 4 === k), node = src.getObjectByName(name); if (!mine.length || !node) return;
+export function toys(tex, spots, model = 'plush', names = TOYS) {
+  const grp = new THREE.Group(), src = tex.models[model]; if (!src) return grp; const D = new THREE.Object3D(), col = new THREE.Color();
+  names.forEach((name, k) => { const mine = spots.filter(s => s.kind % names.length === k), node = src.getObjectByName(name); if (!mine.length || !node) return;
     node.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material.name === 'tint_fur' ? Object.assign(o.material.clone(), { color: new THREE.Color('#fff') }) : o.material, mine.length);
       mine.forEach((s, i) => { D.position.set(s.x, s.y, s.z); D.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0); D.scale.setScalar(s.s || 1); D.updateMatrix(); im.setMatrixAt(i, D.matrix); if (o.material.name === 'tint_fur') im.setColorAt(i, col.set(FUR[s.c % FUR.length])); }); im.castShadow = im.receiveShadow = true; grp.add(im); }); });
   return grp;
