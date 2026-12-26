@@ -16,24 +16,30 @@ import { W as ROOM_W, H as ROOM_H } from './room.js';
 const $ = s => document.querySelector(s);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const ask = new URLSearchParams(location.search).get('q'); // ?q=high or ?q=low pins the picture quality
 const low = ask === 'low' || ask !== 'high' && (coarse || Math.min(innerWidth, innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4));
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const sound = makeSound();
+// motion starts as the visitor's system asks, and can be turned off or on in the floor guide
+const fewer = matchMedia('(prefers-reduced-motion: reduce)'), setting = () => (store.get('qpm-calm') === null ? fewer.matches : store.get('qpm-calm') === '1');
+let calm = setting(); root.classList.toggle('calm', calm); fewer.addEventListener?.('change', () => showSettings());
+let letters = store.get('qpm-letters') !== '0'; // single-letter keys can be switched off, for people who talk to their computer
+// what a sighted visitor sees happen, said for one who cannot
+const say = text => { const el = $('#say'); el.textContent = ''; setTimeout(() => { el.textContent = text; }, 60); };
 
 // ---------- the door ----------
 // Ten presses every child of the 90s knows. Until they are made, nothing past the doors loads.
 // Nothing on the page says so: no prompt, no progress lights. You know it or you were told.
-// A keyboard is all a desktop visitor gets; a phone has no keys, so it gets an unlabelled pad.
+// A phone has no keys, so it shows an unlabelled pad. With a keyboard the pad stays out of sight unless
+// somebody tabs to it: a screen reader keeps the arrow and letter keys for itself and needs the buttons.
 const CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', b: 'b', B: 'b', a: 'a', A: 'a' };
 const door = { at: 0, open: false, waiters: [] };
-$('#pad').hidden = !coarse;
+$('#pad').hidden = false; $('#pad').classList.toggle('tucked', !coarse);
 function press(k) {
   if (door.open) return;
-  sound.start(assetUrl('music/room.mp3'));
+  sound.start(assetUrl('music/room.mp3')); root.classList.add('noisy');
   const btn = document.querySelector(`#pad [data-k="${k}"]`); if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 120); }
   if (k === CODE[door.at]) { door.at++; sound.blip(door.at); }
   else { // a wrong press starts the count again (a run of ups is forgiven)
@@ -47,9 +53,9 @@ function unlock(fresh) {
   store.set('qpm-door', '1');
   // projects' own cabinet files are only served to a browser that has been through the door
   document.cookie = `qpm_door=open; Max-Age=31536000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
-  sound.start(assetUrl('music/room.mp3'));
+  sound.start(assetUrl('music/room.mp3')); root.classList.add('noisy');
   $('#pad').hidden = true; const walk = $('#walk-in'), wait = !root.classList.contains('ready') && !root.classList.contains('no-gl');
-  walk.hidden = !wait; walk.disabled = true; walk.textContent = 'Unlocking'; // the room may still be on its way: say so, and go in when it is here
+  walk.hidden = !wait; walk.disabled = true; walk.textContent = 'Unlocking'; if (wait) say('Unlocking. One moment.'); // the room may still be on its way: say so, and go in when it is here
   door.waiters.forEach(f => f());
 }
 addEventListener('keydown', e => { if (!door.open && KEYS[e.key] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); press(KEYS[e.key]); } });
@@ -78,14 +84,18 @@ const link = p => { const u = p.app ?? p.href; return u ? (/^https?:/.test(u) ? 
 
 // The floor guide: every project as a plain list. It is the keyboard and screen-reader
 // way round the room, and the whole page when there is no WebGL.
-$('#guide-list').innerHTML = projects.map((p, i) => `<li><h3>${esc(p.title)}</h3><p>${esc(p.blurb)}</p><div class="acts">
-  <button type="button" data-walk="${i}">Walk to it</button>${link(p) ? `<a href="${esc(link(p))}" target="_blank" rel="noopener">Press start<span class="vh"> on ${esc(p.title)} (opens in a new tab)</span></a>` : ''}</div></li>`).join('');
+$('#guide-list').innerHTML = projects.map((p, i) => `<li><h4>${esc(p.title)}</h4><p>${esc(p.blurb)}</p><div class="acts">
+  <button type="button" data-walk="${i}">Walk to it<span class="vh">: ${esc(p.title)}</span></button>${link(p) ? `<a href="${esc(link(p))}" target="_blank" rel="noopener">Press start<span class="vh"> on ${esc(p.title)} (opens in a new tab)</span></a>` : ''}</div></li>`).join('');
 const guide = $('#guide'), guideBtn = $('#guide-toggle');
-function setGuide(open) { guide.hidden = !open; guideBtn.setAttribute('aria-expanded', String(open)); if (open) { document.exitPointerLock?.(); guide.querySelector('button, a')?.focus(); } }
+function setGuide(open) { guide.hidden = !open; root.classList.toggle('guide-open', open); guideBtn.setAttribute('aria-expanded', String(open)); if (open) { document.exitPointerLock?.(); guide.scrollTop = 0; $('#guide-title').focus(); } }
 guideBtn.addEventListener('click', () => setGuide(guide.hidden));
 addEventListener('keydown', e => { if (e.key === 'Escape' && !guide.hidden) { setGuide(false); guideBtn.focus(); } });
-const soundBtn = $('#sound');
-soundBtn.addEventListener('click', () => { const on = !sound.on; sound.setOn(on); soundBtn.setAttribute('aria-pressed', String(on)); soundBtn.textContent = on ? 'Sound on' : 'Sound off'; });
+const soundBtn = $('#sound'), setSound = on => { sound.setOn(on); store.set('qpm-sound', on ? '1' : '0'); soundBtn.classList.toggle('off', !on); soundBtn.textContent = on ? 'Sound on' : 'Sound off'; };
+if (store.get('qpm-sound') === '0') setSound(false); soundBtn.addEventListener('click', () => setSound(!sound.on));
+$('#how').textContent = coarse ? 'Drag from the lower left to walk. Drag anywhere else to look. Tap a cabinet to walk up to it, and tap it again to press start.' : 'Up and down arrows walk. Left and right arrows step from cabinet to cabinet. Enter presses start. W, A, S and D also walk, Q and E turn. Drag, or click, to look with the mouse. Escape closes this guide.';
+function showSettings() { calm = setting(); root.classList.toggle('calm', calm); for (const [id, name, on] of [['#motion', 'Motion', !calm], ['#letters', 'Letter keys', letters]]) { $(id).textContent = `${name} ${on ? 'on' : 'off'}`; $(id).classList.toggle('off', !on); } }
+$('#motion').addEventListener('click', () => { store.set('qpm-calm', calm ? '0' : '1'); showSettings(); });
+$('#letters').addEventListener('click', () => { letters = !letters; store.set('qpm-letters', letters ? '1' : '0'); showSettings(); }); showSettings();
 
 // ---------- WebGL, or not ----------
 const canvas = $('#room');
@@ -93,11 +103,14 @@ let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' }); } catch { renderer = null; }
 if (!renderer || plain) {
   root.classList.add('no-gl');
-  await doorOpened; root.classList.remove('at-door'); guide.hidden = false;
+  await doorOpened; listOnly();
 } else {
   await type;
-  run().catch(e => { console.error(e); root.classList.add('no-gl'); doorOpened.then(() => { root.classList.remove('at-door'); guide.hidden = false; }); });
+  run().catch(e => { console.error(e); root.classList.add('no-gl'); doorOpened.then(listOnly); });
 }
+
+// no 3D: the floor guide is the page
+function listOnly() { root.classList.remove('at-door'); $('#walk-in').hidden = true; guide.hidden = false; $('#guide-title').focus(); }
 
 async function run() {
   let isShown; const shown = new Promise(res => { isShown = res; });
@@ -167,7 +180,7 @@ async function run() {
   const reflect = () => { const old = scene.environment; scene.environment = blank; probe.update(renderer, scene); const rt = pmrem.fromCubemap(probeRT.texture); scene.environment = rt.texture; scene.environmentIntensity = .7; if (old !== blank) old.dispose(); renderer.shadowMap.needsUpdate = true; };
   // everything solid throws and takes a shadow
   scene.traverse(o => { if (!o.isMesh) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, solid = !!mt && mt.isMeshStandardMaterial && !mt.transparent; o.castShadow = solid && !o.userData.flat; o.receiveShadow = solid && !o.userData.unshaded; });
-  const ball = mirrorBall(scene, new THREE.Vector3(0, 2.52, room.island.z + room.island.hd - 2.9), () => room.power, calm);
+  const ball = mirrorBall(scene, new THREE.Vector3(0, 2.52, room.island.z + room.island.hd - 2.9), () => room.power, () => calm);
   const gtao = low ? null : new GTAOPass(scene, camera, 4, 4);
   if (!low) {
     gtao.updateGtaoMaterial({ radius: .4, distanceExponent: 1.3, thickness: 1.4, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
@@ -225,19 +238,25 @@ async function run() {
   }
 
   // ----- the instruction card -----
-  const card = $('#card'), help = $('#help');
+  const card = $('#card'), help = $('#help'), floor = $('#floor');
+  let cardHadFocus = false; // stepping to the next cabinet from a card's button lands on the next card's button
   function setFocus(cab) {
     if (cab === focused) return; if (cab) cab.attract.cue(clock.elapsedTime); focused = cab; sound.setFocus(cab ? cab.track : null);
+    if (card.contains(document.activeElement)) { cardHadFocus = true; floor.focus({ preventScroll: true }); }
     root.classList.toggle('has-card', !!cab);
     if (!cab) { card.hidden = true; return; }
     const p = cab.project, url = link(p);
     card.innerHTML = `<h2>${esc(p.title)}</h2><p class="blurb">${esc(p.blurb)}</p><p class="tags">${esc((p.tags || []).join('  /  '))}</p>
-      <div class="row">${url ? `<a class="start" href="${esc(url)}" target="_blank" rel="noopener">Press start</a><span class="key">${coarse ? 'Opens the app in a new tab' : 'or press Enter. Opens in a new tab'}</span>` : '<p class="closed">Out of order: this one has no page yet.</p>'}</div>`;
-    card.hidden = false;
-    card.querySelector('.start')?.addEventListener('click', () => coinDrop(cab));
+      <div class="row">${url ? `<a class="start" href="${esc(url)}" target="_blank" rel="noopener">Press start<span class="vh"> on ${esc(p.title)} (opens in a new tab)</span></a><span class="key" aria-hidden="true">${coarse ? 'Opens the app in a new tab' : 'or press Enter. Opens in a new tab'}</span>` : '<p class="closed">Out of order: this one has no page yet.</p>'}</div>`;
+    card.hidden = false; card.scrollTop = 0; card.toggleAttribute('tabindex', false); if (!url && card.scrollHeight > card.clientHeight + 1) card.tabIndex = 0;
+    say(`${p.title}. ${p.blurb} ${url ? (coarse ? 'Press start opens it in a new tab.' : 'Press Enter to start. It opens in a new tab.') : 'Out of order: this one has no page yet.'}`);
+    const start = card.querySelector('.start'); start?.addEventListener('click', () => coinDrop(cab)); if (cardHadFocus) { cardHadFocus = false; start?.focus({ preventScroll: true }); }
   }
   function coinDrop(cab) { sound.coin(); cab.attract.insertCoin(clock.elapsedTime); cab.flash = clock.elapsedTime; }
   function startGame(cab) { const url = link(cab.project); if (!url) return; coinDrop(cab); window.open(url, '_blank', 'noopener'); }
+
+  function giveTokens() { tokens += 4; sound.token(); sound.once(assetUrl('sound/tokens.mp3'), .5); const t = $('#tokens'); t.hidden = false; t.textContent = `TOKENS ${String(tokens).padStart(2, '0')}`; say(`Four tokens. You have ${tokens}.`); }
+  const changeStop = { view: { x: room.change.x, z: room.change.z + 1.95, y: 1.62, yaw: 0, pitch: -.16 } }, atChange = () => Math.hypot(me.x - changeStop.view.x, me.z - changeStop.view.z) < 1.1 && Math.cos(me.yaw) > .6;
 
   // ----- input -----
   function interactAt(nx, ny) {
@@ -246,7 +265,7 @@ async function run() {
     const { cab, prop } = h.object.userData;
     if (cab) { if (focused === cab) startGame(cab); else goTo(cab); return true; }
     if (prop && h.distance < 6) {
-      if (prop.kind === 'change') { tokens += 4; sound.token(); sound.once(assetUrl('sound/tokens.mp3'), .5); const t = $('#tokens'); t.hidden = false; t.textContent = `TOKENS ${String(tokens).padStart(2, '0')}`; }
+      if (prop.kind === 'change') giveTokens();
       else if (prop.kind === 'claw') sound.servo();
       return true;
     }
@@ -255,14 +274,17 @@ async function run() {
   const ray = new THREE.Raycaster();
   addEventListener('keydown', e => {
     if (phase !== 'play' || e.metaKey || e.ctrlKey || e.altKey) return;
-    const inUi = e.target.closest?.('.guide, .bar, .card');
+    if (e.target.closest?.('.guide')) return; // the guide scrolls and tabs like any page
+    const letter = e.key.length === 1 && e.key !== ' '; if (letter && !letters) return;
+    const onButton = e.target.closest?.('button, a'), go = e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e';
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { // step from cabinet to cabinet
-      if (inUi) return; e.preventDefault();
+      e.preventDefault();
       const cur = focused ? focused.index : nearest().index - (e.key === 'ArrowRight' ? 1 : 0);
       goTo(cabs[(cur + (e.key === 'ArrowRight' ? 1 : -1) + cabs.length * 2) % cabs.length]);
-    } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') && focused && !inUi) { e.preventDefault(); startGame(focused); }
-    else if (!inUi || e.target === document.body) keys.add(e.key.toLowerCase());
-    if (['ArrowUp', 'ArrowDown', ' '].includes(e.key) && !inUi) e.preventDefault();
+    } else if (go && focused && !onButton) { e.preventDefault(); startGame(focused); }
+    else if (go && !focused && !onButton && atChange()) { e.preventDefault(); giveTokens(); }
+    else if (!(onButton && (e.key === ' ' || e.key === 'Enter'))) keys.add(e.key.toLowerCase());
+    if (['ArrowUp', 'ArrowDown', ' '].includes(e.key) && !onButton) e.preventDefault();
   });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
@@ -303,15 +325,18 @@ async function run() {
   $('#guide-list').addEventListener('click', e => {
     const b = e.target.closest('[data-walk]'); if (!b) return;
     const cab = cabs[+b.dataset.walk]; setGuide(false);
-    goTo(cab, () => { setFocus(cab); (card.querySelector('.start') || guideBtn).focus(); });
+    floor.focus({ preventScroll: true }); goTo(cab, () => { setFocus(cab); (card.querySelector('.start') || floor).focus({ preventScroll: true }); });
   });
+  $('#walk-change').addEventListener('click', () => { setGuide(false); floor.focus({ preventScroll: true }); goTo(changeStop, () => say('At the change machine. ' + (coarse ? 'Tap it for four tokens.' : 'Press Enter for four tokens.'))); });
 
   // ----- through the doors -----
   Promise.all([doorOpened, shown]).then(() => {
     room.openDoors(1); sound.gate(); $('#walk-in').hidden = true;
     setTimeout(reflect, calm ? 300 : 2800); // the house lights are up by then: take the reflections again
     setTimeout(() => glideTo({ ...room.inside, yaw: 0, pitch: -.03 }, 3.6, () => {
-      phase = 'play'; root.classList.remove('at-door');
+      const lost = document.activeElement === document.body || document.activeElement.closest('.door'); phase = 'play'; root.classList.remove('at-door'); if (lost) floor.focus({ preventScroll: true });
+      canvas.setAttribute('aria-label', 'Inside a 1990s arcade: cabinets along both walls and down the middle, a prize counter at the back. The floor guide lists everything here.');
+      say('The door is open and you are inside the arcade. ' + (coarse ? 'The floor guide button lists every cabinet.' : 'Left and right arrows step from cabinet to cabinet. The floor guide button lists them all.'));
       help.hidden = false;
       help.textContent = coarse ? 'Left thumb walks. Drag to look. Tap a cabinet to walk up to it.' : 'W A S D walks. Drag or click to look. Left and right arrows step from cabinet to cabinet.';
       setTimeout(() => help.classList.add('gone'), 14000);
@@ -381,9 +406,9 @@ async function run() {
       const vis = d < (low ? 8 : 12) && (ahead > .15 || d < 2.5);
       if (vis && phase === 'play' && !cab.offset && cab.offset !== 0) wantShots(cab);
       const every = cab === focused ? 2 : d < 5 ? 4 : 8;
-      if (vis && (frame + cab.index) % every === 0 && (cab === focused || drawn++ < 2)) { cab.attract.draw((calm ? Math.floor(t / 4) * 4 : t) + (cab.offset || 0), false); cab.screenTex.needsUpdate = true; }
+      if (vis && (frame + cab.index) % every === 0 && (cab === focused || drawn++ < 2)) { cab.attract.draw(calm ? cab.attract.poster(cab.index) : t + (cab.offset || 0), false); cab.screenTex.needsUpdate = true; }
       cab.screenMat.uniforms.time.value = t; cab.screenMat.uniforms.calm.value = calm ? 1 : 0;
-      const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = fl < .6 && Math.floor(fl * 14) % 2 ? 5 : 1.6;
+      const fl = t - (cab.flash ?? -9); if (cab.slotMat.emissiveMap) cab.slotMat.emissiveIntensity = !calm && fl < .8 && Math.floor(fl * 5) % 2 ? 5 : 1.6;
     }
     room.tick(t, calm, dt); ball.tick(t);
     if (frame > 5 && field.due(t, room.power, phase === 'play' && step === 0)) field.bake(room.power, t);

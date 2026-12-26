@@ -40,7 +40,9 @@ body { font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; }
 @media (orientation: portrait) { .door-still { background-image: url("../assets/door/tall.webp"); } }
 html:not(.at-door) .door-still, .no-gl .door-still { display: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+/* a white ring with dark either side of it, so it shows on the room, the black buttons and the yellow card alike */
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #111114 !important; }
+#floor:focus, #guide-title:focus { outline: none; box-shadow: none !important; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -51,15 +53,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bar-right { display: flex; align-items: center; gap: 8px; }
 .bar button { min-height: 40px; padding: 8px 14px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: rgba(12, 12, 14, .82); font: 700 13px/1 var(--label); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .bar button:hover { background: var(--cyan); color: var(--ink); }
-.bar button[aria-pressed="false"] { border-color: #77756c; color: #bdb9ad; }
-.tokens { margin: 0 4px 0 0; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--yellow); }
-.at-door .bar-right { visibility: hidden; }
+.bar button.off { border-color: #77756c; color: #bdb9ad; }
+.tokens { margin: 0 4px 0 0; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--yellow); padding: 6px 9px 5px; border-radius: 4px; background: rgba(12, 12, 14, .86); }
+/* at the door the bar is empty until something makes a noise; then it can be muted */
+.at-door #guide-toggle, .at-door .tokens, .at-door:not(.noisy) #sound { visibility: hidden; }
 .at-door .mark { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- the door ---- */
 .door { position: fixed; inset: auto 0 0 0; display: grid; justify-items: center; gap: 14px; padding: 0 var(--gutter) calc(clamp(16px, 5vh, 44px) + env(safe-area-inset-bottom)); text-align: center; z-index: 4; }
 .door-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .pad { display: flex; align-items: center; gap: clamp(28px, 8vw, 64px); padding: 16px 26px; border-radius: 14px 14px 26px 26px; background: linear-gradient(#3a3a3f, #26262a); box-shadow: inset 0 2px 0 #56555a, inset 0 -5px 0 #151517, 0 14px 30px rgba(0, 0, 0, .6); }
+/* where there is a keyboard the pad is out of sight until somebody tabs to it, or a screen reader finds it */
+.pad.tucked:not(:focus-within) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .dpad { display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px); }
 .dpad button { border: 0; background: #0d0d0f; box-shadow: inset 0 2px 0 #2e2e33; position: relative; }
 .dpad button::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border: 7px solid transparent; }
@@ -68,6 +73,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .dpad [data-k="right"] { grid-area: 2 / 3; border-radius: 0 6px 6px 0; } .dpad [data-k="right"]::after { border-left-color: #77756c; border-right-width: 0; }
 .dpad [data-k="down"] { grid-area: 3 / 2; border-radius: 0 0 6px 6px; } .dpad [data-k="down"]::after { border-top-color: #77756c; border-bottom-width: 0; }
 .dpad::before { content: ""; grid-area: 2 / 2; background: #0d0d0f; }
+.dpad button:focus-visible { z-index: 1; }
 .dpad button:active, .dpad button.hit { background: #1e1e22; }
 .ab { display: flex; gap: 16px; transform: rotate(-18deg); }
 .ab button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--red); color: #fff; font: 400 15px/1 var(--display); box-shadow: inset 0 3px 0 #ff6b72, inset 0 -4px 0 #8d0f17, 0 3px 0 #0d0d0f; }
@@ -80,26 +86,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 html:not(.at-door) .door { display: none; }
 
 /* ---- instruction card: what you read when you walk up to a cabinet ---- */
-.card { position: fixed; left: var(--gutter); bottom: calc(clamp(12px, 3.2vh, 30px) + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 2 * var(--gutter))); padding: 16px 20px 18px; background: var(--yellow); color: var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px var(--ink), 0 18px 40px rgba(0, 0, 0, .65); z-index: 4; }
+.card { position: fixed; left: var(--gutter); bottom: calc(clamp(12px, 3.2vh, 30px) + env(safe-area-inset-bottom)); width: min(400px, calc(100vw - 2 * var(--gutter))); padding: 16px 20px 18px; background: var(--yellow); color: var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 3px var(--yellow), inset 0 0 0 5px var(--ink), 0 18px 40px rgba(0, 0, 0, .65); z-index: 4; max-height: calc(100vh - 76px); max-height: calc(100dvh - 76px); overflow-y: auto; }
 .card h2 { margin: 0 0 6px; font: 400 clamp(20px, 3.2vw, 28px)/1.05 var(--display); text-wrap: balance; }
 .card .blurb { margin: 0 0 8px; font-size: 15px; line-height: 1.45; max-width: 62ch; }
 .card .tags { margin: 0 0 14px; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: #5a2a00; }
 .card .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .card .key { font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: #4a3d00; }
 .card .closed { margin: 0; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--red); }
-@media (max-width: 900px) { .card { left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--gutter))); padding: 12px 16px 14px; } .card .tags, .card .key { display: none; } .card .blurb { font-size: 14px; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
+@media (max-width: 900px) { .card { left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--gutter))); padding: 12px 16px 14px; } .card .tags, .card .key { display: none; } .card .blurb { font-size: 14px; margin-bottom: 12px; } }
+@media (max-width: 1000px) { .guide-open .card, .guide-open .help { visibility: hidden; } } /* no room for both */
 
 /* ---- floor guide ---- */
-.guide { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: calc(74px + env(safe-area-inset-top)) var(--gutter) 28px; background: rgba(12, 12, 14, .95); border-left: 3px solid var(--pink); overflow-y: auto; overscroll-behavior: contain; z-index: 3; }
+.guide { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); padding: 0 var(--gutter) 28px; border-top: calc(74px + env(safe-area-inset-top)) solid transparent; scroll-padding: 12px 0 24px; background: rgba(12, 12, 14, .95); border-left: 3px solid var(--pink); overflow-y: auto; overscroll-behavior: contain; z-index: 3; }
 .guide h2 { margin: 0 0 4px; font: 400 26px/1 var(--display); color: var(--yellow); }
 .guide-note { margin: 0 0 16px; color: #cfc9ea; font-size: 15px; }
 .guide ol { margin: 0; padding: 0; list-style: none; counter-reset: cab; }
 .guide li { counter-increment: cab; padding: 14px 0; border-top: 2px dashed #3b2f66; }
-.guide h3 { margin: 0 0 4px; font: 400 17px/1.15 var(--display); }
-.guide h3::before { content: counter(cab, decimal-leading-zero) " "; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--cyan); }
+.guide h3 { margin: 22px 0 6px; font: 400 20px/1.1 var(--display); color: var(--yellow); }
+.guide h4 { margin: 0 0 4px; font: 400 17px/1.15 var(--display); }
+.guide h4::before { content: counter(cab, decimal-leading-zero) " "; font: 700 12px/1.5 var(--label); text-transform: uppercase; letter-spacing: .03em; color: var(--cyan); }
 .guide p { margin: 0 0 10px; font-size: 14.5px; color: #dcd8f0; }
 .guide .acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .guide .acts > * { min-height: 40px; display: inline-flex; align-items: center; padding: 8px 12px 7px; border: 2px solid var(--cyan); border-radius: 4px; background: none; color: var(--paper); font: 400 12px/1 var(--display); text-decoration: none; }
+.guide .acts + .guide-note { margin-top: 12px; }
+.guide .acts > .off { border-color: #8a887e; color: #cfcbbf; }
 .guide .acts > a { border-color: var(--red); background: var(--red); }
 .guide .acts > :hover { background: var(--cyan); color: var(--ink); border-color: var(--cyan); }
 
@@ -119,12 +129,11 @@ html:not(.at-door) .door { display: none; }
 .no-gl body { overflow: auto; background: radial-gradient(120% 80% at 50% 0, #2a0f6b, var(--void) 70%); }
 .no-gl.at-door .door { position: static; min-height: 100vh; align-content: center; }
 .no-gl.at-door .door-title { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 8px; font: 400 clamp(26px, 6vw, 60px)/1.1 "Alfa Slab One", serif; text-transform: uppercase; color: var(--pink); -webkit-text-stroke: 5px var(--paper); paint-order: stroke fill; }
-.no-gl .guide { position: static; width: auto; max-width: 720px; margin: 0 auto; border: 0; background: none; overflow: visible; }
+.no-gl .guide-3d { display: none; }
+.no-gl .guide { position: static; border-top: 74px solid transparent; width: auto; max-width: 720px; margin: 0 auto; border-left: 0; background: none; overflow: visible; }
 .no-gl .guide [data-walk] { display: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .start-big::before, .card .start::before { animation: none; }
-  .help { transition: none; }
-}
+.calm .start-big::before, .calm .card .start::before { animation: none; }
+.calm .help, .calm #room { transition: none; }
 
 @media (max-width: 520px) { .bar button { padding: 8px 10px 7px; font-size: 11px; } .mark { font-size: 13px; max-width: 9.5em; line-height: 1.15; } }

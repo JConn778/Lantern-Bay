@@ -27,6 +27,8 @@ export class Attract {
   setArt(img) { this.art = img; this.logo = null; }
   // somebody has walked up: start the game from the top, straight after the title
   cue(t) { if (this.play) return; const total = ACTS.reduce((a, b) => a + b[1], 0); this.offset = ((ACTS[0][1] - t) % total + total) % total; }
+  // the one picture shown while motion is off: the game part way through
+  poster(k) { return this.play ? 6 + k : ACTS[0][1] + 8 + (k * 1.7) % 9 - this.offset; }
   insertCoin(t) { this.coin = t; this.credits++; }
 
   titleCard() { // drawn once, at board resolution, then reused: a title screen is a fixed bitmap

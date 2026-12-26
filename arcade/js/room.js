@@ -280,7 +280,7 @@ export function buildRoom(scene, widths, low, tex) {
   setPower(0);
 
   return {
-    L, zFront, zBack, slots, clickable, blocks, island, sources, voices, loose: o => o === grille, owns: house.filter(h => h.kind === 'own').map(h => ({ ...HOUSE_CABS[h.k % HOUSE_CABS.length], x: h.x, z: h.z, rot: h.rot, face: h.face })), group: room, get power() { return Math.max(0, power); },
+    L, zFront, zBack, slots, clickable, blocks, island, sources, voices, change: { x: .75, z: zBack + .24 }, loose: o => o === grille, owns: house.filter(h => h.kind === 'own').map(h => ({ ...HOUSE_CABS[h.k % HOUSE_CABS.length], x: h.x, z: h.z, rot: h.rot, face: h.face })), group: room, get power() { return Math.max(0, power); },
     bounds: { x: W / 2 - 1.75, zMin: zBack + 2.5, zMax: zFront - .6 },
     outside: { x: 0, y: 1.62, z: zFront + 4.5 }, inside: { x: 0, y: 1.62, z: zFront - 1.9 },
     openDoors(v = 1) { gateGoal = v; },

@@ -25,5 +25,5 @@ export function mirrorBall(scene, at, power, calm) {
   };
   const seen = new Set();
   scene.traverse(o => { if (!o.isMesh || o === ball) return; for (const m of [].concat(o.material)) { if (!m || !m.isMeshStandardMaterial || m.transparent || seen.has(m)) continue; seen.add(m); m.onBeforeCompile = hook; m.needsUpdate = true; } });
-  return { tick(t) { const s = calm ? 3 : t; time.value = s; ball.rotation.y = s * .22; k.value = 3.4 * power(); } };
+  return { tick(t) { const s = calm() ? 3 : t; time.value = s; ball.rotation.y = s * .22; k.value = 3.4 * power(); } };
 }
